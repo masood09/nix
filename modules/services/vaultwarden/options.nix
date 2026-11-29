@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.vaultwarden;
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -31,19 +33,19 @@ in {
           };
 
           listenPort = lib.mkOption {
-            default = 8222;
+            default = slot.listen.port;
             type = lib.types.port;
             description = "Port for the Vaultwarden web server.";
           };
 
           userId = lib.mkOption {
-            default = 3003;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "UID for the Vaultwarden service user.";
           };
 
           groupId = lib.mkOption {
-            default = 3003;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "GID for the Vaultwarden service group.";
           };

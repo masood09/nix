@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.home-assistant;
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -25,7 +27,7 @@ in {
           };
 
           listenPort = lib.mkOption {
-            default = 8920;
+            default = slot.listen.port;
             type = lib.types.port;
             description = "Loopback port Caddy proxies to. Home Assistant's own HTTP port must be set to match in its UI (Settings > System > Network > HTTP server); it cannot be set from YAML since 2026.8.";
           };

@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.open-webui;
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -36,19 +38,19 @@ in {
 
           listenPort = lib.mkOption {
             type = lib.types.port;
-            default = 8924;
+            default = slot.listen.port;
             description = "Port on which Open WebUI listens (see docs/service-registry.org).";
           };
 
           userId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3023;
+            default = slot.id;
             description = "UID for the Open WebUI service user.";
           };
 
           groupId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3023;
+            default = slot.id;
             description = "GID for the Open WebUI service group.";
           };
 

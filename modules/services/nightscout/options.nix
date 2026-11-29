@@ -3,7 +3,10 @@
   config,
   lib,
   ...
-}: {
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.nightscout;
+in {
   options = {
     homelab = {
       services = {
@@ -23,7 +26,7 @@
           };
 
           port = lib.mkOption {
-            default = 8914;
+            default = slot.listen.port;
             type = lib.types.port;
             description = "Port for the Nightscout web server.";
           };
@@ -35,13 +38,13 @@
           };
 
           userId = lib.mkOption {
-            default = 3013;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "UID for the Nightscout service user.";
           };
 
           groupId = lib.mkOption {
-            default = 3013;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "GID for the Nightscout service group.";
           };

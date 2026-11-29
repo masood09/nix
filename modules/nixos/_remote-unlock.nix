@@ -7,6 +7,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.boot.ssh;
   homelabCfg = config.homelab;
 in {
   options = {
@@ -14,7 +16,7 @@ in {
       boot = {
         ssh = {
           listenPort = lib.mkOption {
-            default = 2222;
+            default = slot.listen.port;
             type = lib.types.port;
             description = "The port of the SSH server for remote boot unlock.";
           };

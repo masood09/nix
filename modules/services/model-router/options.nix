@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.model-router;
   strataCfg = config.homelab.services.strata;
 in {
   options = {
@@ -22,19 +24,19 @@ in {
 
           listenPort = lib.mkOption {
             type = lib.types.port;
-            default = 8922;
+            default = slot.listen.port;
             description = "Port model-router listens on (see docs/service-registry.org).";
           };
 
           userId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3020;
+            default = slot.id;
             description = "UID of the model-router service user.";
           };
 
           groupId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3020;
+            default = slot.id;
             description = "GID of the model-router service group.";
           };
 

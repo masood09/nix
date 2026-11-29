@@ -3,7 +3,10 @@
   config,
   lib,
   ...
-}: {
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.jobscraper;
+in {
   options = {
     homelab = {
       services = {
@@ -23,7 +26,7 @@
           };
 
           listenPort = lib.mkOption {
-            default = 8902;
+            default = slot.listen.port;
             type = lib.types.port;
             description = "Port Job Scraper listens on for HTTP requests.";
           };

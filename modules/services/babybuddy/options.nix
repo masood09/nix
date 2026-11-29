@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.babybuddy;
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -31,19 +33,19 @@ in {
           };
 
           listenPort = lib.mkOption {
-            default = 8903;
+            default = slot.listen.port;
             type = lib.types.port;
             description = "Port Baby Buddy listens on for HTTP requests.";
           };
 
           userId = lib.mkOption {
-            default = 3004;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "UID for the Baby Buddy service user.";
           };
 
           groupId = lib.mkOption {
-            default = 3004;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "GID for the Baby Buddy service group.";
           };

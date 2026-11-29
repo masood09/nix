@@ -3,7 +3,10 @@
   config,
   lib,
   ...
-}: {
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.strata;
+in {
   options = {
     homelab = {
       services = {
@@ -156,7 +159,7 @@
 
           listenPort = lib.mkOption {
             type = lib.types.port;
-            default = 8916;
+            default = slot.listen.port;
             description = "Port on which the OpenAI-compatible API listens.";
           };
 
@@ -198,13 +201,13 @@
 
           userId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3016;
+            default = slot.id;
             description = "UID for the Strata service user.";
           };
 
           groupId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3016;
+            default = slot.id;
             description = "GID for the Strata service group.";
           };
         };

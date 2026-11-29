@@ -17,6 +17,8 @@
   pkgs,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.wakeProxy;
   wakeIxian =
     pkgs.writers.writePython3 "wake-ixian" {
       flakeIgnore = ["E501"];
@@ -37,7 +39,7 @@ in {
       wakeProxy = {
         port = lib.mkOption {
           type = lib.types.port;
-          default = 8926;
+          default = slot.listen.port;
           description = "Loopback port of the ixian wake proxy (docs/service-registry.org).";
         };
       };

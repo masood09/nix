@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.actual;
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -32,19 +34,19 @@ in {
 
           listenPort = lib.mkOption {
             type = lib.types.port;
-            default = 8919;
+            default = slot.listen.port;
             description = "Port on which Actual listens.";
           };
 
           userId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3019;
+            default = slot.id;
             description = "UID for the Actual service user.";
           };
 
           groupId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3019;
+            default = slot.id;
             description = "GID for the Actual service group.";
           };
 

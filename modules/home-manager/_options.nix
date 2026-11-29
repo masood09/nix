@@ -7,6 +7,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  lokiSlot = config.homelab.registry.services.loki;
   aiToolsCfg = config.homelab.programs.ai_tools;
   aiToolsEnabled = aiToolsCfg.enable;
   # Keep the existing per-tool flags as the module activation point so the
@@ -316,13 +318,13 @@ in {
 
           remotePort = lib.mkOption {
             type = lib.types.port;
-            default = 3100;
+            default = lokiSlot.listen.port;
             description = "Port Loki listens on at the remote end of the tunnel.";
           };
 
           localPort = lib.mkOption {
             type = lib.types.port;
-            default = 3100;
+            default = lokiSlot.listen.port;
             description = "Local port the SSH forward binds to.";
           };
         };

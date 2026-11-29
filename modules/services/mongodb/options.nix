@@ -1,5 +1,11 @@
 # Options — MongoDB document database (data dir, ZFS).
-{lib, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.mongodb;
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -15,13 +21,13 @@ in {
           };
 
           userId = lib.mkOption {
-            default = 3012;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "UID for the MongoDB service user.";
           };
 
           groupId = lib.mkOption {
-            default = 3012;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "GID for the MongoDB service group.";
           };

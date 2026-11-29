@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.litellm;
   backendType = lib.types.submodule {
     options = {
       apiBase = lib.mkOption {
@@ -112,7 +114,7 @@ in {
 
           listenPort = lib.mkOption {
             type = lib.types.port;
-            default = 8923;
+            default = slot.listen.port;
             description = "Loopback port LiteLLM listens on behind Caddy (see docs/service-registry.org).";
           };
 

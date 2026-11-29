@@ -3,7 +3,10 @@
   config,
   lib,
   ...
-}: {
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.garage;
+in {
   options = {
     homelab = {
       services = {
@@ -41,13 +44,13 @@
           };
 
           userId = lib.mkOption {
-            default = 3006;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "UID for the Garage service user.";
           };
 
           groupId = lib.mkOption {
-            default = 3006;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "GID for the Garage service group.";
           };
@@ -61,7 +64,7 @@
 
             port = lib.mkOption {
               type = lib.types.port;
-              default = 3901;
+              default = slot.rpc.port;
               description = "Port for the Garage RPC server.";
             };
 
@@ -81,7 +84,7 @@
 
             port = lib.mkOption {
               type = lib.types.port;
-              default = 3900;
+              default = slot.s3.port;
               description = "Port for the S3 API server.";
             };
 
@@ -100,7 +103,7 @@
             };
             port = lib.mkOption {
               type = lib.types.port;
-              default = 3903;
+              default = slot.admin.port;
               description = "Port for the Garage admin API.";
             };
           };

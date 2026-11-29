@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.headscale;
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -25,7 +27,7 @@ in {
           };
 
           metricsPort = lib.mkOption {
-            default = 9091;
+            default = slot.metrics.port;
             type = lib.types.port;
             description = "Port for the Headscale metrics endpoint.";
           };
@@ -61,7 +63,7 @@ in {
 
             port = lib.mkOption {
               type = lib.types.port;
-              default = 8909;
+              default = slot.headplane.listen.port;
               description = "Port for the Headplane admin UI.";
             };
 

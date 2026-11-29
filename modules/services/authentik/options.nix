@@ -3,7 +3,10 @@
   config,
   lib,
   ...
-}: {
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.authentik;
+in {
   options = {
     homelab = {
       services = {
@@ -18,7 +21,7 @@
 
           metricsPort = lib.mkOption {
             type = lib.types.port;
-            default = 9300;
+            default = slot.listen.port;
             description = "Port for Authentik metrics exporter.";
           };
 

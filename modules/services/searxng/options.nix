@@ -3,7 +3,10 @@
   config,
   lib,
   ...
-}: {
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.searxng;
+in {
   options = {
     homelab = {
       services = {
@@ -18,7 +21,7 @@
 
           listenPort = lib.mkOption {
             type = lib.types.port;
-            default = 8930;
+            default = slot.listen.port;
             description = "Loopback port of SearXNG behind Caddy (docs/service-registry.org).";
           };
 

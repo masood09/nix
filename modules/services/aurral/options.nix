@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.aurral;
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -32,7 +34,7 @@ in {
 
           listenPort = lib.mkOption {
             type = lib.types.port;
-            default = 8915;
+            default = slot.listen.port;
             description = "Port on which Aurral listens.";
           };
 
@@ -44,13 +46,13 @@ in {
 
           userId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3015;
+            default = slot.id;
             description = "UID for the Aurral service user.";
           };
 
           groupId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3015;
+            default = slot.id;
             description = "GID for the Aurral service group.";
           };
 

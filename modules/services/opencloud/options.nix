@@ -3,7 +3,10 @@
   config,
   lib,
   ...
-}: {
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.opencloud;
+in {
   options = {
     homelab = {
       services = {
@@ -35,20 +38,20 @@
           };
 
           userId = lib.mkOption {
-            default = 3008;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "UID for the OpenCloud service user.";
           };
 
           groupId = lib.mkOption {
-            default = 3008;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "GID for the OpenCloud service group.";
           };
 
           port = lib.mkOption {
             type = lib.types.port;
-            default = 8905;
+            default = slot.listen.port;
             description = "Port for the OpenCloud HTTP server.";
           };
 
@@ -69,7 +72,7 @@
           collabora = {
             port = lib.mkOption {
               type = lib.types.port;
-              default = 8906;
+              default = slot.collabora.listen.port;
               description = "Port for the Collabora Online document editor.";
             };
           };
@@ -77,7 +80,7 @@
           wopi = {
             port = lib.mkOption {
               type = lib.types.port;
-              default = 8907;
+              default = slot.wopi.listen.port;
               description = "Port for the WOPI (Web Application Open Platform Interface) server.";
             };
           };
@@ -85,7 +88,7 @@
           metrics = {
             port = lib.mkOption {
               type = lib.types.port;
-              default = 8908;
+              default = slot.metrics.listen.port;
               description = "Port for the OpenCloud metrics endpoint.";
             };
           };

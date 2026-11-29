@@ -75,6 +75,8 @@
   pkgs,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  mcpSlot = config.homelab.registry.mcp;
   cfg = config.homelab.mcp;
   # Read the server list where it lives, not through cfg (homelab.mcp), so
   # defining homelab.mcp.bundles cannot recurse on itself.
@@ -132,7 +134,7 @@ in {
         grafana = {
           port = lib.mkOption {
             type = lib.types.port;
-            default = 8927;
+            default = mcpSlot.grafana.listen.port;
             description = "Loopback port of the Grafana MCP server (docs/service-registry.org).";
           };
         };
@@ -140,7 +142,7 @@ in {
         nixos = {
           port = lib.mkOption {
             type = lib.types.port;
-            default = 8928;
+            default = mcpSlot.nixos.listen.port;
             description = "Loopback port of the NixOS MCP server (docs/service-registry.org).";
           };
         };
@@ -148,7 +150,7 @@ in {
         homeassistant = {
           port = lib.mkOption {
             type = lib.types.port;
-            default = 8929;
+            default = mcpSlot.homeassistant.listen.port;
             description = "Loopback port of the Home Assistant MCP server (docs/service-registry.org).";
           };
         };
@@ -156,7 +158,7 @@ in {
         searxng = {
           port = lib.mkOption {
             type = lib.types.port;
-            default = 8931;
+            default = mcpSlot.searxng.listen.port;
             description = "Loopback port of the SearXNG MCP server (docs/service-registry.org).";
           };
         };

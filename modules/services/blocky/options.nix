@@ -3,7 +3,10 @@
   config,
   lib,
   ...
-}: {
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.blocky;
+in {
   options = {
     homelab = {
       services = {
@@ -25,7 +28,7 @@
 
             listenPort = lib.mkOption {
               type = lib.types.port;
-              default = 4000;
+              default = slot.metrics.listen.port;
               description = "Port for the Prometheus metrics endpoint.";
             };
 
@@ -135,20 +138,20 @@
             };
 
             userId = lib.mkOption {
-              default = 3009;
+              default = slot.unbound.id;
               type = lib.types.ints.u16;
               description = "UID for the Unbound service user.";
             };
 
             groupId = lib.mkOption {
-              default = 3009;
+              default = slot.unbound.id;
               type = lib.types.ints.u16;
               description = "GID for the Unbound service group.";
             };
 
             port = lib.mkOption {
               type = lib.types.port;
-              default = 5335;
+              default = slot.unbound.listen.port;
               description = "Port for Unbound to listen on.";
             };
 

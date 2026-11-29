@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.questarr;
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -43,7 +45,7 @@ in {
 
           listenPort = lib.mkOption {
             type = lib.types.port;
-            default = 8925;
+            default = slot.listen.port;
             description = "Port Questarr listens on (loopback only, behind Caddy).";
           };
 
@@ -55,13 +57,13 @@ in {
 
           userId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3024;
+            default = slot.id;
             description = "UID for the Questarr service user (the container runs as it).";
           };
 
           groupId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3024;
+            default = slot.id;
             description = "GID for the Questarr service group.";
           };
 

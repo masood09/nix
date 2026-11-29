@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.immich;
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -25,13 +27,13 @@ in {
           };
 
           userId = lib.mkOption {
-            default = 3001;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "User ID of Immich user";
           };
 
           groupId = lib.mkOption {
-            default = 3001;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "Group ID of Immich group";
           };

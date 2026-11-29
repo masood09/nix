@@ -1,7 +1,13 @@
 # Options — llama.cpp router serving Gemma 4 E4B, its uncensored variant, and
 # LFM3-1.7B (listen address, models with per-model context and KV cache,
 # vision projectors).
-{lib, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.llama-cpp;
   fileOptions = {
     name = lib.mkOption {
       type = lib.types.str;
@@ -81,7 +87,7 @@ in {
 
           listenPort = lib.mkOption {
             type = lib.types.port;
-            default = 8921;
+            default = slot.listen.port;
             description = "Port llama-server listens on (see docs/service-registry.org).";
           };
 
@@ -111,13 +117,13 @@ in {
 
           userId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3022;
+            default = slot.id;
             description = "UID of the llama-cpp service user (see docs/service-registry.org).";
           };
 
           groupId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3022;
+            default = slot.id;
             description = "GID of the llama-cpp service group.";
           };
 

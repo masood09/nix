@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.karakeep;
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -25,19 +27,19 @@ in {
           };
 
           listenPort = lib.mkOption {
-            default = 8904;
+            default = slot.listen.port;
             type = lib.types.port;
             description = "Port for the Karakeep web server.";
           };
 
           userId = lib.mkOption {
-            default = 3007;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "UID for the Karakeep service user.";
           };
 
           groupId = lib.mkOption {
-            default = 3007;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "GID for the Karakeep service group.";
           };

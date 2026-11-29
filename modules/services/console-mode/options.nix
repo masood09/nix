@@ -4,7 +4,10 @@
   config,
   lib,
   ...
-}: {
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.console-mode;
+in {
   options = {
     homelab = {
       services = {
@@ -88,13 +91,13 @@
 
           userId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3021;
+            default = slot.id;
             description = "UID of the console-mode service user (see docs/service-registry.org).";
           };
 
           groupId = lib.mkOption {
             type = lib.types.ints.u16;
-            default = 3021;
+            default = slot.id;
             description = "GID of the console-mode service group.";
           };
         };

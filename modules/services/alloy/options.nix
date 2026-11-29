@@ -1,5 +1,11 @@
 # Options — Alloy telemetry agent (Loki log shipping, systemd drop rules).
-{lib, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.alloy;
   dropRuleType = lib.types.submodule (_: {
     options = {
       name = lib.mkOption {
@@ -61,13 +67,13 @@ in {
           };
 
           userId = lib.mkOption {
-            default = 3000;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "User ID of Alloy user";
           };
 
           groupId = lib.mkOption {
-            default = 3000;
+            default = slot.id;
             type = lib.types.ints.u16;
             description = "Group ID of Alloy group";
           };

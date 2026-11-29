@@ -1,7 +1,14 @@
 # Option tree for the arr media stack. One `homelab.services.arr.enable` switch, matching
 # every other service in this repo — see default.nix for how these translate into the
 # nixflix flake input's own (foreign) option namespace, which is an implementation detail.
-{lib, ...}: {
+{
+  config,
+  lib,
+  ...
+}: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.arr;
+in {
   options = {
     homelab = {
       services = {
@@ -59,8 +66,8 @@
 
               port = lib.mkOption {
                 type = lib.types.port;
-                default = 3389;
-                description = "Authentik's embedded LDAP outpost port (3389, not the standard 389).";
+                default = slot.ldap.port;
+                description = "Authentik's embedded LDAP outpost port, not the standard 389; the number is the fleet table's slot.";
               };
 
               baseDn = lib.mkOption {

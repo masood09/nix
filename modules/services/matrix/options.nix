@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  # Ports and service ids are allocated by the fleet table. (docs/adr/0001)
+  slot = config.homelab.registry.services.matrix;
   zfsDatasetOpts = lib.types.submodule (_: {
     options = {
       dataset = lib.mkOption {
@@ -60,13 +62,13 @@ in {
             };
 
             listenPort = lib.mkOption {
-              default = 8008;
+              default = slot.synapse.listen.port;
               type = lib.types.port;
               description = "Port for the Synapse HTTP listener.";
             };
 
             metricsPort = lib.mkOption {
-              default = 9092;
+              default = slot.synapse.metrics.port;
               type = lib.types.port;
               description = "Localhost-only port for the Synapse Prometheus metrics listener (/_synapse/metrics).";
             };
@@ -104,13 +106,13 @@ in {
 
             mas = {
               userId = lib.mkOption {
-                default = 3010;
+                default = slot.synapse.mas.id;
                 type = lib.types.ints.u16;
                 description = "UID for the Matrix Authentication Service user.";
               };
 
               groupId = lib.mkOption {
-                default = 3010;
+                default = slot.synapse.mas.id;
                 type = lib.types.ints.u16;
                 description = "GID for the Matrix Authentication Service group.";
               };
@@ -125,7 +127,7 @@ in {
                 web = {
                   port = lib.mkOption {
                     type = lib.types.port;
-                    default = 8910;
+                    default = slot.synapse.mas.web.port;
                     description = "Port for the MAS web interface.";
                   };
 
@@ -139,7 +141,7 @@ in {
                 health = {
                   port = lib.mkOption {
                     type = lib.types.port;
-                    default = 8911;
+                    default = slot.synapse.mas.health.port;
                     description = "Port for the MAS health check endpoint.";
                   };
 
@@ -159,7 +161,7 @@ in {
             lk-jwt-service = {
               port = lib.mkOption {
                 type = lib.types.port;
-                default = 8912;
+                default = slot.rtc.lkJwtService.listen.port;
                 description = "Port for the LiveKit JWT service.";
               };
             };
@@ -180,25 +182,25 @@ in {
               ports = {
                 port = lib.mkOption {
                   type = lib.types.port;
-                  default = 7880;
+                  default = slot.rtc.livekit.listen.port;
                   description = "Main LiveKit server port.";
                 };
 
                 tcpPort = lib.mkOption {
                   type = lib.types.port;
-                  default = 7881;
+                  default = slot.rtc.livekit.tcp.port;
                   description = "LiveKit TCP port for RTC traffic.";
                 };
 
                 rtcPortRangeStart = lib.mkOption {
                   type = lib.types.port;
-                  default = 50100;
+                  default = slot.rtc.livekit.rtcRange.start.port;
                   description = "Start of the UDP port range for RTC traffic.";
                 };
 
                 rtcPortRangeEnd = lib.mkOption {
                   type = lib.types.port;
-                  default = 50200;
+                  default = slot.rtc.livekit.rtcRange.end.port;
                   description = "End of the UDP port range for RTC traffic.";
                 };
               };
