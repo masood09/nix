@@ -30,6 +30,10 @@ id_ed25519
 ###########
 .vagrant/
 
+# Per-machine pi coding agent state (mcp.json holds local endpoints and
+# secret-file paths, not repo configuration).
+.pi/
+
 #######
 # VIM #
 #######
