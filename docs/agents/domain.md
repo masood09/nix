@@ -17,8 +17,8 @@ Single-context repo:
 /
 ├── GLOSSARY.md
 ├── docs/adr/
-│   ├── 0001-one-flake-for-all-machines.md
-│   └── 0002-sops-nix-for-all-secrets.md
+│   ├── 0001-one-nix-table-allocates-ports-and-service-ids.md
+│   └── 0003-mcp-servers-are-loopback-only-behind-litellm.md
 ├── machines/
 ├── modules/
 └── nix/
@@ -39,5 +39,7 @@ If your output contradicts an existing ADR, surface it explicitly rather than si
 ## Repo note: existing prose is Org-mode
 
 Operational and architectural prose in this repo already exists as Org files under `docs/` (`architecture.org`, `service-registry.org`, `backup.org`, `secrets-rotation.org`, `inventory.org`) and under `machines/`, and stays authoritative for what it covers. In particular UID/GID and port allocations come from `docs/service-registry.org`, never from a glossary or an ADR.
+
+That is about to move, and the ADR says so: **ADR-0001** puts the allocations in a Nix table the modules read, with `docs/service-registry.org` generated from it. Until that lands, read the allocations from the Org file and treat the Nix table as not yet existing.
 
 `GLOSSARY.md` and `docs/adr/` are new markdown surfaces for **terminology and decisions**, not a place to restate infrastructure facts that already live in those Org files. When `/domain-modeling` resolves a term, link to the relevant Org doc rather than duplicating it.
