@@ -55,11 +55,29 @@ for host in $HOSTS; do
 done
 echo ""
 
-# 5. SOPS secrets validation (check that *.sops.yaml files are SOPS-encrypted)
+# 5. Fleet allocation table (ports, service ids, subdomains)
+# modules/shared/registry.nix is the single allocator, so a duplicate number is a
+# source error rather than a deployment surprise. `config.homelab.registryProblems`
+# is that report, and evaluating it is a pure evaluation: no derivation is built.
+# The same list gates activation through `config.assertions`. Any host works
+# because the report reads only the table, not the host.
+echo "5️⃣  Checking the fleet allocation table..."
+CHECK_HOST=$(echo "$HOSTS" | head -1)
+PROBLEMS=$(nix --extra-experimental-features nix-command --extra-experimental-features flakes eval --json ".#nixosConfigurations.${CHECK_HOST}.config.homelab.registryProblems" 2>/dev/null)
+if [ "$(printf '%s' "$PROBLEMS" | jq 'length' 2>/dev/null)" = "0" ]; then
+    echo "✅ Allocation table is self-consistent (no duplicate port, id, gid or subdomain)"
+else
+    echo "❌ Allocation table problems on ${CHECK_HOST}:"
+    printf '%s\n' "$PROBLEMS" | jq -r '.[]' 2>/dev/null || printf '%s\n' "$PROBLEMS"
+    ERRORS=$((ERRORS + 1))
+fi
+echo ""
+
+# 6. SOPS secrets validation (check that *.sops.yaml files are SOPS-encrypted)
 # Failures here are fatal: a *.sops.yaml missing its `sops:` block or `ENC[`
 # values means plaintext credentials are about to be committed. An unreadable
 # file is fatal too — the check could not be performed, which is not a pass.
-echo "5️⃣  Validating SOPS secrets..."
+echo "6️⃣  Validating SOPS secrets..."
 SOPS_ERRORS=0
 while IFS= read -r -d '' sops_file; do
   if [ ! -r "$sops_file" ]; then
@@ -90,7 +108,7 @@ else
 fi
 echo ""
 
-echo "6️⃣ ️Verifying flake.lock is unchanged..."
+echo "7️⃣ ️Verifying flake.lock is unchanged..."
 if git diff --name-only --exit-code flake.lock > /dev/null; then
   echo "✅ flake.lock unchanged"
 else
