@@ -3,57 +3,90 @@
 #+STARTUP: overview
 #+OPTIONS: toc:nil num:nil
 
-* Purpose
-This document is the *single source of truth* for homelab services, users, ports, and IDs.
+* What This Document Is
 
-Goals:
+The allocation table is =modules/shared/registry.nix=. It is the one place a port, a
+service UID/GID or a public domain prefix is written, it is exposed read-only as
+=homelab.registry=, and every option default that hands out one of those numbers
+reads its slot there. The table is the source of truth; this document is its
+rendered view. (docs/adr/0001)
+
+Every table below is generated from the table by =just registry=, and =just test=
+fails — naming the rows that disagree — when the committed copy of this file no
+longer matches what the table renders. Nothing regenerates implicitly: evaluating a
+host cannot write a file, and a render during evaluation would hide which side
+moved.
+
+Each generated table sits between a pair of markers naming its region:
+
+#+begin_example
+# >>> generated: <region> >>>
+| Slot | Port | Why it is allocated |
+| ...  | ...  | ...                 |
+# <<< generated: <region> <<<
+#+end_example
+
+Only the lines between a pair of markers are replaced, and a marker name must
+appear exactly once in this file. Everything else — this section, the notes under a
+table, the policy in *Conventions* — is hand-owned and survives a regeneration
+byte-for-byte.
+
+So an allocation is added by adding a row to the table, never by adding a row here.
+The table's own consistency (no port, id, gid or label used twice, and no allocation
+landing on a number someone else owns) is checked by =homelab.registryProblems=,
+which =just test= evaluates directly.
+
+Goals, unchanged from before the table existed:
  * Avoid port collisions
  * Reuse consistent user/group IDs
  * Make adding new services trivial and predictable
  * Serve as design + operational documentation
 
-This file should be consulted *before* adding any new service, container, or systemd unit.
-
-
 * Users & Groups Registry
 
 ** Human Users
-| Name           |  UID | Notes                                                                          |
-|----------------+------+--------------------------------------------------------------------------------|
-| masoodahmed    | 1000 | Admin on every machine                                                         |
-| zainahmed      | 1001 | Desktop-only user on =sonic= (no sudo, no SSH)                                 |
-| voyageonwheels | 1002 | Console account on =ixian= (autologin into Steam Gaming Mode; no sudo, no SSH) |
+
+# >>> generated: humanUids >>>
+| Name           |  UID | Why it is allocated                                                           |
+|----------------+------+-------------------------------------------------------------------------------|
+| masoodahmed    | 1000 | Admin on every machine.                                                       |
+| zainahmed      | 1001 | Desktop-only user on sonic (no sudo, no SSH).                                 |
+| voyageonwheels | 1002 | Console account on ixian (autologin into Steam Gaming Mode; no sudo, no SSH). |
 
 Next available human UID: *1003*
+# <<< generated: humanUids <<<
 
 ** Service Users
-| Service                       |  UID |  GID | Description                                     |
-|-------------------------------+------+------+-------------------------------------------------|
-| alloy                         | 3000 | 3000 | Grafana telemetry agent (logs/metrics shipping) |
-| immich                        | 3001 | 3001 | Self-hosted photo/video management              |
-| uptime-kuma                   | 3002 | 3002 | Service health monitoring and status pages      |
-| vaultwarden                   | 3003 | 3003 | Bitwarden-compatible password manager           |
-| babybuddy                     | 3004 | 3004 | Baby tracking app (Podman container)            |
-| loki                          | 3005 | 3005 | Log aggregation with per-level retention        |
-| garage                        | 3006 | 3006 | S3-compatible distributed object storage        |
-| karakeep                      | 3007 | 3007 | Bookmark/read-later manager with AI summaries   |
-| opencloud                     | 3008 | 3008 | File sync & share (ownCloud successor)          |
-| unbound                       | 3009 | 3009 | Recursive DNS resolver (upstream for Blocky)    |
-| matrix-authentication-service | 3010 | 3010 | Matrix Synapse delegated authentication         |
-| mailarchiver                  | 3011 | 3011 | Email archival with OAuth via Authentik         |
-| mongodb                       | 3012 | 3012 | Document database (Nightscout backend)          |
-| nightscout                    | 3013 | 3013 | CGM dashboard for diabetes management           |
-| minecraft                     | 3014 | 3014 | Minecraft servers and Velocity proxy            |
-| aurral                        | 3015 | 3015 | Music discovery and playlist manager            |
-| strata                        | 3016 | 3016 | Local LLM inference server (ixian)              |
-| actual                        | 3019 | 3019 | Actual Budget personal finance (heartbeat)      |
-| model-router                  | 3020 | 3020 | Strata model-switching proxy (ixian)            |
-| console-mode                  | 3021 | 3021 | Gaming/inference mode controller (ixian)        |
-| llama-cpp                     | 3022 | 3022 | llama.cpp router (heartbeat)                    |
-| open-webui                    | 3023 | 3023 | Open WebUI chat front end (heartbeat)           |
-| questarr                      | 3024 | 3024 | Video game manager (heartbeat, Podman)          |
 
-Next available UID/GID: *3025*
+# >>> generated: serviceIds >>>
+| Slot                           | UID = GID | Why it is allocated                                                                                                                                                                                                                                          |
+|--------------------------------+-----------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| services.alloy.id              |      3000 | Grafana telemetry agent (logs/metrics shipping); its 12345 listener is an upstream default, claimed below.                                                                                                                                                   |
+| services.immich.id             |      3001 | Photo and video management (heartbeat); its 2283 and 3003 listeners are upstream defaults, claimed below.                                                                                                                                                    |
+| services.uptime-kuma.id        |      3002 | Service health monitoring and status pages; upstream owns its 3001 listener.                                                                                                                                                                                 |
+| services.vaultwarden.id        |      3003 | Bitwarden-compatible password manager.                                                                                                                                                                                                                       |
+| services.babybuddy.id          |      3004 | Baby tracking app (Podman container).                                                                                                                                                                                                                        |
+| services.loki.id               |      3005 | Log aggregation with per-level retention.                                                                                                                                                                                                                    |
+| services.garage.id             |      3006 | S3-compatible object storage.                                                                                                                                                                                                                                |
+| services.karakeep.id           |      3007 | Bookmark and read-later manager (heartbeat). commrelay publishes the same label by proxying to heartbeat's listener, so the label is one allocation even though two hosts serve it. Its Meilisearch and Chrome backends are claimed under `claims.karakeep`. |
+| services.opencloud.id          |      3008 | File sync and share (ownCloud successor). Container-internal ports (9200, 9205, 9233, 9300, 9301 and Collabora's 9980) are not fleet allocations.                                                                                                            |
+| services.blocky.unbound.id     |      3009 | Recursive resolver upstream for Blocky.                                                                                                                                                                                                                      |
+| services.matrix.synapse.mas.id |      3010 | Matrix Authentication Service, Synapse's delegated authentication.                                                                                                                                                                                           |
+| services.mailarchiver.id       |      3011 | Email archival with OAuth via Authentik.                                                                                                                                                                                                                     |
+| services.mongodb.id            |      3012 | Document database (Nightscout backend); its 27017 listener is an upstream default, claimed below.                                                                                                                                                            |
+| services.nightscout.id         |      3013 | CGM dashboard for diabetes management.                                                                                                                                                                                                                       |
+| services.minecraft.id          |      3014 | Minecraft servers and the Velocity proxy (heartbeat).                                                                                                                                                                                                        |
+| services.aurral.id             |      3015 | Music discovery and playlist manager (heartbeat).                                                                                                                                                                                                            |
+| services.strata.id             |      3016 | Local LLM inference server (ixian); no domain, reached over an SSH tunnel.                                                                                                                                                                                   |
+| services.actual.id             |      3019 | Actual Budget personal finance (heartbeat).                                                                                                                                                                                                                  |
+| services.model-router.id       |      3020 | Strata model-switching proxy (ixian).                                                                                                                                                                                                                        |
+| services.console-mode.id       |      3021 | Gaming/inference mode controller (ixian).                                                                                                                                                                                                                    |
+| services.llama-cpp.id          |      3022 | llama.cpp router (heartbeat); model children use ephemeral loopback ports.                                                                                                                                                                                   |
+| services.open-webui.id         |      3023 | Chat front end for the LiteLLM gateway (heartbeat).                                                                                                                                                                                                          |
+| services.questarr.id           |      3024 | Video game manager (heartbeat, Podman with host networking).                                                                                                                                                                                                 |
+
+Next available service UID/GID: *3025*
+# <<< generated: serviceIds <<<
 
 *Exception:* the arr media stack (Jellyfin/Sonarr/Radarr/Lidarr/Prowlarr/SABnzbd/Seerr/Recyclarr,
 via the =nixflix= flake input — see =modules/services/arr/=, enabled per-machine via
@@ -65,113 +98,213 @@ joins for library directory access). These don't
 collide with the 3000+ block above and don't need anything registered here beyond this
 note, same as disko's sole exemption from the nested-attrs code style rule.
 
+Those arr-stack uids are the stack's own choice and are not rows in the table: only
+its =media= group gid is claimed there, so this paragraph is the only place they are
+written down.
 
 * Port Registry
 
-** Infrastructure
-| Service       |  Port | Notes                                |
-|---------------+-------+--------------------------------------|
-| Blocky (DNS)  |    53 | TCP + UDP                            |
-| Caddy (HTTP)  |    80 | Redirects to HTTPS                   |
-| Caddy (HTTPS) |   443 | Reverse proxy for all service vhosts |
-| Caddy (Admin) |  2019 | Localhost only; /metrics scrape target |
-| SSH           | 22222 | Non-standard port, key-only auth     |
+** Ports This Table Allocates
 
-** Application Services
-| Service                              |  Port | Notes                             |
-|--------------------------------------+-------+-----------------------------------|
-| Immich (Server)                      |  2283 |                                   |
-| Immich (API Metrics)                 |  8081 | Localhost; IMMICH_API_METRICS_PORT |
-| Immich (Microservices Metrics)       |  8082 | Localhost; OTEL job metrics       |
-| Grafana                              |  3000 | Upstream default                  |
-| Uptime-Kuma                          |  3001 | Upstream default                  |
-| Immich (Machine Learning)            |  3003 |                                   |
-| Loki                                 |  3100 |                                   |
-| Garage (S3 API)                      |  3900 |                                   |
-| Garage (RPC)                         |  3901 |                                   |
-| Garage (Admin/Metrics)               |  3903 |                                   |
-| Blocky (Metrics)                     |  4000 |                                   |
-| PostgreSQL                           |  5432 | Upstream default, localhost only  |
-| Unbound                              |  5335 | Localhost only (Blocky upstream)  |
-| Meilisearch                          |  7700 | Karakeep search backend           |
-| LiveKit (Matrix RTC)                 |  7880 |                                   |
-| LiveKit RTC (TCP)                    |  7881 |                                   |
-| Matrix Synapse                       |  8008 | HTTP listener                     |
-| Matrix Synapse (Metrics)             |  9092 | Localhost; /_synapse/metrics      |
-| Headscale                            |  8080 |                                   |
-| Vaultwarden                          |  8222 |                                   |
-| IT-Tools                             |  8901 | Podman container                  |
-| Job Scraper                          |  8902 | Podman container                  |
-| Baby Buddy                           |  8903 | Podman container                  |
-| Karakeep                             |  8904 |                                   |
-| OpenCloud                            |  8905 | Podman container                  |
-| OpenCloud Collabora                  |  8906 | Podman container (internal 9980)  |
-| OpenCloud WOPI                       |  8907 | Podman container                  |
-| OpenCloud Metrics                    |  8908 |                                   |
-| Headplane                            |  8909 |                                   |
-| Matrix Authentication Service        |  8910 |                                   |
-| Matrix Authentication Service Health |  8911 |                                   |
-| lk-jwt-service (Matrix RTC)          |  8912 |                                   |
-| MailArchiver                         |  8913 |                                   |
-| Nightscout                           |  8914 |                                   |
-| Strata (LLM API)                     |  8916 | Localhost only (ixian); SSH tunnel |
-| Headscale (pending move)             |  8917 | Reserved — code-review finding 9; still on 8080 |
-| Actual Budget                        |  8919 | heartbeat; loopback behind Caddy  |
-| Home Assistant                       |  8920 | heartbeat; Podman, host network, loopback behind Caddy |
-| llama.cpp (Gemma 4 E4B + LFM3-1.7B router) |  8921 | heartbeat; 0.0.0.0, open on tailscale0 only, backend key required; uid 3022; model children on ephemeral loopback ports |
-| model-router (Strata switcher)       |  8922 | ixian; 0.0.0.0, open on tailscale0 only, backend key required; restarts strata.service via polkit |
-| LiteLLM (gateway)                    |  8923 | mentat; 127.0.0.1 only, behind Caddy (llm.<domain>) |
-| Open WebUI                           |  8924 | heartbeat; loopback behind Caddy (llmchat.<domain>) |
-| Questarr                             |  8925 | heartbeat; Podman, host network, loopback behind Caddy (questarr.<domain>) |
-| ixian wake proxy                     |  8926 | mentat; 127.0.0.1 only; LiteLLM -> model-router, wakes ixian (machines/mentat/_wol.nix) |
-| Grafana MCP server                   |  8927 | mentat; 127.0.0.1 only; behind LiteLLM's MCP gateway, read-only (machines/mentat/_mcp.nix) |
-| NixOS MCP server                     |  8928 | mentat; 127.0.0.1 only; behind LiteLLM's MCP gateway, option and package lookup (machines/mentat/_mcp.nix) |
-| Home Assistant MCP server            |  8929 | mentat; 127.0.0.1 only; behind LiteLLM's MCP gateway as homeassistant (read-only) and homeassistant_admin (machines/mentat/_mcp.nix) |
-| SearXNG                              |  8930 | heartbeat; 127.0.0.1 only; behind Caddy, served to the server and home VLANs and the tailnet only (modules/services/searxng)  |
-| SearXNG MCP server                   |  8931 | mentat; 127.0.0.1 only; behind LiteLLM's MCP gateway, web search and URL reading (machines/mentat/_mcp.nix) |
-| Home Assistant (mDNS discovery)      |  5353 | UDP; heartbeat LAN interface only (openFirewall) |
-| Home Assistant (HomeKit)             | 21063 | TCP; heartbeat LAN interface only (openFirewall) |
-| Authentik (HTTP/health)              |  9000 | 127.0.0.1 only; server listener    |
-| Authentik Worker (HTTP)              |  9001 | 127.0.0.1 only; worker listener    |
-| Prometheus                           |  9090 | Upstream default                  |
-| Headscale (Metrics)                  |  9091 |                                   |
-| prometheus-node-exporter             |  9100 | Upstream default (via Alloy)      |
-| prometheus-zfs-exporter              |  9134 | Upstream default                  |
-| prometheus-ipmi-exporter             |  9290 | Upstream default; BMC hosts only  |
-| prometheus-smartctl-exporter         |  9633 | Upstream default; physical hosts  |
-| prometheus-postgres-exporter         |  9187 | Upstream default                  |
-| prometheus-mongodb-exporter          |  9216 | Upstream default                  |
-| prometheus-blackbox-exporter         |  9115 | Upstream default; watcher host    |
-| Karakeep (Chrome, remote debugging)  |  9222 | Upstream default                  |
-| Authentik (Metrics)                  |  9300 | 127.0.0.1 only; server metrics     |
-| Authentik Worker (Metrics)           |  9301 | 127.0.0.1 only; worker metrics     |
-| Authentik (Built-in HTTPS)           |  9443 | 127.0.0.1 only; server application |
-| Grafana Alloy (HTTP)                 | 12345 | Upstream default                  |
-| Minecraft Velocity                   | 25565 | Public proxy on heartbeat         |
-| Minecraft Forever backend            | 25567 | Localhost only, Fabric 1.20.1     |
-| MongoDB                              | 27017 | Localhost only (Nightscout)       |
-| LiveKit RTC (UDP range)              | 50100 | 50100–50200                       |
+The Slot column is the attribute path under =homelab.registry=, so each row names
+the line of Nix to edit. A machine may override a service's port option, but it
+cannot bring its own copy of the table, and an override that lands on another row
+fails the table's consistency report.
 
-Next available port in 89xx block: *8932*
+Ports inside a container network (OpenCloud's 9200, 9205, 9233, 9300 and Collabora's
+9980) are not allocations: only the host-visible publish slot is.
 
-** Arr Media Stack (heartbeat only)
-Upstream defaults kept as-is (same convention as Immich/Vaultwarden above) — these sit
-outside the 89xx block since they're upstream-default ports for upstream modules, not
-this repo's own custom apps.
-| Jellyfin   | 8096 |                                |
-| Sonarr     | 8989 |                                |
-| Radarr     | 7878 |                                |
-| Lidarr     | 8686 |                                |
-| Prowlarr   | 9696 |                                |
-| SABnzbd    | 8080 |                                |
-| FlareSolverr | 8191 | Localhost only; Prowlarr indexer proxy |
-| Seerr      | 5055 | =homelab.services.arr.seerr= — https://seerr.dev, media request/discovery manager |
-| Navidrome  | 4533 | Music server; reads Lidarr's music library |
-| Aurral     | 8915 | Music discovery and playlist manager       |
-| slskd      | 5030 | Soulseek web interface; upstream default   |
-| qBittorrent | 8282 | nixflix default; WebUI in the WireGuard netns, host DNATs to it; Authentik outpost in front. UID is dynamic (990 on heartbeat): nixflix means to pin 70 but its `mkForce {...} // {uid}` drops it |
-Recyclarr has no listening port (nixflix runs it as a scheduled sync, not a service).
+# >>> generated: allocPorts >>>
+| Slot                                            |  Port | Why it is allocated                                                                                                                                                       |
+|-------------------------------------------------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| services.blocky.dns.port                        |    53 | TCP + UDP (the `dnsListen` option).                                                                                                                                       |
+| boot.ssh.listen.port                            |  2222 | Initrd SSH used to unlock a LUKS host before the root filesystem exists.                                                                                                  |
+| services.loki.listen.port                       |  3100 | Loki HTTP listener.                                                                                                                                                       |
+| services.arr.ldap.port                          |  3389 | Authentik LDAP outpost (3389, not the standard 389); Jellyfin authenticates through it.                                                                                   |
+| services.garage.s3.port                         |  3900 | S3 API.                                                                                                                                                                   |
+| services.garage.rpc.port                        |  3901 | 127.0.0.1 only; node RPC.                                                                                                                                                 |
+| services.garage.admin.port                      |  3903 | Admin UI and metrics.                                                                                                                                                     |
+| services.blocky.metrics.listen.port             |  4000 | /metrics scrape target.                                                                                                                                                   |
+| services.blocky.unbound.listen.port             |  5335 | 127.0.0.1 only.                                                                                                                                                           |
+| services.home-assistant.mdns.port               |  5353 | UDP; heartbeat LAN interface only, opened by openFirewall.                                                                                                                |
+| services.matrix.rtc.livekit.listen.port         |  7880 | LiveKit.                                                                                                                                                                  |
+| services.matrix.rtc.livekit.tcp.port            |  7881 | LiveKit RTC over TCP.                                                                                                                                                     |
+| services.matrix.synapse.listen.port             |  8008 | Synapse HTTP listener.                                                                                                                                                    |
+| services.immich.apiMetrics.port                 |  8081 | 127.0.0.1 only; IMMICH_API_METRICS_PORT, scraped by Alloy.                                                                                                                |
+| services.immich.microservicesMetrics.port       |  8082 | 127.0.0.1 only; OTEL job metrics, scraped by Alloy.                                                                                                                       |
+| services.vaultwarden.listen.port                |  8222 | Vaultwarden HTTP listener.                                                                                                                                                |
+| services.ittools.listen.port                    |  8901 | Podman container.                                                                                                                                                         |
+| services.jobscraper.listen.port                 |  8902 | Podman container.                                                                                                                                                         |
+| services.babybuddy.listen.port                  |  8903 | Podman container.                                                                                                                                                         |
+| services.karakeep.listen.port                   |  8904 | Karakeep web app.                                                                                                                                                         |
+| services.opencloud.listen.port                  |  8905 | OpenCloud HTTP.                                                                                                                                                           |
+| services.opencloud.collabora.listen.port        |  8906 | Collabora Online editor; container-internal 9980.                                                                                                                         |
+| services.opencloud.wopi.listen.port             |  8907 | WOPI server.                                                                                                                                                              |
+| services.opencloud.metrics.listen.port          |  8908 | OpenCloud metrics.                                                                                                                                                        |
+| services.headscale.headplane.listen.port        |  8909 | Headplane.                                                                                                                                                                |
+| services.matrix.synapse.mas.web.port            |  8910 | MAS web.                                                                                                                                                                  |
+| services.matrix.synapse.mas.health.port         |  8911 | MAS health endpoint.                                                                                                                                                      |
+| services.matrix.rtc.lkJwtService.listen.port    |  8912 | JWT signing service for LiveKit.                                                                                                                                          |
+| services.mailarchiver.listen.port               |  8913 | MailArchiver web app.                                                                                                                                                     |
+| services.nightscout.listen.port                 |  8914 | Nightscout web app.                                                                                                                                                       |
+| services.aurral.listen.port                     |  8915 | heartbeat; loopback behind Caddy.                                                                                                                                         |
+| services.strata.listen.port                     |  8916 | 127.0.0.1 only (ixian); reached through an SSH tunnel.                                                                                                                    |
+| services.actual.listen.port                     |  8919 | heartbeat; loopback behind Caddy.                                                                                                                                         |
+| services.home-assistant.listen.port             |  8920 | heartbeat; loopback behind Caddy.                                                                                                                                         |
+| services.llama-cpp.listen.port                  |  8921 | 0.0.0.0, open on tailscale0 only, backend key required.                                                                                                                   |
+| services.model-router.listen.port               |  8922 | 0.0.0.0, open on tailscale0 only, backend key required.                                                                                                                   |
+| services.litellm.listen.port                    |  8923 | 127.0.0.1 only, behind Caddy (llm.<domain>).                                                                                                                              |
+| services.open-webui.listen.port                 |  8924 | heartbeat; loopback behind Caddy (llmchat.<domain>).                                                                                                                      |
+| services.questarr.listen.port                   |  8925 | heartbeat; loopback behind Caddy (questarr.<domain>).                                                                                                                     |
+| wakeProxy.listen.port                           |  8926 | 127.0.0.1 only (machines/mentat/_wol.nix); wakes ixian for local models.                                                                                                  |
+| mcp.grafana.listen.port                         |  8927 | 127.0.0.1 only; read-only Grafana endpoint.                                                                                                                               |
+| mcp.nixos.listen.port                           |  8928 | 127.0.0.1 only; NixOS option and package lookup.                                                                                                                          |
+| mcp.homeassistant.listen.port                   |  8929 | 127.0.0.1 only; one process behind two gateway endpoints, homeassistant (read-only) and homeassistant_admin.                                                              |
+| services.searxng.listen.port                    |  8930 | 127.0.0.1 only, behind Caddy; served to the server and home VLANs and the tailnet only.                                                                                   |
+| mcp.searxng.listen.port                         |  8931 | 127.0.0.1 only; web search and URL reading.                                                                                                                               |
+| services.authentik.workerHttp.port              |  9001 | 127.0.0.1 only; worker HTTP. Since authentik 2026.8 the worker must not share the server's 9000/9300 pair, or it binds them first and the server loops on address-in-use. |
+| services.headscale.metrics.port                 |  9091 | Metrics listener.                                                                                                                                                         |
+| services.matrix.synapse.metrics.port            |  9092 | 127.0.0.1 only; /_synapse/metrics.                                                                                                                                        |
+| services.authentik.listen.port                  |  9300 | 127.0.0.1 only; server metrics port (the `metricsPort` option).                                                                                                           |
+| services.authentik.workerMetrics.port           |  9301 | 127.0.0.1 only; worker metrics.                                                                                                                                           |
+| services.authentik.https.port                   |  9443 | 127.0.0.1 only; the address Caddy proxies to. Authentik 2026.8 serves the app here and returns empty 200s on its plain-HTTP listener.                                     |
+| services.home-assistant.homekit.port            | 21063 | TCP; heartbeat LAN interface only, opened by openFirewall.                                                                                                                |
+| services.ssh.listen.port                        | 22222 | Fleet SSH. Non-standard port, key-only auth.                                                                                                                              |
+| services.minecraft.public.port                  | 25565 | Velocity proxy, published on the heartbeat LAN interface.                                                                                                                 |
+| services.minecraft.forever.port                 | 25567 | 127.0.0.1 only; Fabric 1.20.1 backend.                                                                                                                                    |
+| services.matrix.rtc.livekit.rtcRange.start.port | 50100 | LiveKit RTC UDP range, 50100-50200.                                                                                                                                       |
+| services.matrix.rtc.livekit.rtcRange.end.port   | 50200 | LiveKit RTC UDP range, 50100-50200.                                                                                                                                       |
 
+Next available port in the 89xx block: *8932*
+# <<< generated: allocPorts <<<
+
+** Reservations
+
+A reservation is held back, not in use: it exists so a later service cannot take the
+number without saying why the hold is being released.
+
+# >>> generated: reservations >>>
+| Slot                            | Port | Why it is allocated                                                                               |
+|---------------------------------+------+---------------------------------------------------------------------------------------------------|
+| reservations.headscaleHttp.port | 8917 | Reserved for Headscale's HTTP listener (code-review finding 9); it is still on the upstream 8080. |
+# <<< generated: reservations <<<
+
+** Ports This Table Records But Does Not Choose
+
+These are numbers in use that this repo does not set — an upstream module's own
+default, or the nixflix arr stack's — recorded so a new allocation cannot land on
+one. =claims.*= is where they live in the table.
+
+The arr media stack (heartbeat, and parts of accesscontrolsystem) sits here: its
+ports and its vhost labels are chosen by the =nixflix= input, which is why no service
+in this repo may be given port 8989 or named =sonarr=. Recyclarr is the row with no
+number, because nixflix runs it as a scheduled sync rather than a service.
+
+# >>> generated: claimPorts >>>
+| Slot                               |  Port | Why it is allocated                                                                                                                                                                   |
+|------------------------------------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| claims.caddy.http.port             |    80 | Redirects to HTTPS.                                                                                                                                                                   |
+| claims.caddy.https.port            |   443 | Reverse proxy for all service vhosts.                                                                                                                                                 |
+| claims.caddy.admin.port            |  2019 | 127.0.0.1 only; /metrics scrape target.                                                                                                                                               |
+| claims.immich.web.port             |  2283 | Immich server.                                                                                                                                                                        |
+| claims.grafana.web.port            |  3000 | Grafana's own listener.                                                                                                                                                               |
+| claims.uptime-kuma.listen.port     |  3001 | Uptime Kuma.                                                                                                                                                                          |
+| claims.immich.machineLearning.port |  3003 | Immich machine learning service.                                                                                                                                                      |
+| claims.nixflix.navidrome.port      |  4533 | Music server (heartbeat); reads Lidarr's library.                                                                                                                                     |
+| claims.nixflix.slskd.port          |  5030 | Soulseek web interface (heartbeat and accesscontrolsystem).                                                                                                                           |
+| claims.nixflix.seerr.port          |  5055 | Media request and discovery manager (heartbeat).                                                                                                                                      |
+| claims.postgresql.listen.port      |  5432 | 127.0.0.1 only.                                                                                                                                                                       |
+| claims.karakeep.meilisearch.port   |  7700 | Karakeep search backend.                                                                                                                                                              |
+| claims.nixflix.radarr.port         |  7878 | Movie library (heartbeat and accesscontrolsystem).                                                                                                                                    |
+| claims.headscale.http.port         |  8080 | Headscale HTTP; still the upstream default, reserved for 8917 (see reservations).                                                                                                     |
+| claims.nixflix.sabnzbd.port        |  8080 | Usenet downloader (heartbeat). Shares 8080 with Headscale (meshcontrol); the two are on different hosts today.                                                                        |
+| claims.nixflix.jellyfin.port       |  8096 | Media server (heartbeat).                                                                                                                                                             |
+| claims.nixflix.flareSolverr.port   |  8191 | 127.0.0.1 only; Prowlarr indexer proxy.                                                                                                                                               |
+| claims.nixflix.qbittorrent.port    |  8282 | WebUI in the WireGuard netns, host DNATs to it; Authentik outpost in front. nixflix means to pin uid 70 but its mkForce drops it, so the uid stays dynamic (990 on heartbeat).        |
+| claims.nixflix.lidarr.port         |  8686 | Music library (heartbeat and accesscontrolsystem).                                                                                                                                    |
+| claims.nixflix.sonarr.port         |  8989 | TV library (heartbeat and accesscontrolsystem).                                                                                                                                       |
+| claims.authentik.http.port         |  9000 | Authentik's plain-HTTP server listener. It is set in the sops-backed authentik/.env file rather than in this repo, and since 2026.8 it serves empty 200s; Caddy proxies 9443 instead. |
+| claims.prometheus.listen.port      |  9090 | Prometheus.                                                                                                                                                                           |
+| claims.exporters.node.port         |  9100 | Scraped through Alloy.                                                                                                                                                                |
+| claims.exporters.blackbox.port     |  9115 | watchfulsystem only.                                                                                                                                                                  |
+| claims.exporters.zfs.port          |  9134 | ZFS hosts only.                                                                                                                                                                       |
+| claims.exporters.postgres.port     |  9187 | PostgreSQL metrics.                                                                                                                                                                   |
+| claims.exporters.mongodb.port      |  9216 | Nightscout backend metrics.                                                                                                                                                           |
+| claims.karakeep.chrome.port        |  9222 | Chrome remote debugging for Karakeep's archive worker.                                                                                                                                |
+| claims.exporters.ipmi.port         |  9290 | BMC hosts only.                                                                                                                                                                       |
+| claims.exporters.smartctl.port     |  9633 | Physical hosts only.                                                                                                                                                                  |
+| claims.nixflix.prowlarr.port       |  9696 | Indexer manager (heartbeat and accesscontrolsystem).                                                                                                                                  |
+| claims.alloy.http.port             | 12345 | Alloy's HTTP listener and /metrics scrape target.                                                                                                                                     |
+| claims.mongodb.listen.port         | 27017 | 127.0.0.1 only (Nightscout backend).                                                                                                                                                  |
+# <<< generated: claimPorts <<<
+
+Group ids owned outside this repo:
+
+# >>> generated: claimGids >>>
+| Slot             | GID | Why it is allocated                                                           |
+|------------------+-----+-------------------------------------------------------------------------------|
+| groups.media.gid | 169 | Shared group every media-touching service joins for library directory access. |
+# <<< generated: claimGids <<<
+
+* Domain Prefixes
+
+The Label column is the public prefix a service is published under, joined to the
+machine's domain (=homelab.networking.domain=). A label is allocated once for a
+service: =chat= belongs to Matrix, and Synapse answers on =chat.chat.<domain>=
+because its own sub-prefix is composed locally, which is why Synapse is not a second
+row. =none= is a deliberate allocation — the service is not published.
+
+The service modules still spell these prefixes inline in their own option defaults
+(=photos.${config.networking.domain}= and the rest). Reading them from the slot, and
+refusing a published label the table did not allocate, is the change that follows
+this document.
+
+# >>> generated: allocSubdomains >>>
+| Slot                              |        Label | Why it is allocated                                                                                                                                                                                                                                          |
+|-----------------------------------+--------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| services.aurral.subdomain         |       aurral | Music discovery and playlist manager (heartbeat).                                                                                                                                                                                                            |
+| services.authentik.subdomain      |         auth | Single sign-on for the fleet (accesscontrolsystem). No id of its own: authentik-nix makes its users.                                                                                                                                                         |
+| services.babybuddy.subdomain      |    babybuddy | Baby tracking app (Podman container).                                                                                                                                                                                                                        |
+| services.actual.subdomain         |       budget | Actual Budget personal finance (heartbeat).                                                                                                                                                                                                                  |
+| services.matrix.subdomain         |         chat | Matrix deployment. The root label is "chat"; Synapse's own host label composes locally under it, which is why Synapse answers on chat.chat.<domain> and is not a second allocation.                                                                          |
+| services.opencloud.subdomain      |        cloud | File sync and share (ownCloud successor). Container-internal ports (9200, 9205, 9233, 9300, 9301 and Collabora's 9980) are not fleet allocations.                                                                                                            |
+| services.grafana.subdomain        |      grafana | Dashboards; the upstream package owns its 3000 listener.                                                                                                                                                                                                     |
+| services.headscale.subdomain      |    headscale | Headscale VPN control plane (meshcontrol); its HTTP listener is an upstream default, claimed below.                                                                                                                                                          |
+| services.home-assistant.subdomain |         home | Home Assistant (heartbeat); Podman with host networking.                                                                                                                                                                                                     |
+| services.ittools.subdomain        |      ittools | IT inventory (Podman container).                                                                                                                                                                                                                             |
+| services.jobscraper.subdomain     |   jobscraper | Job listing scraper (Podman container).                                                                                                                                                                                                                      |
+| services.karakeep.subdomain       |         keep | Bookmark and read-later manager (heartbeat). commrelay publishes the same label by proxying to heartbeat's listener, so the label is one allocation even though two hosts serve it. Its Meilisearch and Chrome backends are claimed under `claims.karakeep`. |
+| services.litellm.subdomain        |          llm | Model gateway (mentat); the MCP gateway's loopback URLs point at it.                                                                                                                                                                                         |
+| services.open-webui.subdomain     |      llmchat | Chat front end for the LiteLLM gateway (heartbeat).                                                                                                                                                                                                          |
+| services.loki.subdomain           |         loki | Log aggregation with per-level retention.                                                                                                                                                                                                                    |
+| services.mailarchiver.subdomain   | mailarchiver | Email archival with OAuth via Authentik.                                                                                                                                                                                                                     |
+| services.minecraft.subdomain      |    minecraft | Minecraft servers and the Velocity proxy (heartbeat).                                                                                                                                                                                                        |
+| services.nightscout.subdomain     |   nightscout | CGM dashboard for diabetes management.                                                                                                                                                                                                                       |
+| services.vaultwarden.subdomain    |    passwords | Bitwarden-compatible password manager.                                                                                                                                                                                                                       |
+| services.immich.subdomain         |       photos | Photo and video management (heartbeat); its 2283 and 3003 listeners are upstream defaults, claimed below.                                                                                                                                                    |
+| services.prometheus.subdomain     |   prometheus | Metrics database; the upstream package owns its 9090 listener.                                                                                                                                                                                               |
+| services.questarr.subdomain       |     questarr | Video game manager (heartbeat, Podman with host networking).                                                                                                                                                                                                 |
+| services.garage.subdomain         |           s3 | S3-compatible object storage.                                                                                                                                                                                                                                |
+| services.searxng.subdomain        |       search | Metasearch (heartbeat).                                                                                                                                                                                                                                      |
+| services.uptime-kuma.subdomain    |       uptime | Service health monitoring and status pages; upstream owns its 3001 listener.                                                                                                                                                                                 |
+# <<< generated: allocSubdomains <<<
+
+Labels the arr stack publishes, chosen by =nixflix=:
+
+# >>> generated: claimSubdomains >>>
+| Slot                                 |       Label | Why it is allocated                                                                                                                                                            |
+|--------------------------------------+-------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| claims.nixflix.jellyfin.subdomain    |    jellyfin | Media server (heartbeat).                                                                                                                                                      |
+| claims.nixflix.lidarr.subdomain      |      lidarr | Music library (heartbeat and accesscontrolsystem).                                                                                                                             |
+| claims.nixflix.navidrome.subdomain   |   navidrome | Music server (heartbeat); reads Lidarr's library.                                                                                                                              |
+| claims.nixflix.prowlarr.subdomain    |    prowlarr | Indexer manager (heartbeat and accesscontrolsystem).                                                                                                                           |
+| claims.nixflix.qbittorrent.subdomain | qbittorrent | WebUI in the WireGuard netns, host DNATs to it; Authentik outpost in front. nixflix means to pin uid 70 but its mkForce drops it, so the uid stays dynamic (990 on heartbeat). |
+| claims.nixflix.radarr.subdomain      |      radarr | Movie library (heartbeat and accesscontrolsystem).                                                                                                                             |
+| claims.nixflix.sabnzbd.subdomain     |     sabnzbd | Usenet downloader (heartbeat). Shares 8080 with Headscale (meshcontrol); the two are on different hosts today.                                                                 |
+| claims.nixflix.seerr.subdomain       |       seerr | Media request and discovery manager (heartbeat).                                                                                                                               |
+| claims.nixflix.slskd.subdomain       |       slskd | Soulseek web interface (heartbeat and accesscontrolsystem).                                                                                                                    |
+| claims.nixflix.sonarr.subdomain      |      sonarr | TV library (heartbeat and accesscontrolsystem).                                                                                                                                |
+# <<< generated: claimSubdomains <<<
 
 * Conventions
 

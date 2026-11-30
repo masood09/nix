@@ -41,21 +41,24 @@
 
   # An entry is one allocated value at one path. A null value is not an
   # allocation: `port = null` means "this service has no listener".
+  #
+  # `note` travels with the entry: the reason for a number is written beside it
+  # in the table, and lib/registry-docs.nix renders that reason into the
+  # document's rows rather than keeping a second copy of it in prose.
+  entry = path: node: k: {
+    path = lib.concatStringsSep "." (path ++ [k]);
+    value = node.${k};
+    managedBy = node.managedBy or "homelab";
+    note = node.note or "";
+  };
+
   entriesAt = path: node:
     builtins.filter (e: e.value != null) (
       map
-      (k: {
-        path = lib.concatStringsSep "." (path ++ [k]);
-        value = node.${k};
-        managedBy = node.managedBy or "homelab";
-      })
+      (k: entry path node k)
       (lib.filter (k: builtins.elem k numberKeys) (builtins.attrNames node))
       ++ map
-      (k: {
-        path = lib.concatStringsSep "." (path ++ [k]);
-        value = node.${k};
-        managedBy = node.managedBy or "homelab";
-      })
+      (k: entry path node k)
       (lib.filter (k: builtins.elem k labelKeys) (builtins.attrNames node))
     );
 

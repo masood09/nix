@@ -42,6 +42,13 @@ lint:
 fmt:
     {{ nix }} fmt .
 
+# Regenerate the tables in docs/service-registry.org from the allocation table
+# (modules/shared/registry.nix). Explicit on purpose: evaluating a host never writes
+# the document, and `just test` fails naming the disagreeing rows when the committed
+# copy has drifted from the table.
+registry:
+    ./scripts/registry-docs.sh render
+
 gc age='7d':
     sudo nix-collect-garbage --delete-older-than {{ age }} && nix-collect-garbage --delete-older-than {{ age }}
 

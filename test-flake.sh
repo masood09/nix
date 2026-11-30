@@ -73,11 +73,23 @@ else
 fi
 echo ""
 
-# 6. SOPS secrets validation (check that *.sops.yaml files are SOPS-encrypted)
+# 6. The generated document must match the allocation table
+# docs/service-registry.org is rendered from modules/shared/registry.nix by
+# `just registry`. This step only detects the failure a generated document makes
+# possible: someone changed the table and never re-ran the render, so the document
+# a reader or an agent consults is stale. `scripts/registry-docs.sh check` names
+# the rows that disagree. (docs/adr/0001)
+echo "6️⃣  Checking the allocation document against the allocation table..."
+if ! ./scripts/registry-docs.sh check; then
+    ERRORS=$((ERRORS + 1))
+fi
+echo ""
+
+# 7. SOPS secrets validation (check that *.sops.yaml files are SOPS-encrypted)
 # Failures here are fatal: a *.sops.yaml missing its `sops:` block or `ENC[`
 # values means plaintext credentials are about to be committed. An unreadable
 # file is fatal too — the check could not be performed, which is not a pass.
-echo "6️⃣  Validating SOPS secrets..."
+echo "7️⃣  Validating SOPS secrets..."
 SOPS_ERRORS=0
 while IFS= read -r -d '' sops_file; do
   if [ ! -r "$sops_file" ]; then
@@ -108,7 +120,7 @@ else
 fi
 echo ""
 
-echo "7️⃣ ️Verifying flake.lock is unchanged..."
+echo "8️⃣  Verifying flake.lock is unchanged..."
 if git diff --name-only --exit-code flake.lock > /dev/null; then
   echo "✅ flake.lock unchanged"
 else
