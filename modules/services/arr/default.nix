@@ -1068,6 +1068,21 @@ in {
       };
     };
 
+    # nixflix's slskd module sets `users.groups.media = mkForce {}`, which drops
+    # the gid; a restore without heartbeat's gid-map would then give media a
+    # dynamic one. Forced at the same priority so the two merge. The pin is a
+    # literal so that, while it applies, a nixflix bump cannot renumber the group.
+    # Recheck on nixflix bumps: the condition copies when nixflix wipes the group
+    # but cannot tell whether it still does. If the wipe goes away, this force
+    # silently discards nixflix's own definition, including its mediaUsers.
+    users = {
+      groups = lib.mkIf (config.nixflix.enable && config.nixflix.slskd.enable && config.nixflix.slskd.group == "media") {
+        media = lib.mkForce {
+          gid = 169;
+        };
+      };
+    };
+
     # Authentik's embedded outpost (running on accesscontrolsystem, reached over the
     # tailnet) proxies each SSO-fronted app directly via its Proxy Provider's
     # internal_host — it needs to reach this machine's backends itself, not go through
