@@ -282,8 +282,8 @@ Sonarr/Radarr/Lidarr notification is rejected with HTTP 400. Deleting the
 affected connection and allowing the service to recreate it is the current
 recovery procedure.
 
-For the full debt register and agent-specific maintenance rules, see
-=AGENTS.md=.
+For the full debt register, see
+=docs/agents/tech-debt.md=. =AGENTS.md= says what belongs in it.
 
 * Related Documentation
 

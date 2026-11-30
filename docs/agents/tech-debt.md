@@ -1,0 +1,17 @@
+# Known Technical Debt
+
+Workarounds in place and what has to happen before each can go. `AGENTS.md` "Known Technical Debt" says what belongs here.
+
+- OpenCloud is pinned to 4.0.8. A tested 7.x upgrade crash-looped NATS/JetStream against the existing on-disk state; test migration on a non-production instance before changing the image.
+- Collabora is pinned to 26.04.2.1.1 because the custom container entrypoint requires `/bin/bash`, which newer images removed. Replace the shell-dependent wrapper before upgrading.
+- The Arr module carries temporary nixflix compatibility workarounds for Prowlarr host validation/readiness and Seerr Jellyfin URL configuration. Remove them when upstream nixflix supports the current APIs.
+- nixflix notification provisioning can fail when Sonarr/Radarr/Lidarr reject an existing notification update with HTTP 400. Preserve the existing notification-reset workaround until the updater reports API response bodies and handles schema changes.
+- nixflix's slskd module sets `users.groups.media = mkForce {}`, which drops the gid, so the Arr module forces gid 169 back. Remove the pin when upstream stops emptying the group. Recheck it on nixflix bumps: its condition cannot tell whether the wipe still exists. The media assertions beside it catch only a changed gid or a dropped `mediaUsers` entry.
+- Actual Budget, Immich, Karakeep, Lidarr, Open WebUI, Seerr, llama.cpp, SearXNG, and the MCP servers mcp-grafana, ha-mcp and mcp-searxng use packages from `nixpkgs-unstable` because stable is behind or incompatible. Open WebUI is written against 0.13.x (stable has 0.12.5) and is nixpkgs' first non-free package in a service closure (builds via `allowUnfree`). Lidarr needs 3.1.6+ for nixflix's delay-profile API (stable has 3.1.0). mcp-grafana (the read-only Grafana MCP server on mentat, behind LiteLLM) needs 2.x for reading its token from a file and for the query guardrails (stable has 0.14.0). ha-mcp needs 9.x for its `/readonly` endpoint (stable has 7.x), and stable has no mcp-searxng. SearXNG scrapes engines that keep changing and blocking it, and stable's May 2026 snapshot met CAPTCHAs on its first searches. Re-test and remove each override when stable catches up.
+- `work-okta` cannot use several third-party Homebrew taps because of corporate Artifactory restrictions. Treat those casks/brews as blocked fallbacks and periodically re-check nixpkgs/HM and Artifactory availability.
+- Fingerprint login does not unlock GNOME Keyring; password login remains the workaround on affected desktops.
+- Zen uses `MOZ_LEGACY_PROFILES=1` as an upstream profile-pinning workaround. Re-evaluate after upstream fixes the profile behavior.
+- Custom packages with manually maintained versions, such as `cgm-remote-monitor`, need an explicit release-tracking decision before being considered fully automated.
+- ixian overrides the shared htpc zen kernel with the LTS kernel because linux-zen 7.3.4 panics at boot on its board. Drop the override when a fixed 7.3.x zen release lands (`machines/ixian/hardware-configuration.nix`).
+- ixian has Strata's auto-update off, with the engine and Control pinned by hand on the host, because a newer Control rejects the model names model-router forwards. Re-enable it once model-router rewrites `model` to the name Strata serves (`machines/ixian/_config.nix`).
+- ixian builds `dwarfs` with its tests off because some fail at the pinned revision. Re-test with checks enabled once upstream or the pinned libarchive resolves it (`machines/ixian/_gamectl.nix`).
