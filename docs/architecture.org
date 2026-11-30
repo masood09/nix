@@ -111,10 +111,11 @@ flake.nix
   +-- modules/shared/options.nix         Cross-platform homelab.* schema
   |     +-- role                         "server" | "desktop"
   |     +-- purpose                      Free-text machine description
-  |     +-- primaryUser                  { userName, userId, sshPublicKeys }
+  |     +-- primaryUser                  { userName, sshPublicKeys, wheel }
   |     +-- networking.hostName          Shared hostname option
   |
   +-- modules/nixos/default.nix          NixOS system base
+  |     +-- (own options)                NixOS only: hardware.isVM, primaryUser.userId
   |     +-- _boot.nix                    Bootloader (systemd-boot or GRUB), initrd
   |     +-- _networking.nix              Hostname, firewall, hostId
   |     +-- _users.nix                   Immutable users (passwords via sops)
@@ -169,13 +170,13 @@ Each service module can optionally integrate with:
 
 All machine identity and service configuration flows through the =homelab.*= namespace:
 
-Core cross-platform identity options (=role=, =purpose=, =primaryUser=, and =networking.hostName=) are declared once in =modules/shared/options.nix= and then consumed by the NixOS and Darwin module trees.
+Core cross-platform identity options (=role=, =purpose=, =primaryUser=, and =networking.hostName=) are declared once in =modules/shared/options.nix= and then consumed by the NixOS and Darwin module trees. The one exception is =primaryUser.userId=, which is declared in =modules/nixos/default.nix= because macOS picks its own UIDs.
 
 #+begin_example
 homelab
   +-- role             "server" | "desktop"
   +-- purpose          Free-text machine description
-  +-- primaryUser      { userName, userId }
+  +-- primaryUser      { userName, userId (NixOS only), ... }
   +-- networking       { hostName, domain }
   +-- impermanence     bool — ephemeral root enabled
   +-- isRootZFS        bool — root is on ZFS

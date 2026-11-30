@@ -210,7 +210,7 @@ services.greetd = {
 ## Naming Conventions
 
 - Repository option namespace: `homelab.*`
-- Shared machine identity lives under `homelab.role` (`server`, `desktop`, or `htpc`), `homelab.purpose`, `homelab.primaryUser`, and `homelab.networking`, defined in `modules/shared/options.nix`.
+- Shared machine identity lives under `homelab.role` (`server`, `desktop`, or `htpc`), `homelab.purpose`, `homelab.primaryUser`, and `homelab.networking`, defined in `modules/shared/options.nix`. The exception is `homelab.primaryUser.userId`, which is NixOS-only (`modules/nixos/default.nix`).
 - Local module variables usually use `cfg` for the module config and `homelabCfg` for top-level repo config.
 - Service modules typically live in `modules/services/<service>/` with `default.nix` plus `options.nix` and supporting files.
 - Custom packages live in `nix/pkgs/<name>/default.nix` and are auto-discovered.

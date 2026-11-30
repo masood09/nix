@@ -1,7 +1,7 @@
 # Root NixOS module — shared by all NixOS machines.
 # Imports every sub-module and the cross-platform homelab options
 # (role, purpose, primaryUser, networking) from modules/shared/options.nix.
-# NixOS-only options (hardware.isVM) are defined here.
+# NixOS-only options (hardware.isVM, primaryUser.userId) are defined here.
 {
   config,
   inputs,
@@ -43,6 +43,18 @@ in {
     homelab = {
       hardware = {
         isVM = lib.mkEnableOption "virtual machine mode (disables bare-metal-only services)";
+      };
+
+      # NixOS-only: macOS picks the UID of the account on a Darwin host, so
+      # the shared schema must not declare it.
+      primaryUser = {
+        userId = lib.mkOption {
+          default = 1000;
+          type = lib.types.int;
+          description = ''
+            User ID of the user
+          '';
+        };
       };
     };
   };
