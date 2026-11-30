@@ -13,11 +13,6 @@
   homelabCfg = config.homelab;
   cfg = homelabCfg.services.questarr;
   caddyEnabled = homelabCfg.services.caddy.enable;
-  # Not config.users.groups.media.gid: nixflix's slskd module sets
-  # `users.groups.media = mkForce {}`, which drops the declared gid (it
-  # evaluates to null). The group on disk keeps nixflix's fixed gid, so
-  # take the number from nixflix's globals, which is where it comes from.
-  mediaGid = config.nixflix.globals.gids.media;
 
   persistenceHelpers = import ../../../lib/persistence-helpers.nix {inherit lib;};
   systemdHelpers = import ../../../lib/systemd-helpers.nix {inherit lib pkgs;};
@@ -113,7 +108,7 @@ in {
               # Primary group media so files Questarr writes into the shared
               # library stay group-accessible to the other media services.
               PUID = toString cfg.userId;
-              PGID = toString mediaGid;
+              PGID = toString config.users.groups.media.gid;
               UMASK = "002";
 
               HOST = "127.0.0.1";
