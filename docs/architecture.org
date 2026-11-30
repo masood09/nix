@@ -283,7 +283,7 @@ affected connection and allowing the service to recreate it is the current
 recovery procedure.
 
 For the full debt register and agent-specific maintenance rules, see
-=AGENTS.md= and =CLAUDE.md=.
+=AGENTS.md=.
 
 * Related Documentation
 
