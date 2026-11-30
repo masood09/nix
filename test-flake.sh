@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Comprehensive flake validation script
-# Runs fast validation tests without building derivations
+# Evaluates and checks the flake without building derivations
 
 set -euo pipefail
 

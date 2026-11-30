@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 # Compare a NixOS host's evaluated ports, uids and gids between a git revision
-# and the working tree. Exits 0 when they match and 1 when they differ.
-# What is collected, and what is not: lib/eval-values.nix.
+# and the working tree.
+#
+# Exit status: 0 no difference, 1 difference, 2 the comparison could not be made.
+#
+# A flake leaves out untracked files, so untracked .nix files stop the run.
+# Gitignored files are left out too, without notice. What is collected, and
+# what "no difference" does not cover: lib/eval-values.nix.
 
-set -euo pipefail
+set -Eeuo pipefail
+# Any other failure must not look like a difference.
+trap 'exit 2' ERR
 
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then
     echo "usage: $0 <host> [base-rev, default main]" >&2
@@ -18,10 +25,10 @@ rev=$(git rev-parse --verify --quiet "${base}^{commit}") || {
     exit 2
 }
 
-# A flake sees only tracked files, so a new file would be left out silently.
 untracked=$(git ls-files --others --exclude-standard -- '*.nix')
 if [ -n "$untracked" ]; then
-    printf 'eval-diff: untracked files are not evaluated (git add -N them):\n%s\n' "$untracked" >&2
+    printf 'eval-diff: untracked files would not be evaluated (git add -N them):\n%s\n' "$untracked" >&2
+    exit 2
 fi
 
 # A fresh directory per run, so concurrent runs cannot overwrite each other.
@@ -33,15 +40,24 @@ trap 'rm -rf "$work"' EXIT
 evaluate() {
     nix --extra-experimental-features 'nix-command flakes' eval --impure --json \
         "$1#nixosConfigurations.${host}.config" \
-        --apply "import $PWD/lib/eval-values.nix" >"$2.raw" || exit 2
+        --apply "import $PWD/lib/eval-values.nix" >"$2.raw"
     jq -S . "$2.raw" >"$2"
 }
 
 evaluate "git+file://$PWD?rev=$rev" "$work/base.json"
 evaluate . "$work/worktree.json"
 
-if diff -u --label "$base" --label worktree "$work/base.json" "$work/worktree.json"; then
-    echo "eval-diff: $host: no change in ports, uids or gids against $base"
-else
-    exit 1
+# Identical on both sides, these would hide a change, so name them.
+skipped=$(jq -r '.homelab | to_entries[] | select(.value == "<unevaluable>") | .key' \
+    "$work/base.json" "$work/worktree.json" | sort -u)
+if [ -n "$skipped" ]; then
+    printf 'eval-diff: not compared, failed to evaluate:\n%s\n' "$skipped" >&2
 fi
+
+status=0
+diff -u --label "$base" --label worktree "$work/base.json" "$work/worktree.json" || status=$?
+case $status in
+    0) echo "eval-diff: $host: no difference against $base in what lib/eval-values.nix collects" ;;
+    1) exit 1 ;;
+    *) exit 2 ;;
+esac

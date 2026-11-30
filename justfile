@@ -29,7 +29,7 @@ preflight:
     @{{ nix }} fmt -- --check .
     @just lint
 
-# Full validation — every host eval, sops, lock drift (slower than preflight)
+# Full validation — every NixOS host to its toplevel, sops, lock drift (minutes)
 test:
     ./test-flake.sh
 

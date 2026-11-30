@@ -1,0 +1,19 @@
+# Key Dependencies
+
+Why each flake input and image pin is set up the way it is. `flake.nix` and `flake.lock` say what is pinned; this file says what breaks if the setup changes.
+
+- nixpkgs: `nixos-26.05`
+- nixpkgs-unstable: `nixos-unstable` (followed by jovian, used to build ixian via `mkNixOSUnstableConfig`, and the source of the `actual-server`/`immich`/`karakeep`/`lidarr`/`open-webui`/`seerr`/`llama-cpp-vulkan`/`searxng`/`mcp-grafana`/`ha-mcp`/`mcp-searxng` packages stable is behind on)
+- home-manager: `release-26.05`; nix-darwin: `nix-darwin-26.05`; stylix: `release-26.05`
+- niri: `epireyn/niri-flake` (fork of `sodiboo/niri-flake`; declarative Niri config + Stylix integration). Included in `mkNixOSDesktopConfig`, not `mkNixOSConfig`, to keep niri out of server closures. No nixpkgs `follows`: it must build against the fork's own nixpkgs to hit `niri-epireyn.cachix.org`, which covers 26.05.
+- noctalia: `noctalia-dev/noctalia`, `cachix` branch (desktop shell, v5; v4 lives on `legacy-v4`). HM module included in `mkNixOSDesktopConfig` via `home-manager.sharedModules`, not in shared `home.nix`, because the flake wrapper unconditionally pulls the shell package into every closure. No nixpkgs `follows`, so builds resolve from `noctalia.cachix.org`.
+- zen-browser: `0xc000022070/zen-browser-flake`. HM module included in `desktopNixOSModules` (NixOS desktops) and `mkDarwinConfig` (macOS), not in shared `home.nix`, because the wrapper unconditionally pulls heavyweight browser/Qt packages into every closure.
+- llm-agents (`numtide/llm-agents.nix`): AI coding CLIs (`claude-code`, `codex`, `opencode`, `qwen-code`), updated daily with prebuilt packages in `https://cache.numtide.com`. No nixpkgs `follows`: upstream only builds against its own pinned `nixpkgs-unstable` and warns that following stable **will** break. Consume via `inputs.llm-agents.packages.<system>.<name>`, not `overlays.shared-nixpkgs` (which builds against our nixpkgs and only hits their cache when revisions match). Enabled per tool through `homelab.programs.ai_tools` (usul only today).
+- headplane: pinned to `v0.8.2`; nixos-26.05's native `services.headplane` module is `disabledModules`-ed in `flake.nix` so only the flake module declares the option.
+- mcp-nixos (`utensils/mcp-nixos`): the NixOS MCP server on mentat behind LiteLLM. Taken from upstream's flake (default branch, pinned only by `flake.lock`) because nixpkgs lags; no binary cache, so it follows `nixpkgs-unstable`, which upstream builds against.
+- model-router (`masood09/model-router`): the OpenAI-compatible proxy that switches Strata sizes per request (`modules/services/model-router`). Follows nixpkgs (no binary cache); its NixOS module is in `sharedNixOSModules` and inert unless enabled. Builds with Go 1.27 because stable's default Go lacks a net/http fix.
+- LiteLLM (`modules/services/litellm`, on mentat): the upstream `ghcr.io/berriai/litellm-non_root` image under Podman, pinned by tag **and digest**, not the nixpkgs module (whose Prisma has no query engine wired; the DB features would download one at first start). Upstream cosign-signs every image and rotated the signing key on 2026-10-23 after the October GHCR supply-chain incident, so verify a new digest against the key from upstream commit `e82a3c6` before changing the pin (the command is in the `image` option's description). Track the LTS line (`v1.108.x` at the time of writing).
+- authentik-nix: deliberately no nixpkgs `follows` (upstream doesn't support it; overriding causes a cache miss that OOMs the aarch64 SSO box).
+- Other inputs: disko, impermanence, sops-nix, nix-homebrew, nix-minecraft, betterfox.
+
+**Binary-cache rule**: an input that publishes its own binary cache (cachix, `cache.numtide.com`, or any other) must *not* get `inputs.nixpkgs.follows`, and is consumed via its own `packages` attr rather than an overlay. Substituters and public keys live in `modules/nixos/default.nix`.
