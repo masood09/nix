@@ -38,8 +38,13 @@ If your output contradicts an existing ADR, surface it explicitly rather than si
 
 ## Repo note: existing prose is Org-mode
 
-Operational and architectural prose in this repo already exists as Org files under `docs/` (`architecture.org`, `service-registry.org`, `backup.org`, `secrets-rotation.org`, `inventory.org`) and under `machines/`, and stays authoritative for what it covers. In particular UID/GID and port allocations come from `docs/service-registry.org`, never from a glossary or an ADR.
+Operational and architectural prose in this repo already exists as Org files under `docs/` (`architecture.org`, `service-registry.org`, `backup.org`, `secrets-rotation.org`, `inventory.org`) and under `machines/`, and stays authoritative for what it covers.
 
-That is about to move, and the ADR says so: **ADR-0001** puts the allocations in a Nix table the modules read, with `docs/service-registry.org` generated from it. Until that lands, read the allocations from the Org file and treat the Nix table as not yet existing.
+UID/GID and port allocations are the exception, and **ADR-0001** says why: they live in
+the allocation table at `modules/shared/registry.nix`, which the modules read, and
+`docs/service-registry.org` is that table's generated document (`just registry`
+regenerates it, `just test` fails if it has drifted). Read the allocations from the
+table; read the Org file for the reasoning attached to a number, and never edit a row
+inside one of its generated regions. Neither is a place a glossary or an ADR restates.
 
 `GLOSSARY.md` and `docs/adr/` are new markdown surfaces for **terminology and decisions**, not a place to restate infrastructure facts that already live in those Org files. When `/domain-modeling` resolves a term, link to the relevant Org doc rather than duplicating it.

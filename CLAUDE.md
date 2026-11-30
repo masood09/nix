@@ -80,12 +80,14 @@ size means that size, and a silent downgrade would hide the switch.
   - `persistence-helpers.nix` - Impermanence bind-mount guard (three-part condition: `impermanence && !isRootZFS && !zfsEnable`)
   - `systemd-helpers.nix` - Permission-fixing oneshot service generator (`mkPermissionService`)
   - `zfs-options.nix` - ZFS dataset option builder
+  - `registry-helpers.nix` - Walks the allocation table into flat slot records (path, value, owner, note)
+  - `registry-docs.nix` - Renders the allocation document and reports drift from the table
 - `nix/pkgs/` - Custom package definitions (auto-discovered)
 - `nix/overlays/` - Package overlays
 - `nix/services/` - Custom NixOS service modules (nightscout, mailarchiver, matrix-authentication-service)
 - `secrets/` - Shared sops-encrypted secrets
 - `docs/` - Documentation:
-  - `service-registry.org` - Authoritative source for UIDs, GIDs, and port assignments
+  - `service-registry.org` - Generated **view** of the allocation table; the table itself is `modules/shared/registry.nix`
   - `architecture.org` - System architecture overview
   - `backup.org` - Backup strategy and procedures
   - `firmware.org` - Firmware update policy (fwupd is desktop-only) and the server procedure
@@ -177,7 +179,15 @@ Long-term direction on `work-okta` (the sole macOS machine) is to phase out Home
 Do not treat normal `flake.lock` pinning, cache-preserving input decisions, or deliberate vendor/non-free printer plugins as technical debt by themselves.
 
 ### Service Registry
-Before adding services, check `docs/service-registry.org` for:
+
+`modules/shared/registry.nix` is the allocation table and the source of truth for UIDs,
+GIDs, ports and public domain prefixes. It is exposed read-only as `homelab.registry`,
+`homelab.registryProblems` reports collisions in it, and `docs/service-registry.org` is
+its generated document — regenerate it with `just registry`, and `just test` fails
+naming the disagreeing rows when the committed copy has drifted from the table. See
+`AGENTS.md` (“The Allocation Table And Its Document”).
+
+Before adding services, read the table for:
 - Service user UIDs (start at 3000)
 - Port allocations (avoid collisions)
 - Group IDs (match UIDs)

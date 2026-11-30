@@ -16,6 +16,7 @@ Use this file as the fast-start guide for coding agents working in `/home/masood
 - Custom packages: `nix/pkgs/`
 - Shared helpers: `lib/`
 - Operational docs: `docs/`
+- Allocation table: `modules/shared/registry.nix`, and its generated document `docs/service-registry.org`
 - Secrets: `secrets/` and `machines/*/*.sops.yaml`
 
 ## Agent Priorities
@@ -24,7 +25,9 @@ Use this file as the fast-start guide for coding agents working in `/home/masood
 - Do not invent a new module structure if an adjacent module already shows the right pattern.
 - Preserve cross-platform behavior: NixOS and Darwin share some option schemas but not all implementations.
 - Never hardcode secrets; use `sops-nix` secret paths.
-- Before adding a new service, check `docs/service-registry.org` for UID/GID and port allocations.
+- Before adding a new service, take UID/GID and port allocations from the allocation table
+  in `modules/shared/registry.nix`, not from `docs/service-registry.org`, which is that
+  table's generated document (see “The Allocation Table And Its Document”).
 
 ## Build, Lint, And Validation Commands
 
@@ -37,6 +40,7 @@ Primary commands live in `justfile`.
 - Direct linter invocation: `statix check .`
 - Run standard local validation: `just preflight`
 - Run full validation (all hosts): `just test`
+- Regenerate `docs/service-registry.org` from the allocation table: `just registry`
 - Update flake inputs: `just up`
 - Build installer ISO: `just build-iso`
 - Garbage collect: `just gc` (or `just gc age=30d`)
@@ -95,6 +99,8 @@ When changing only one machine or service, prefer the narrowest command that exe
 ## Recommended Validation By Change Type
 
 - Nix formatting/style only: `nix fmt -- --check . && statix check .`
+- Allocation table change: `just registry`, then `just test` (its step 6 fails if the
+  generated document was left stale)
 - Shared module change: `just preflight` plus at least one affected host eval/build
 - Machine-only change: evaluate or build only that machine
 - Service module change: evaluate/build a machine that enables that service
@@ -199,7 +205,50 @@ services.greetd = {
 - Gate dependent services explicitly, for example requiring PostgreSQL or MongoDB when needed.
 - Use `lib.mkIf` rather than partial config that silently misconfigures a service.
 - For services not backed by upstream NixOS modules, set `isSystemUser = true;` and `group = "<name>";`.
-- Allocate service UID/GID and ports from `docs/service-registry.org` instead of inventing new values.
+- Allocate service UID/GID and ports by adding a slot to the allocation table, never by
+  inventing a literal in a service module or by editing a row of the generated document.
+
+## The Allocation Table And Its Document
+
+`modules/shared/registry.nix` is the allocation table: the one place a port, a service
+UID/GID or a public domain prefix is written. It is exposed read-only as
+`homelab.registry`, the option defaults that hand out a port or a service id read their
+slots there (the domain labels are still composed inline by the service modules, which
+the next change in ADR-0001 moves), and `homelab.registryProblems` reports a number used
+twice or landing on a slot someone else owns — as an assertion at activation and as a
+`just test` evaluation. (docs/adr/0001)
+
+`docs/service-registry.org` is that table's rendered document, not a second source of
+truth. Each table in it sits between `# >>> generated: <name> >>>` and
+`# <<< generated: <name> <<<` markers, and `just registry` rewrites those regions from
+the table; the prose outside the markers is hand-owned and survives a regeneration.
+`just test` step 6 compares the committed document with a fresh render and fails,
+naming the disagreeing rows, so a table change that forgot the render cannot land.
+`lib/registry-helpers.nix` walks the table into slot records and `lib/registry-docs.nix`
+renders and diffs them; `scripts/registry-docs.sh` is their command line
+(`print`, `check`, `render`).
+
+In practice:
+
+- Add an allocation by adding a slot to the table, run `just registry`, and commit the
+  table and the document together.
+- Do not edit a row inside a generated region. The gate fails on it, and the next render
+  overwrites it.
+- Read the document for orientation — why a number exists, which numbers this repo does
+  not own — and the table for the number itself.
+
+Two limits worth knowing before running the render:
+
+- Regeneration happens in this checkout, never on a host. Evaluating a configuration
+  cannot write a repo file, and a render that happened during evaluation would hide
+  which side moved, so it stays a task someone runs — as with the snapshots in
+  docs/adr/0006, its diff is the review.
+- Both `check` and `render` reach the table the way `just test` does: by evaluating a
+  host configuration and reading its `config.homelab.registry`. That needs the flake's inputs to
+  evaluate, but it needs no secret. Nothing in this repo reads a `*.sops.yaml` value
+  during evaluation — sops values are decrypted at activation, on a host holding the
+  age key — so a `just registry` failure is a flake-evaluation failure, not a keyring
+  problem, and the age key (macOS: `~/.config/sops/age/keys.txt`) is not involved.
 
 ## Secrets, Persistence, And ZFS
 
@@ -251,5 +300,6 @@ Do not treat normal `flake.lock` pinning, cache-preserving input decisions, or d
 - Read the nearest similar file before editing.
 - Make the smallest change that preserves current architecture.
 - Run narrow validation first, then broader validation if the change touches shared code.
-- If you add or modify a service, verify registry assignments and dependency assertions.
+- If you add or modify a service, verify registry assignments and dependency assertions,
+  and run `just registry` when the allocation table changed.
 - If you touch shared module plumbing, validate at least one Linux host and one Darwin host when relevant.

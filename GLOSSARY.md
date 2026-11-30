@@ -57,7 +57,8 @@ _Avoid_: firewall rule, network policy, egress policy
 
 **Registry**:
 The fleet's single table of allocations — every **Port**, **Service ID** and
-domain prefix — so a number is assigned once and cannot collide with itself.
+domain prefix — so a number is assigned once and cannot collide with itself. The
+Registry is `modules/shared/registry.nix`, read by the modules as `homelab.registry`.
 _Avoid_: port list; `docs/service-registry.org` (that document is the generated
 view of the **Registry**)
 
