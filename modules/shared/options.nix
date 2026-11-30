@@ -26,14 +26,6 @@
       };
 
       primaryUser = {
-        userId = lib.mkOption {
-          default = 1000;
-          type = lib.types.int;
-          description = ''
-            User ID of the user
-          '';
-        };
-
         userName = lib.mkOption {
           default = "masoodahmed";
           type = lib.types.str;
