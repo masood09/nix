@@ -20,12 +20,16 @@ _Avoid_: namespace, kind
 A contiguous range of one number space that the repo assigns its own numbers from, such as service UIDs from 3000 or app ports in the 89xx range.
 _Avoid_: pool, bucket
 
+**Dynamic range**:
+The part of the ID space from which the system hands out numbers at runtime to accounts that pin none. Numbers there belong to no Allocation, and the repo never assigns from it.
+_Avoid_: dynamic block, free range
+
 **Origin**:
 Whether an Allocation's number was picked by the repo (assigned, so it must lie in a Block) or dictated from outside it (upstream, such as a protocol's well-known port or an image's built-in UID).
 _Avoid_: source, provenance
 
 **Named exception**:
-A recorded, reasoned departure from the uniqueness rule: two identities knowingly sharing a number, an ID the system picks at runtime, or a pin an upstream module discards. Never a way to leave a number without an owner.
+A recorded, reasoned departure from the uniqueness rule, of exactly two kinds: a collision (two identities knowingly sharing a number) or a dropped pin (a number an upstream module means to fix but discards, so the system picks one at runtime). Never a way to leave a number without an owner.
 _Avoid_: waiver, allowlist entry
 
 **Coverage**:
