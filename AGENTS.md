@@ -308,7 +308,7 @@ Pick the right tool for the problem yourself; the user shouldn't have to name it
 
 A workaround for an upstream bug, lag or restriction that has a condition for removing it gets an entry in `docs/agents/tech-debt.md` naming that condition, added in the same change as the workaround and deleted with it. Normal `flake.lock` pinning, cache-preserving input decisions, and deliberate vendor/non-free printer plugins are not technical debt by themselves.
 
-Read that file before changing a pinned image or package version, a package taken from `nixpkgs-unstable`, or a compatibility workaround.
+Read that file before updating a flake input, or changing a pinned image or package version, a package taken from `nixpkgs-unstable`, a Homebrew cask or tap, or a compatibility workaround.
 
 ## Comments And Documentation
 
