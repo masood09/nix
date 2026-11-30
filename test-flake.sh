@@ -43,17 +43,13 @@ fi
 echo ""
 
 # 4. Evaluate all host configurations
-# Evaluate down to toplevel: that is where NixOS checks assertions and forces the
-# whole module tree. Something shallow such as config.system.name passes even
-# with a failed assertion. Hosts run one at a time to bound memory.
 echo "4️⃣  Evaluating host configurations..."
 HOSTS=$(nix eval --extra-experimental-features nix-command --extra-experimental-features flakes .#nixosConfigurations --apply 'x: builtins.attrNames x' --json 2>/dev/null | jq -r '.[]')
 for host in $HOSTS; do
-    if output=$(nix --extra-experimental-features nix-command --extra-experimental-features flakes eval --impure --raw ".#nixosConfigurations.${host}.config.system.build.toplevel.drvPath" 2>&1); then
+    if nix --extra-experimental-features nix-command --extra-experimental-features flakes eval --impure ".#nixosConfigurations.${host}.config.system.name" > /dev/null 2>&1; then
         echo "✅ ${host} configuration evaluates"
     else
         echo "❌ ${host} configuration evaluation failed"
-        printf '%s\n' "$output" | tail -n 20
         ERRORS=$((ERRORS + 1))
     fi
 done

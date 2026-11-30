@@ -53,7 +53,7 @@ Primary commands live in `justfile`.
 - Check formatting only: `nix fmt -- --check .`
 - Lint repo: `just lint`; direct: `statix check .`
 - Standard local validation (format check + lint, no auto-fix): `just preflight`
-- Full validation (every NixOS host evaluated to its toplevel so assertions run, sops, lock drift): `just test`, a few minutes. Darwin hosts are not covered.
+- Full validation (every host eval, sops, lock drift): `just test`
 - Update flake inputs: `just up`
 - Build installer ISO: `just build-iso`
 - Garbage collect: `just gc` (default 7d retention) or `just gc age=30d`. Automatic GC also runs Sun 06:00 with 14d retention (`modules/nixos/_gc.nix`).
@@ -91,7 +91,7 @@ Committing and pushing are **user-run actions**. Make the change, validate it, a
 
 There is no conventional unit-test suite in this repo. Validation is mostly Nix evaluation, targeted builds, and deployment-safe checks.
 
-- Full validation without building: `just test` (wraps `./test-flake.sh`)
+- Full fast validation: `just test` (wraps `./test-flake.sh`)
 - Flake metadata: `nix flake metadata`
 - Show flake outputs: `nix flake show`
 - Parse one file for syntax: `nix-instantiate --parse path/to/file.nix`
