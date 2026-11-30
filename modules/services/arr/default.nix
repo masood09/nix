@@ -151,6 +151,8 @@
     ${pkgs.coreutils}/bin/cat "$tmp" > ${lib.escapeShellArg qbtConfFile}
   '';
 
+  droppedMediaUsers = lib.subtractLists config.users.groups.media.members config.nixflix.mediaUsers;
+
   ldapCfg = cfg.jellyfin.ldap;
   ldapGroupDn = group: "cn=${group},ou=groups,${ldapCfg.baseDn}";
   ldapSearchFilter = "(|${lib.concatMapStringsSep "" (g: "(memberOf=${ldapGroupDn g})") ldapCfg.accessGroups})";
@@ -1072,9 +1074,9 @@ in {
     # the gid; a restore without heartbeat's gid-map would then give media a
     # dynamic one. Forced at the same priority so the two merge. The pin is a
     # literal so that, while it applies, a nixflix bump cannot renumber the group.
-    # Recheck on nixflix bumps: the condition copies when nixflix wipes the group
-    # but cannot tell whether it still does. If the wipe goes away, this force
-    # silently discards nixflix's own definition, including its mediaUsers.
+    # The condition copies when nixflix wipes the group but cannot tell whether it
+    # still does. If the wipe goes away, this force discards nixflix's own
+    # definition. The media assertions below catch what that can break.
     users = {
       groups = lib.mkIf (config.nixflix.enable && config.nixflix.slskd.enable && config.nixflix.slskd.group == "media") {
         media = lib.mkForce {
@@ -1104,6 +1106,18 @@ in {
     };
 
     assertions = [
+      {
+        assertion = config.users.groups.media.gid == config.nixflix.globals.gids.media;
+        message = "The media group's gid is ${
+          if config.users.groups.media.gid == null
+          then "unset"
+          else toString config.users.groups.media.gid
+        }, but nixflix.globals.gids.media is ${toString config.nixflix.globals.gids.media}. Files in the media library are owned by this number, so do not change either one without planning a chown. See the pin in modules/services/arr.";
+      }
+      {
+        assertion = droppedMediaUsers == [];
+        message = "nixflix.mediaUsers entries are missing from the media group: ${lib.concatStringsSep ", " droppedMediaUsers}. Either nixflix's slskd module or the gid pin in modules/services/arr discards that list. Add \"media\" to each user's extraGroups instead.";
+      }
       {
         assertion = !cfg.flaresolverr.enable || cfg.prowlarr.enable;
         message = "homelab.services.arr.flaresolverr.enable requires homelab.services.arr.prowlarr.enable; FlareSolverr only serves Prowlarr's indexer proxy.";
