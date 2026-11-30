@@ -54,6 +54,7 @@ Primary commands live in `justfile`.
 - Lint repo: `just lint`; direct: `statix check .`
 - Standard local validation (format check + lint, no auto-fix): `just preflight`
 - Full validation (every NixOS host evaluated to its toplevel so assertions run, sops, lock drift): `just test`, a few minutes. Darwin hosts are not covered.
+- Diff one NixOS host's ports, uids and gids against `main` or another revision: `just eval-diff <host> [rev]`. Exits 1 on any difference; `lib/eval-values.nix` says what it does not see.
 - Update flake inputs: `just up`
 - Build installer ISO: `just build-iso`
 - Garbage collect: `just gc` (default 7d retention) or `just gc age=30d`. Automatic GC also runs Sun 06:00 with 14d retention (`modules/nixos/_gc.nix`).
@@ -115,6 +116,7 @@ When changing only one machine or service, prefer the narrowest command that exe
 - Shared module change: `just preflight` plus at least one affected host eval/build (and ixian when the module must also work on unstable)
 - Machine-only change: evaluate or build only that machine
 - Service module change: evaluate/build a machine that enables that service
+- Moving or changing a port, UID or GID: `just eval-diff <host>` for each host that enables the service
 - Flake wiring change: run `just test`
 - Installer change: `just build-iso`
 
