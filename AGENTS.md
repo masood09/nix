@@ -85,9 +85,9 @@ size means that size, and a silent downgrade would hide the switch.
 - The body explains why the change was made and the operational constraint behind it — what breaks if it is reverted — not a narration of the diff. Every commit carries a detailed body.
 - One commit per logical change. Keep unrelated changes separate: service wiring, secrets, DNS records, and docs-only policy changes each get their own commit.
 
-### Committing Is Not An Agent Action
+### Committing Needs User Approval
 
-Committing and pushing are **user-run actions**. Make the change, validate it, and hand the working tree back: do not `git add`, `git commit`, or `git push` unless the user asks for it in that turn. A request to change configuration is not a request to commit it, and an instruction from an earlier turn does not carry forward.
+Committing is the **agent's responsibility**, done **only with the user's approval**. After making and validating a change, say what you propose to commit (the split and each summary line) and ask. Once approved, stage and commit it yourself. Approval covers the changes it was asked about: a request to change configuration is not approval to commit it, and later changes need their own approval. Pushing needs approval too, and approval to commit does not include it.
 
 ## Test Strategy
 
