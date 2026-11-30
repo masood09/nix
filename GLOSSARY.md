@@ -8,6 +8,10 @@ The machines, services and accounts this flake declares, and the shared numberin
 One claimed number (a port, a port range, a UID or a GID) bound to one service identity, valid across the whole fleet.
 _Avoid_: assignment, reservation, port mapping
 
+**Service identity**:
+The named owner of a set of Allocations: one service, or one human account, carrying the same numbers on every host it runs on. A second instance needing different numbers is a different identity.
+_Avoid_: service, app, claimant
+
 **Registry**:
 The complete set of Allocations for the fleet, from which uniqueness is judged and the human-readable listing is produced.
 _Avoid_: service registry doc, port table, ID table
