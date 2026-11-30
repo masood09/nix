@@ -2,16 +2,20 @@
 # eval-diff.sh to compare between two revisions.
 #
 # Collected: users and groups; firewall port lists; VPN namespace ports; OCI
-# container ports, user, cmd, extraOptions and the environment variables named
-# for a uid, gid, port or listen address; numeric owners of systemd services and
-# tmpfiles entries; and numbers (also as "4242" or "host:4242" strings) under any
-# homelab attribute whose name mentions a port, uid, gid or listen.
+# container ports, user, cmd, extraOptions and the environment variables whose
+# name mentions a port, uid, gid or listen, or whose value looks like a number or
+# ends in :<number>; numeric owners of systemd services and tmpfiles entries; and
+# numbers (also as "4242" or "host:4242" strings) under any homelab attribute
+# whose name mentions a port, uid, gid or listen. Names ignore case and "_".
 #
 # NOT collected, so "no change" says nothing about them:
 #   - a service's own settings or config text: upstream module options, Caddy
 #     config, firewall rule text, unit commands and environment, generated files
 #   - homelab attributes named otherwise, and any ending in Path or File
-#   - values that fail to evaluate; they are listed as "<unevaluable>"
+#   - container environment values with a number in some other form, such as a
+#     comma-separated list, under a name that mentions none of the above
+#   - homelab values whose evaluation throws or fails an assert; they are listed
+#     as "<unevaluable>". Any other evaluation error stops the comparison.
 # A change that touches one of these has to be checked separately.
 config: let
   inherit (builtins) attrNames concatMap concatStringsSep elemAt filter genList isAttrs isInt isList isString length listToAttrs mapAttrs match replaceStrings sort split stringLength substring tryEval;
@@ -22,7 +26,8 @@ config: let
   letters = s: genList (i: substring i 1 s) (stringLength s);
 
   # Matches loosely: an extra value costs nothing unless it changes.
-  named = name: match ".*(port|uid|gid|userid|groupid|listen).*" (lower name) != null;
+  # Dropping "_" lets one pattern cover USERID, user_id and GROUP_ID alike.
+  named = name: match ".*(port|uid|gid|userid|groupid|listen).*" (replaceStrings ["_"] [""] (lower name)) != null;
 
   # A bare number or range, or anything ending in :<number>, such as a URL.
   numberLike = s: match "[0-9]+([-:][0-9]+)*(/(tcp|udp))?|.*:[0-9]+(/.*)?" s != null;
@@ -49,14 +54,19 @@ config: let
 
   serviceOwners = s: let
     inherit (s) serviceConfig;
+    # systemd accepts several space-separated names in one string.
+    words = v:
+      if isString v
+      then filter (w: isString w && w != "") (split "[ \t]+" v)
+      else [v];
     owners = key: let
       value = serviceConfig.${key} or [];
     in
-      filter numericOwner (
+      filter numericOwner (concatMap words (
         if isList value
         then value
         else [value]
-      );
+      ));
   in
     filterAttrs (_: v: v != []) (listToAttrs (map (key: {
       name = key;
@@ -125,7 +135,8 @@ in {
   containers =
     mapAttrs (_: c: {
       inherit (c) ports user cmd extraOptions;
-      environment = filterAttrs (name: _: match ".*(uid|gid|port|listen).*" (lower name) != null) c.environment;
+      # By value too: addresses go by many names, such as PROXY_HTTP_ADDR.
+      environment = filterAttrs (name: value: named name || numberLike value) c.environment;
     })
     config.virtualisation.oci-containers.containers;
 
