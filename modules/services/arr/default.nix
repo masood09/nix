@@ -1074,9 +1074,10 @@ in {
     # the gid; a restore without heartbeat's gid-map would then give media a
     # dynamic one. Forced at the same priority so the two merge. The pin is a
     # literal so that, while it applies, a nixflix bump cannot renumber the group.
-    # The condition copies when nixflix wipes the group but cannot tell whether it
-    # still does. If the wipe goes away, this force discards nixflix's own
-    # definition. The media assertions below catch what that can break.
+    # Recheck on nixflix bumps: the condition copies when nixflix wipes the group
+    # but cannot tell whether it still does. If the wipe goes away, this force
+    # discards nixflix's own definition, including its mediaUsers. The media
+    # assertions below catch what that can break.
     users = {
       groups = lib.mkIf (config.nixflix.enable && config.nixflix.slskd.enable && config.nixflix.slskd.group == "media") {
         media = lib.mkForce {
