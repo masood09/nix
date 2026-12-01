@@ -249,6 +249,7 @@ homelab = {
 
 - Declare every port, UID and GID in the Registry (`lib/registry.nix`) under the service's identity (its `homelab.services.<name>` name, else the upstream name), then run `just registry` and commit the regenerated `docs/service-registry.org` with it. Never edit the listing. `just preflight` fails on a collision, an `assigned` number outside its Block, or a stale listing. A module that does not yet read its numbers from the table must state the same ones.
 - Choosing a number: prefer the upstream number (origin `upstream`) when it is free. Otherwise take the Block's next free number (origin `assigned`), shown under each Block in the listing. Service users take their UID from the service Block, and the GID matches it.
+- Removing a service: keep its numbers that lie in a Block, with a note starting `Retired:`. IDs are never reused across the fleet, and a deleted entry would be offered again as next free while files or backups may still carry it.
 - Custom services (no upstream NixOS module) must set `isSystemUser = true;` and `group = "<name>";` on their user definitions. Services backed by upstream NixOS modules (immich, vaultwarden, …) leave user config to the upstream module.
 - Use `lib/persistence-helpers.nix` for impermanence bind-mounts, `lib/systemd-helpers.nix` for permission-fixing oneshot services, and `lib/zfs-options.nix` plus existing ZFS dataset patterns for persisted service data.
 
