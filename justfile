@@ -46,7 +46,8 @@ test:
 up:
     {{ nix }} flake update
 
-# Diff one NixOS host's evaluated ports, uids and gids against a revision
+# Compare one NixOS host against a revision: its collected ports, uids and gids,
+# and its whole system derivation with the revision stamp pinned on both sides
 eval-diff host base='main':
     ./eval-diff.sh {{ host }} {{ base }}
 

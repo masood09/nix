@@ -179,107 +179,27 @@
       (import ./nix/overlays/darwin-setproctitle.nix)
     ];
 
-    # Shared module list for all NixOS machines (servers + desktops).
-    sharedNixOSModules = [
-      inputs.disko.nixosModules.disko
-      inputs.sops-nix.nixosModules.sops
-      inputs.home-manager.nixosModules.home-manager
-      inputs.authentik-nix.nixosModules.default
-      inputs.nixflix.nixosModules.default
-      inputs.impermanence.nixosModules.impermanence
-      # nixos-26.05 ships a native services.headplane module that collides with
-      # the flake module below. Disable the native module so only the flake
-      # module declares services.headplane.
-      {disabledModules = ["services/networking/headplane.nix"];}
-      inputs.headplane.nixosModules.headplane
-      inputs.model-router.nixosModules.default
-      inputs.stylix.nixosModules.stylix
-
-      (import ./nix/services/default.nix)
-
-      {nixpkgs.overlays = sharedOverlays;}
-
-      # Git revision of the flake this configuration was built from — a
-      # real NixOS option, but nothing sets it by default. `self.rev` throws
-      # on a dirty tree, hence the `or` fallback (per the option's own
-      # manpage example). Paired with the commit timestamp below (no
-      # built-in NixOS equivalent) so the fleet dashboard can show how
-      # stale a deployed config is without a live git call from every host.
-      {
-        system.configurationRevision = self.shortRev or self.dirtyShortRev or "unknown";
-        homelab.services.alloy.flakeCommitTimestamp = self.lastModified;
-      }
-    ];
-
-    # Desktop-only modules. Kept out of sharedNixOSModules because the
-    # niri-flake NixOS module unconditionally injects its HM module (with
-    # a default niri package) into home-manager.sharedModules, and the
-    # noctalia and zen-browser flake wrappers unconditionally pull
-    # heavyweight desktop-shell/browser packages into every closure even
-    # when the program is never enabled.
-    desktopNixOSModules = [
-      inputs.niri.nixosModules.niri
-      {
-        home-manager.sharedModules = [
-          inputs.noctalia.homeModules.default
-          inputs.zen-browser.homeModules.beta
-        ];
-      }
-    ];
-
-    # NixOS configuration builder for servers.
-    mkNixOSConfig = path:
-      nixpkgs.lib.nixosSystem {
-        specialArgs = {inherit inputs outputs;};
-        modules = sharedNixOSModules ++ [path];
+    # The hosts, built by lib/fleet.nix: the shared module lists, the builders,
+    # and the table of which host uses which builder. `pinStamp` writes a fixed
+    # revision stamp into every host in place of this flake's own, which is how
+    # `just eval-diff` makes two revisions comparable (lib/eval-diff-stamp.nix).
+    # It pins every host rather than only the one being compared: hosts read each
+    # other through `outputs.nixosConfigurations` (machines/mentat/_mcp.nix reads
+    # heartbeat's, modules/home-manager/programs/_pi.nix reads whichever host its
+    # gateway is on), and a read that reaches a derivation would carry that host's
+    # own stamp into the comparison. Pinning the whole fleet keeps the comparison
+    # from depending on which values hosts happen to read.
+    fleetFor = pinStamp:
+      import ./lib/fleet.nix {
+        inherit inputs pinStamp;
+        inherit sharedOverlays;
       };
 
-    # NixOS configuration builder for hosts tracking nixos-unstable. Same
-    # shared modules as mkNixOSConfig, evaluated against nixpkgs-unstable.
-    # Used only where an input requires unstable (Jovian on ixian).
-    mkNixOSUnstableConfig = path:
-      inputs.nixpkgs-unstable.lib.nixosSystem {
-        specialArgs = {inherit inputs outputs;};
-        modules =
-          sharedNixOSModules
-          ++ [
-            # nixos-unstable ships native modules that collide with the custom
-            # ones in nix/services; keep the custom modules authoritative, as
-            # with headplane above.
-            {disabledModules = ["services/matrix/matrix-authentication-service.nix"];}
-            path
-          ];
-      };
-
-    # NixOS configuration builder for desktops. Extends mkNixOSConfig
-    # with niri, noctalia, and zen-browser flake modules that are too
-    # heavy for servers.
-    mkNixOSDesktopConfig = path:
-      nixpkgs.lib.nixosSystem {
-        specialArgs = {inherit inputs outputs;};
-        modules = sharedNixOSModules ++ desktopNixOSModules ++ [path];
-      };
-
-    # Shared nix-darwin configuration builder for macOS machines.
-    # Zen browser HM module is included here (not in shared home.nix)
-    # for the same reason it's in desktopNixOSModules: its flake wrapper
-    # unconditionally pulls heavyweight browser packages into the closure.
-    mkDarwinConfig = path:
-      nix-darwin.lib.darwinSystem {
-        specialArgs = {inherit inputs outputs;};
-        modules = [
-          inputs.nix-homebrew.darwinModules.nix-homebrew
-          inputs.home-manager.darwinModules.home-manager
-          inputs.stylix.darwinModules.stylix
-
-          {
-            nixpkgs.overlays = sharedOverlays;
-            home-manager.sharedModules = [inputs.zen-browser.homeModules.beta];
-          }
-
-          path
-        ];
-      };
+    # The hosts as lib/fleet.nix builds them, and the same hosts again with a
+    # fixed revision stamp written into every one of them. `just eval-diff`
+    # compares a host between two revisions through `pinnedHosts`.
+    fleet = fleetFor false;
+    pinnedFleet = (fleetFor true).nixosConfigurations;
   in {
     formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.alejandra);
 
@@ -327,6 +247,16 @@
           table = outputs.lib.registry;
           hosts = removeAttrs outputs.nixosConfigurations ["nixiso"];
         };
+
+        # The revision stamp pin `just eval-diff` compares through, run by
+        # `just test`: the pinned hosts carry one stamp, and none of them still
+        # carries its own revision. Only option values are read, so no host's
+        # derivation is forced here.
+        revision-stamp = import ./lib/revision-stamp-check.nix {
+          inherit pkgs;
+          hosts = removeAttrs outputs.nixosConfigurations ["nixiso"];
+          pinned = removeAttrs outputs.pinnedHosts ["nixiso"];
+        };
       });
 
     # Custom packages defined in nix/pkgs/ (auto-discovered)
@@ -344,37 +274,18 @@
     );
 
     # macOS machines
-    darwinConfigurations = {
-      "work-okta" = mkDarwinConfig ./machines/work-okta;
-    };
+    inherit (fleet) darwinConfigurations;
 
-    # NixOS servers and desktops
-    nixosConfigurations = {
-      accesscontrolsystem = mkNixOSConfig ./machines/accesscontrolsystem;
-      commrelay = mkNixOSConfig ./machines/commrelay;
-      meshcontrol = mkNixOSConfig ./machines/meshcontrol;
-      watchfulsystem = mkNixOSConfig ./machines/watchfulsystem;
+    # NixOS servers, desktops and the installer ISO
+    inherit (fleet) nixosConfigurations;
 
-      caretaker = mkNixOSConfig ./machines/caretaker;
-      guild = mkNixOSConfig ./machines/guild;
-      heartbeat = mkNixOSConfig ./machines/heartbeat;
-      mentat = mkNixOSConfig ./machines/mentat;
-
-      # Desktops — use mkNixOSDesktopConfig for niri + noctalia modules
-      # Steam console on nixos-unstable, required by Jovian.
-      ixian = mkNixOSUnstableConfig ./machines/ixian;
-      usul = mkNixOSDesktopConfig ./machines/usul;
-      sonic = mkNixOSDesktopConfig ./machines/sonic;
-
-      # Minimal NixOS installer ISO with SSH key baked in
-      nixiso = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        specialArgs = {inherit inputs outputs;};
-        modules = [
-          (nixpkgs + "/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix")
-          ./machines/nixiso
-        ];
-      };
-    };
+    # The same hosts with one fixed revision stamp written into every one of
+    # them (lib/eval-diff-stamp.nix). Read through this, two revisions are the
+    # same configuration or a different one, with nothing left to subtract
+    # afterwards: it is how `just eval-diff` answers whether a host changed at
+    # all. Nothing else a revision carries reaches a derivation — checked on a
+    # stable host and on ixian, which hash identically across a docs-only commit
+    # once these two values are fixed.
+    pinnedHosts = pinnedFleet;
   };
 }
