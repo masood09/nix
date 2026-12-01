@@ -24,6 +24,7 @@ This is the single agent guide for `/home/masoodahmed/code/nix`. `CLAUDE.md` onl
 - Shared helpers: `lib/`
   - `eval-values.nix` — the ports and ids `just eval-diff` compares
   - `registry.nix` — the Registry: every port, UID and GID the NixOS hosts claim; also the flake output `lib.registry`
+  - `registry-option.nix` — declares a read-only `homelab` option whose number the Registry decides
   - `registry-check.nix` — the Registry table check (collisions, Blocks, entry shape), run by `just preflight` and asserted on every NixOS host
   - `registry-coverage.nix` — checks that the table holds every port a host opens and every UID and GID it pins; asserted on every NixOS host (`registry-facts.nix` reads the host) and run over the fleet by `registry-fleet-check.nix`
   - `registry-listing.nix` — renders `docs/service-registry.org` from the table; fixture tests for all three in `lib/tests/`
@@ -248,7 +249,8 @@ homelab = {
 
 ## Adding A New Service
 
-- Declare every port, UID and GID in the Registry (`lib/registry.nix`) under the service's identity (its `homelab.services.<name>` name, else the upstream name), then run `just registry` and commit the regenerated `docs/service-registry.org` with it. Never edit the listing. `just preflight` fails on a collision, an `assigned` number outside its Block, or a stale listing. A module that does not yet read its numbers from the table must state the same ones.
+- Declare every port, UID and GID in the Registry (`lib/registry.nix`) under the service's identity (its `homelab.services.<name>` name, else the upstream name), then run `just registry` and commit the regenerated `docs/service-registry.org` with it. Never edit the listing. `just preflight` fails on a collision, an `assigned` number outside its Block, or a stale listing.
+- A module takes its numbers from the table. Declare each of its own port, UID and GID options with `(forIdentity "<identity>").option` from `lib/registry-option.nix`, and set it under `config` from that identity's `entry` (a group ID from its `gid`, which fails rather than guess where a service shares another identity's group), outside the enable gate and not as a `default`. Set an upstream option, such as `services.grafana.settings.server.http_port`, from the table at normal priority, and pass a number no option exposes from the table into the service's config. `modules/services/actual/options.nix` is the pattern. A host cannot override such an option; one that needs a different number is a new identity. A module not yet moved onto the table must state the same numbers as its entry.
 - Every NixOS host asserts coverage: a firewall, OCI or VPN-namespace port it opens, or a UID or GID it pins, that no entry holds fails the build. `just test` judges the whole fleet at once (alone: `nix eval --raw .#checks.x86_64-linux.registry.drvPath`). Coverage also reads nixflix's numbers, and nothing else: a number that shows up in none of these goes unseen, such as a loopback listener set only in a service's settings, so passing it does not show that a number is registered.
 - Choosing a number: prefer the upstream number (origin `upstream`) when it is free. Otherwise take the Block's next free number (origin `assigned`), shown under each Block in the listing. Service users take their UID from the service Block, and the GID matches it.
 - Removing a service: keep its numbers that lie in a Block, with a note starting `Retired:`. IDs are never reused across the fleet, and a deleted entry would be offered again as next free while files or backups may still carry it.
