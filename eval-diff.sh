@@ -29,7 +29,20 @@ trap 'exit 2' ERR
 case "${1:-}" in
     -h | --help)
         # The header comment is the help text, so it is printed rather than copied.
-        sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        # Comment lines are read until the comments stop: a blank line inside the
+        # header cannot truncate it, and the text stays in one place.
+        awk 'NR > 1 {
+            if ($0 ~ /^#/) {
+                sub(/^# ?/, "")
+                print
+                next
+            }
+            if ($0 !~ /[^[:space:]]/) {
+                print
+                next
+            }
+            exit
+        }' "${BASH_SOURCE[0]}"
         exit 0
         ;;
 esac
