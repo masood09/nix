@@ -622,7 +622,7 @@ in
       expr = map (f: f.message) (registry.check (table {
         identities = {alpha = {ports = {http = port 9000 "assigned";};};};
       }));
-      expected = ["fixture.nix: 9000 (ports) is assigned but not inside a ports Block. Claimed by: alpha.ports.http. Block: none; ports Blocks: appPorts (next free 8900)."];
+      expected = ["fixture.nix: 9000 (ports) is assigned but not inside any ports Block. Claimed by: alpha.ports.http. Block: none; ports Blocks: appPorts (next free 8900)."];
     };
 
     testUpstreamUidGidSplitAllowed = {
@@ -914,5 +914,28 @@ in
         identities = {alpha = {ports = {media = portRange 8890 8920 "assigned";};};};
       });
       expected = [["appPorts"]];
+    };
+
+    testClaimantIndex = {
+      expr = registry.claimants (table {
+        identities = {
+          alpha = {
+            ports = {media = portRange 8901 8902 "assigned";};
+            uid = id 3000 "assigned";
+          };
+          bravo = {ports = {http = port 8901 "assigned";};};
+        };
+        exceptions = {charlie-uid = droppedPin "charlie" 71;};
+      });
+      expected = {
+        ports = {
+          "8901" = ["alpha.ports.media" "bravo.ports.http"];
+          "8902" = ["alpha.ports.media"];
+        };
+        ids = {
+          "71" = ["charlie.intended"];
+          "3000" = ["alpha.uid"];
+        };
+      };
     };
   }

@@ -283,9 +283,38 @@
   in {
     formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.alejandra);
 
+    # The fleet Registry (lib/registry.nix), for everything that reads it without
+    # evaluating a host. `registry` adds `derived`; `registryListing` is the text
+    # of docs/service-registry.org. NixOS's `ids` list comes from stable nixpkgs;
+    # each host's assertion checks against its own.
+    lib = let
+      inherit (nixpkgs) lib;
+      args = {
+        inherit lib;
+        inherit ((import (nixpkgs + "/nixos/modules/misc/ids.nix") {inherit lib;}).config) ids;
+      };
+      table = import ./lib/registry.nix;
+      check = import ./lib/registry-check.nix args;
+    in {
+      registry =
+        table
+        // {
+          derived = {
+            nextFree = check.nextFree table;
+            claimants = check.claimants table;
+          };
+        };
+      registryListing = (import ./lib/registry-listing.nix args).render table;
+    };
+
     checks = forAllSystems (system: {
-      # The Registry table check's fixture tests, run by `just preflight`.
-      registry-table = import ./lib/tests {pkgs = nixpkgs.legacyPackages.${system};};
+      # The Registry's fixture tests, table check and listing staleness check, run
+      # by `just preflight`.
+      registry-table = import ./lib/tests {
+        pkgs = nixpkgs.legacyPackages.${system};
+        inherit (outputs.lib) registry;
+        listing = outputs.lib.registryListing;
+      };
     });
 
     # Custom packages defined in nix/pkgs/ (auto-discovered)

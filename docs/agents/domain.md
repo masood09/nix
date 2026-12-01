@@ -38,6 +38,6 @@ If your output contradicts an existing ADR, surface it explicitly rather than si
 
 ## Repo note: existing prose is Org-mode
 
-Operational and architectural prose in this repo already exists as Org files under `docs/` (`architecture.org`, `service-registry.org`, `backup.org`, `secrets-rotation.org`, `inventory.org`) and under `machines/`, and stays authoritative for what it covers. In particular UID/GID and port allocations come from `docs/service-registry.org`, never from a glossary or an ADR.
+Operational and architectural prose in this repo already exists as Org files under `docs/` (`architecture.org`, `backup.org`, `secrets-rotation.org`, `inventory.org`) and under `machines/`, and stays authoritative for what it covers. UID/GID and port allocations are declared in the Registry table, `lib/registry.nix`: add or change one there and run `just registry` (`just preflight` fails on a collision, a number outside its Block, or a stale listing). `docs/service-registry.org` is its generated, read-only view, including the next free number per Block. Never take an allocation from a glossary or an ADR.
 
 `GLOSSARY.md` and `docs/adr/` are new markdown surfaces for **terminology and decisions**, not a place to restate infrastructure facts that already live in those Org files. When `/domain-modeling` resolves a term, link to the relevant Org doc rather than duplicating it.

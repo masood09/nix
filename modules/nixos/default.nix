@@ -23,6 +23,7 @@ in {
     ./_nixpkgs.nix
     ./_packages.nix
     ./_reboot-required-check.nix
+    ./_registry.nix
     ./_remote-unlock.nix
     ./_security.nix
     ./_sops.nix

@@ -23,13 +23,15 @@ This is the single agent guide for `/home/masoodahmed/code/nix`. `CLAUDE.md` onl
 - Custom packages: `nix/pkgs/` (auto-discovered); overlays: `nix/overlays/`
 - Shared helpers: `lib/`
   - `eval-values.nix` — the ports and ids `just eval-diff` compares
-  - `registry-check.nix` — the Registry table check (collisions, Blocks, entry shape); fixture tests in `lib/tests/`
+  - `registry.nix` — the Registry: every port, UID and GID the NixOS hosts claim; also the flake output `lib.registry`
+  - `registry-check.nix` — the Registry table check (collisions, Blocks, entry shape), run by `just preflight` and asserted on every NixOS host
+  - `registry-listing.nix` — renders `docs/service-registry.org` from the table; fixture tests for both in `lib/tests/`
   - `persistence-helpers.nix` — impermanence bind-mount guard
   - `systemd-helpers.nix` — permission-fixing oneshot generator (`mkPermissionService`)
   - `zfs-options.nix` — ZFS dataset option builder
 - Secrets: `secrets/` (shared) and `machines/*/secrets.sops.yaml`
 - Operational docs: `docs/`
-  - `service-registry.org` — authoritative UIDs, GIDs, and port assignments
+  - `service-registry.org` — generated listing of the Registry (ports, UIDs, GIDs, next free per Block); do not edit
   - `architecture.org` — system architecture overview
   - `backup.org` — backup strategy and procedures
   - `firmware.org` — firmware update policy (fwupd is desktop-only) and the server procedure
@@ -44,7 +46,7 @@ This is the single agent guide for `/home/masoodahmed/code/nix`. `CLAUDE.md` onl
 - Do not invent a new module structure if an adjacent module already shows the right pattern.
 - Preserve cross-platform behavior: NixOS and Darwin share some option schemas but not all implementations.
 - Never hardcode secrets; use `sops-nix` secret paths.
-- Before adding a new service, check `docs/service-registry.org` for UID/GID and port allocations.
+- UID/GID and port allocations are declared in the Registry (`lib/registry.nix`): add or change one there and run `just registry`. `docs/service-registry.org` is its generated, read-only view.
 
 ## Build, Lint, And Validation Commands
 
@@ -54,7 +56,8 @@ Primary commands live in `justfile`.
 - Format repo: `just fmt` (alejandra)
 - Check formatting only: `nix fmt -- --check .`
 - Lint repo: `just lint`; direct: `statix check .`
-- Standard local validation (format check, lint and the Registry table check tests, no auto-fix): `just preflight`
+- Standard local validation (format check, lint, Registry tests, table check and stale-listing check, no auto-fix): `just preflight`
+- Regenerate `docs/service-registry.org` after changing `lib/registry.nix`: `just registry`
 - Full validation (every NixOS host evaluated to its toplevel so assertions run, sops, lock drift): `just test`, a few minutes. Darwin hosts are not covered.
 - Diff one NixOS host's ports, uids and gids against `main` or another revision: `just eval-diff <host> [rev]`. Exits 1 on a difference and 2 if it cannot compare. "No difference" covers only what it collects: when a change touches something `lib/eval-values.nix` lists as not collected, check that separately.
 - Update flake inputs: `just up`
@@ -92,7 +95,7 @@ Committing is the **agent's responsibility**, done **only with the user's approv
 
 ## Test Strategy
 
-The only unit tests are the Registry table check's fixture tests (`lib/tests/`, `lib.runTests`), run by `just preflight` as the `registry-table` flake check. Otherwise validation is mostly Nix evaluation, targeted builds, and deployment-safe checks.
+The only unit tests are the Registry's fixture tests (`lib/tests/`, `lib.runTests`), run by `just preflight` as the `registry-table` flake check, which also checks the real table and that the listing is current. Otherwise validation is mostly Nix evaluation, targeted builds, and deployment-safe checks.
 
 - Full validation without building: `just test` (wraps `./test-flake.sh`)
 - Flake metadata: `nix flake metadata`
@@ -244,7 +247,8 @@ homelab = {
 
 ## Adding A New Service
 
-- Allocate UIDs (service users start at 3000), GIDs (match the UID), and ports from `docs/service-registry.org` instead of inventing values.
+- Declare every port, UID and GID in the Registry (`lib/registry.nix`) under the service's identity (its `homelab.services.<name>` name, else the upstream name), then run `just registry` and commit the regenerated `docs/service-registry.org` with it. Never edit the listing. `just preflight` fails on a collision, an `assigned` number outside its Block, or a stale listing. A module that does not yet read its numbers from the table must state the same ones.
+- Choosing a number: prefer the upstream number (origin `upstream`) when it is free. Otherwise take the Block's next free number (origin `assigned`), shown under each Block in the listing. Service users take their UID from the service Block, and the GID matches it.
 - Custom services (no upstream NixOS module) must set `isSystemUser = true;` and `group = "<name>";` on their user definitions. Services backed by upstream NixOS modules (immich, vaultwarden, …) leave user config to the upstream module.
 - Use `lib/persistence-helpers.nix` for impermanence bind-mounts, `lib/systemd-helpers.nix` for permission-fixing oneshot services, and `lib/zfs-options.nix` plus existing ZFS dataset patterns for persisted service data.
 
