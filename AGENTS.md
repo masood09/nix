@@ -27,7 +27,7 @@ This is the single agent guide for `/home/masoodahmed/code/nix`. `CLAUDE.md` onl
   - `registry-option.nix` — declares a read-only option whose number the Registry decides, and writes the description that marks an option as Registry-backed
   - `registry-check.nix` — the Registry table check (collisions, Blocks, entry shape), run by `just preflight` and asserted on every NixOS host
   - `registry-coverage.nix` — checks that the table holds every port a host opens and every UID and GID it pins; asserted on every NixOS host (`registry-facts.nix` reads the host) and run over the fleet by `registry-fleet-check.nix`
-  - `registry-option-check.nix` — checks every Registry-backed option on a host is read-only, declares no default, names an identity the Registry has, and holds a number that identity holds; run over the fleet by `registry-fleet-check.nix`, and deliberately not asserted per host
+  - `registry-option-check.nix` — checks every Registry-backed option on a host is read-only, declares no default, carries the helper's description unchanged, and holds a number that identity holds; run over the fleet by `registry-fleet-check.nix`, and deliberately not asserted per host
   - `registry-option-facts.nix` — one host's Registry-backed options, as the option check reads them
   - `registry-listing.nix` — renders `docs/service-registry.org` from the table; fixture tests for all three in `lib/tests/`
   - `persistence-helpers.nix` — impermanence bind-mount guard

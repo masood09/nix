@@ -251,6 +251,27 @@ in
       expected = [];
     };
 
+    # Padding the helper's description is not a way out of the check: the opening is
+    # enough to be Registry-backed, and a description that stops short of the whole
+    # sentence is a failure in its own right.
+    testPaddedDescriptionFails = {
+      expr = summaryOf table [
+        (actual
+          // {
+            description = (helper.describeIdentity "alpha") + " Set from the module's config.";
+          })
+      ];
+      expected = [
+        {
+          kind = "notStandard";
+          host = "box";
+          path = "homelab.services.alpha.listenPort";
+          identity = null;
+          value = null;
+        }
+      ];
+    };
+
     # The check recognises an option by the helper's own text, so the two are tied:
     # reword the helper and this fixture fails before the fleet check goes quiet.
     testHelperDescriptionRoundTrips = {
@@ -258,6 +279,53 @@ in
         map (name: helper.identityOf (helper.describeIdentity name) == name)
         ["alpha" "questarr" "meshcontrol"];
       expected = [true true true];
+    };
+
+    # What the helper makes of the texts an option's description can hold: other text
+    # is not Registry-backed, its own names an identity, and its own padded with extra
+    # prose is Registry-backed but not the standard sentence, so it names nothing.
+    testHelperReadsEveryKindOfDescription = {
+      expr =
+        map (
+          description: let
+            read = helper.readDescription description;
+            record =
+              if read == null
+              then {}
+              else read;
+          in {
+            backed = read != null;
+            identity = record.identity or null;
+            standard = record.standard or false;
+          }
+        ) [
+          ""
+          "Some other option."
+          (helper.describeIdentity "alpha")
+          ((helper.describeIdentity "alpha") + " Extra.")
+        ];
+      expected = [
+        {
+          backed = false;
+          identity = null;
+          standard = false;
+        }
+        {
+          backed = false;
+          identity = null;
+          standard = false;
+        }
+        {
+          backed = true;
+          identity = "alpha";
+          standard = true;
+        }
+        {
+          backed = true;
+          identity = null;
+          standard = false;
+        }
+      ];
     };
 
     testFleetReportsEveryOptionAndHost = {
@@ -291,7 +359,7 @@ in
           value = "box";
         }
       ];
-      expected = "Registry options: not judged, because none of the 1 option(s) examined is Registry-backed. Every Registry-backed option carries the helper's description, so this means the check is reading the wrong text, not that the fleet is clean.";
+      expected = "Registry options: not judged, because none of the 1 option(s) examined carries the helper's description. The helper writes the options the Registry numbers, so this means no numbered option is declared through it, not that the fleet is clean.";
     };
 
     # The prose a person reads when the check fails.

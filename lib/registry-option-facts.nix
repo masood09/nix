@@ -19,12 +19,16 @@
 
   isOption = node: node._type or null == "option";
 
+  # `_module` holds the module machinery (apply functions, declared paths), never an
+  # option, so its subtree is not walked.
+  childNames = node: lib.filter (name: name != "_module") (lib.attrNames node);
+
   walk = prefix: node:
     if isOption node
     then let
       description = node.description or "";
     in
-      if helper.identityOf description == null
+      if helper.readDescription description == null
       then []
       else [
         {
@@ -37,7 +41,7 @@
         }
       ]
     else if lib.isAttrs node
-    then lib.concatMap (name: walk (prefix ++ [name]) node.${name}) (lib.attrNames node)
+    then lib.concatMap (name: walk (prefix ++ [name]) node.${name}) (childNames node)
     else [];
 in
   walk [] host.options

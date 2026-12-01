@@ -3,12 +3,14 @@
 # registry-option-facts.nix reads the facts from a host, and lib/tests holds the
 # fixtures. Terms are defined in GLOSSARY.md.
 #
-# An option is Registry-backed when its description is the standard one
-# registry-option.nix writes, which names a Service identity. Each one must be
-# read-only, declare no default, name an identity the Registry has, and hold a
-# number that identity holds for the role its name states: a user ID, a group ID, or
-# a port. That catches a hand-rolled option, and a copied module that describes one
-# service while taking another's number.
+# An option is Registry-backed when its description carries the opening that
+# registry-option.nix writes. Each one must be read-only, declare no default, state
+# the identity it means in that helper's whole sentence, and hold a number that
+# identity holds for the role its name states: a user ID, a group ID, or a port.
+# That catches a hand-rolled option, and a copied module that describes one service
+# while taking another's number. A description carrying the opening but cut short or
+# padded with extra prose is itself a failure, so an option cannot slip past the
+# check by its text alone.
 #
 # Unlike Coverage, which asks whether the table holds a number at all, this asks
 # whether the option holds one its own identity holds: a number another identity
@@ -143,6 +145,7 @@
       notReadOnly = "is Registry-backed but not read-only, so a host could set its own number";
       hasDefault = "is Registry-backed but declares a default, so its number is not the table's alone";
       unknownIdentity = "names identity ${f.identity}, which ${tableFile} does not have";
+      notStandard = "carries the opening of the helper's description without its full sentence, so it does not state which identity it means";
       unset = "is a ${f.rolePhrase} option with no value here: no definition on this host, or a value that cannot be evaluated";
       notNumber = "holds something other than a number, so no Number can be read from it";
       unheld = "is ${toString f.value}, which identity ${f.identity} does not hold as a ${f.rolePhrase}; its ${f.numbersPhrase} numbers are ${f.held}";
@@ -157,6 +160,7 @@
       notReadOnly = "declare it with the Registry helper's option, which is read-only.";
       hasDefault = "declare it with the Registry helper's option, which declares no default, and set it from the entry under config.";
       unknownIdentity = "name the identity the number belongs to, or add that entry to ${tableFile}.";
+      notStandard = "let the helper write the description: its option builder sets this text, and nothing else need be added.";
       unset = "set it from the identity's entry, whatever the service is doing.";
       notNumber = "declare it with a Number type, and set it from the identity's entry.";
       unheld = "take the number from an entry that holds it, naming that identity in the description.";
@@ -166,15 +170,22 @@
       f.kind
     };
 
+  # A failure names the identity it judged against, which an unreadable description
+  # cannot give.
   failure = facts: attrs: let
     result =
       attrs
       // {
-        inherit (facts) host path identity;
+        inherit (facts) host path;
+        identity = attrs.identity or facts.identity or null;
         inherit tableFile;
       };
+    named =
+      if result.identity == null
+      then result.path
+      else "${result.path} (identity ${result.identity})";
   in
-    result // {message = "${tableFile}: ${result.host}: ${result.path} (identity ${result.identity}), ${describe result}. Fix: ${fix result}";};
+    result // {message = "${tableFile}: ${result.host}: ${named}, ${describe result}. Fix: ${fix result}";};
 
   # One Registry-backed option against the table. `facts.identity` is the identity
   # its description names, which is whose numbers the value is judged against
@@ -235,12 +246,23 @@
       ]
     );
 
-  # The facts whose description names an identity are the Registry-backed ones;
-  # every other fact is not this check's business.
-  backedOf = facts: builtins.filter (f: (helper.identityOf f.description) != null) facts;
+  # What a description says, as registry-option.nix reads it: null for an option that
+  # is not Registry-backed, an identity for the helper's own sentence, and no identity
+  # for a description carrying the helper's opening but not its whole text. The last is
+  # judged as a fault rather than skipped, so padding the description cannot hide an
+  # option from the check.
+  readOf = description: helper.readDescription description;
+
+  backedOf = facts: builtins.filter (f: readOf f.description != null) facts;
 
   check = table: facts:
-    lib.concatMap (f: judge table (f // {identity = helper.identityOf f.description;})) (backedOf facts);
+    lib.concatMap (f: let
+      read = readOf f.description;
+    in
+      if read.identity == null
+      then [(failure f {kind = "notStandard";})]
+      else judge table (f // {inherit (read) identity;}))
+    (backedOf facts);
 
   # What to report for a whole fleet of hosts: null when every option matches. An
   # examination that found no Registry-backed option at all is itself a failure, so
@@ -254,7 +276,7 @@
     count = "${toString (lib.length backed)} option(s) across ${toString (lib.length hosts)} host(s)";
   in
     if backed == []
-    then "Registry options: not judged, because none of the ${toString (lib.length facts)} option(s) examined is Registry-backed. Every Registry-backed option carries the helper's description, so this means the check is reading the wrong text, not that the fleet is clean."
+    then "Registry options: not judged, because none of the ${toString (lib.length facts)} option(s) examined carries the helper's description. The helper writes the options the Registry numbers, so this means no numbered option is declared through it, not that the fleet is clean."
     else if failures != []
     then "Registry options: ${toString (lib.length failures)} failure(s) over ${count}\n\n${lib.concatMapStrings (f: "${f.message}\n") failures}"
     else null;

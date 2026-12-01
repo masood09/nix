@@ -1,4 +1,4 @@
-# Registry option builder — for a module whose ports, UIDs and GIDs the Registry
+# Registry option builder - for a module whose ports, UIDs and GIDs the Registry
 # (lib/registry.nix) decides. The module keeps its options, so its body and other
 # modules still read them, but no host can set them.
 {
@@ -6,23 +6,62 @@
   # Only the fixture tests pass another table.
   table ? import ./registry.nix,
 }: let
-  # The description every Registry-backed option carries. The option check
-  # (registry-option-check.nix) recognises such an option by this text and reads the
-  # identity out of it, so the description decides which identity a value is judged
-  # against. An option declared without this helper is outside that check, which is
-  # why the guide points every numbered option at it.
-  describeIdentity = name: "Taken from the Registry (lib/registry.nix, identity ${name}). Change the number there; a host needing a different number is a new identity.";
+  # The description every Registry-backed option carries, in two pieces so that the
+  # text recognising it is the text producing it. The option check
+  # (registry-option-check.nix) recognises such an option by `marker` and reads the
+  # identity out of the whole, so the description decides which identity a value is
+  # judged against. An option declared without this helper is outside that check,
+  # which is why the guide points every numbered option at it.
+  marker = "Taken from the Registry (lib/registry.nix, identity ";
+  closing = "). Change the number there; a host needing a different number is a new identity.";
 
-  # The identity a description names, or null when the text is not the standard
-  # one, in which case the option is not Registry-backed.
-  identityOf = description: let
-    match = builtins.match "Taken from the Registry \\(lib/registry\\.nix, identity ([^)]+)\\)\\. Change the number there; a host needing a different number is a new identity\\." description;
+  describeIdentity = name: marker + name + closing;
+
+  # `marker` and `closing` read as literals in a match pattern. Backslash first, so
+  # that the escapes put in later are not escaped again.
+  asLiteral = text: let
+    metachars = ["\\" "." "*" "+" "?" "^" "$" "(" ")" "[" "]" "{" "}" "|"];
   in
-    if match == null
+    builtins.foldl'
+    (escaped: char: builtins.replaceStrings [char] ["\\${char}"] escaped)
+    text
+    metachars;
+
+  # What a description says about itself: null when the option is not
+  # Registry-backed; {identity = null; standard = false;} where it carries the marker
+  # but not the whole text, which is a Registry-backed option whose identity the
+  # helper cannot read; and {identity = name; standard = true;} for the description it
+  # writes. Matching the marker alone is what keeps a description padded with extra
+  # prose from passing unseen; saying what is wrong is the option check's job.
+  readDescription = description:
+    if !lib.strings.hasPrefix marker description
     then null
-    else builtins.head match;
+    else let
+      match = builtins.match ("^" + asLiteral marker + "([^)]+)" + asLiteral closing + "$") description;
+    in
+      if match == null
+      then {
+        identity = null;
+        standard = false;
+      }
+      else {
+        identity = builtins.head match;
+        standard = true;
+      };
+
+  # The identity the standard description names, or null for any other text.
+  identityOf = description: let
+    read = readDescription description;
+  in
+    if read == null || read.identity == null
+    then null
+    else read.identity;
 in {
-  inherit describeIdentity identityOf;
+  inherit
+    describeIdentity
+    identityOf
+    readDescription
+    ;
 
   # forIdentity: everything a module takes from one identity, which is named once
   # so that the description and the numbers cannot disagree.
