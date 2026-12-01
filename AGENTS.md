@@ -194,6 +194,7 @@ Pick the right tool for the problem yourself; the user shouldn't have to name it
 - **Package version history / the nixpkgs commit that had a version** → `nixos-nix_versions` (NixHub, which lags; confirm a "latest" with `nixos-nix` search).
 - **Fleet health, logs, metrics, alert state** → the `grafana-*` tools (read-only: Loki, Prometheus, alert rules, dashboards) instead of SSH. They don't wake ixian; SSH does.
 - **Home Assistant states, history, logs, automation traces and config** → the `homeassistant-*` tools (read-only) instead of SSH and `podman exec` on heartbeat. Changing automations still goes through `automations.yaml` with a backup; `homeassistant_admin` is not granted to agents.
+- **When the `grafana-*` or `homeassistant-*` tools are absent**: they are switched off by default in this repo to keep their tool lists out of context. Ask the user to enable the server with `/mcp` for the task. For logs alone, `logcli` on usul tunnels to Loki on heartbeat with no credentials (`logcli query '{host="commrelay", level="error"}' --since=1h`). Leave ixian unprobed unless the task is about ixian, since SSH wakes it.
 - **GitHub repos, issues, PRs and Actions runs** → the `github-*` tools (read-only, public repositories) or `gh`.
 - **Web search and reading a page** → `searxng-searxng_web_search` and `searxng-web_url_read` (home SearXNG on heartbeat). URL reading refuses internal addresses by design.
 - **Idiomatic examples, manual prose, third-party flake usage patterns** → the upstream repo or docs (context7 is not set up).
