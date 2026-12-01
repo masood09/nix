@@ -5,7 +5,25 @@
   lib,
   # Only the fixture tests pass another table.
   table ? import ./registry.nix,
-}: {
+}: let
+  # The description every Registry-backed option carries. The option check
+  # (registry-option-check.nix) recognises such an option by this text and reads the
+  # identity out of it, so the description decides which identity a value is judged
+  # against. An option declared without this helper is outside that check, which is
+  # why the guide points every numbered option at it.
+  describeIdentity = name: "Taken from the Registry (lib/registry.nix, identity ${name}). Change the number there; a host needing a different number is a new identity.";
+
+  # The identity a description names, or null when the text is not the standard
+  # one, in which case the option is not Registry-backed.
+  identityOf = description: let
+    match = builtins.match "Taken from the Registry \\(lib/registry\\.nix, identity ([^)]+)\\)\\. Change the number there; a host needing a different number is a new identity\\." description;
+  in
+    if match == null
+    then null
+    else builtins.head match;
+in {
+  inherit describeIdentity identityOf;
+
   # forIdentity: everything a module takes from one identity, which is named once
   # so that the description and the numbers cannot disagree.
   #
@@ -40,7 +58,7 @@
       lib.mkOption {
         inherit type;
         readOnly = true;
-        description = "Taken from the Registry (lib/registry.nix, identity ${name}). Change the number there; a host needing a different number is a new identity.";
+        description = describeIdentity name;
       };
   };
 }

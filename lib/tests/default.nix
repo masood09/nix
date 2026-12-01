@@ -10,11 +10,15 @@
 }: let
   inherit (pkgs) lib;
 
-  failedTests =
-    import ./registry-check.nix {inherit lib;}
-    ++ import ./registry-coverage.nix {inherit lib;}
-    ++ import ./registry-listing.nix {inherit lib;}
-    ++ import ./registry-option.nix {inherit lib;};
+  # Gathered rather than chained with `++`: parenthesised or not, a chain of
+  # `import path {inherit lib;}` applications ending a `let` binding does not parse.
+  failedTests = builtins.concatLists [
+    (import ./registry-check.nix {inherit lib;})
+    (import ./registry-coverage.nix {inherit lib;})
+    (import ./registry-listing.nix {inherit lib;})
+    (import ./registry-option.nix {inherit lib;})
+    (import ./registry-option-check.nix {inherit lib;})
+  ];
 
   report = f: "${f.name}\n  expected: ${builtins.toJSON f.expected}\n  got:      ${builtins.toJSON f.result}";
 
