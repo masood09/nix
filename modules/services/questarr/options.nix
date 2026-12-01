@@ -5,6 +5,7 @@
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "questarr";
 in {
   options = {
     homelab = {
@@ -41,11 +42,8 @@ in {
             description = "Game library directory Questarr imports into.";
           };
 
-          listenPort = lib.mkOption {
-            type = lib.types.port;
-            default = 8925;
-            description = "Port Questarr listens on (loopback only, behind Caddy).";
-          };
+          # Loopback only, behind Caddy.
+          listenPort = registry.option lib.types.port;
 
           webDomain = lib.mkOption {
             type = lib.types.str;
@@ -53,17 +51,10 @@ in {
             description = "Public hostname for Questarr.";
           };
 
-          userId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3024;
-            description = "UID for the Questarr service user (the container runs as it).";
-          };
+          # The container runs as this UID.
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3024;
-            description = "GID for the Questarr service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           environmentFile = lib.mkOption {
             type = lib.types.nullOr lib.types.path;
@@ -82,6 +73,19 @@ in {
             };
             withRestic = true;
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        questarr = {
+          listenPort = registry.entry.ports.http.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };

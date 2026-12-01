@@ -5,6 +5,7 @@
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "vaultwarden";
 in {
   options = {
     homelab = {
@@ -30,23 +31,11 @@ in {
             description = "Address for Vaultwarden to bind to. Defaults to loopback so a local reverse proxy can publish the service without exposing Vaultwarden directly.";
           };
 
-          listenPort = lib.mkOption {
-            default = 8222;
-            type = lib.types.port;
-            description = "Port for the Vaultwarden web server.";
-          };
+          listenPort = registry.option lib.types.port;
 
-          userId = lib.mkOption {
-            default = 3003;
-            type = lib.types.ints.u16;
-            description = "UID for the Vaultwarden service user.";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            default = 3003;
-            type = lib.types.ints.u16;
-            description = "GID for the Vaultwarden service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           openFirewall = lib.mkOption {
             default = false;
@@ -83,6 +72,19 @@ in {
               redundant_metadata = "most";
             };
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        vaultwarden = {
+          listenPort = registry.entry.ports.http.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };

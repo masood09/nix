@@ -5,6 +5,7 @@
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "loki";
 in {
   options = {
     homelab = {
@@ -30,23 +31,11 @@ in {
             description = "Address Loki listens on for HTTP requests.";
           };
 
-          listenPort = lib.mkOption {
-            default = 3100;
-            type = lib.types.port;
-            description = "Port Loki listens on for HTTP requests.";
-          };
+          listenPort = registry.option lib.types.port;
 
-          userId = lib.mkOption {
-            default = 3005;
-            type = lib.types.ints.u16;
-            description = "UID for the Loki service user.";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            default = 3005;
-            type = lib.types.ints.u16;
-            description = "GID for the Loki service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           retentionPeriod = {
             default = lib.mkOption {
@@ -89,6 +78,19 @@ in {
               primarycache = "metadata";
             };
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        loki = {
+          listenPort = registry.entry.ports.http.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };

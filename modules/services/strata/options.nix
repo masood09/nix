@@ -3,7 +3,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "strata";
+in {
   options = {
     homelab = {
       services = {
@@ -154,11 +156,7 @@
             description = "Address on which the OpenAI-compatible API listens.";
           };
 
-          listenPort = lib.mkOption {
-            type = lib.types.port;
-            default = 8916;
-            description = "Port on which the OpenAI-compatible API listens.";
-          };
+          listenPort = registry.option lib.types.port;
 
           webDomain = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
@@ -196,17 +194,22 @@
             };
           };
 
-          userId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3016;
-            description = "UID for the Strata service user.";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3016;
-            description = "GID for the Strata service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        strata = {
+          listenPort = registry.entry.ports.http.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };

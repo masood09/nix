@@ -25,6 +25,7 @@
       datasetServiceName = "zfs-dataset-karakeep";
     };
   };
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "karakeep";
 in {
   imports = [
     ./options.nix
@@ -60,6 +61,13 @@ in {
         # NixOS 26.05 packages Karakeep with unsupported pnpm 9. Use the
         # supported package from the pinned unstable input.
         package = karakeepPackage;
+
+        # Chromium's remote debugging port; the web and worker units connect to
+        # it. The upstream option cannot be read-only, so a host could still move
+        # it.
+        browser = {
+          port = registry.entry.ports.chromeDebugging.number;
+        };
 
         environmentFile = config.sops.secrets."karakeep/.env".path;
 

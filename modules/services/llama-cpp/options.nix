@@ -63,6 +63,7 @@
         };
       };
   };
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "llama-cpp";
 in {
   options = {
     homelab = {
@@ -79,11 +80,7 @@ in {
             '';
           };
 
-          listenPort = lib.mkOption {
-            type = lib.types.port;
-            default = 8921;
-            description = "Port llama-server listens on (see docs/service-registry.org).";
-          };
+          listenPort = registry.option lib.types.port;
 
           apiKeyFile = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
@@ -109,17 +106,9 @@ in {
             description = "Interfaces to open listenPort on. Empty means every interface.";
           };
 
-          userId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3022;
-            description = "UID of the llama-cpp service user (see docs/service-registry.org).";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3022;
-            description = "GID of the llama-cpp service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           models = lib.mkOption {
             type = lib.types.attrsOf modelType;
@@ -228,6 +217,19 @@ in {
             default = [];
             description = "Extra llama-server arguments, appended after the module's own (model instances inherit them).";
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        llama-cpp = {
+          listenPort = registry.entry.ports.api.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };
