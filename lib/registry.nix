@@ -1,7 +1,9 @@
 # The fleet Registry: every port, UID and GID the NixOS hosts claim. Terms are
 # defined in GLOSSARY.md. docs/service-registry.org is generated from this file:
 # run `just registry` after changing it. `just preflight` fails on a collision, a
-# number outside its Block, or a stale listing.
+# number outside its Block, or a stale listing. Every NixOS host also asserts that
+# this table holds each port it opens and each uid and gid it pins
+# (registry-coverage.nix).
 #
 # Plain data: nothing here reads `config` or `lib`. NixOS modules `import` it by
 # relative path, and everything else reads the flake output `lib.registry`,

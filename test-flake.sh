@@ -59,11 +59,26 @@ for host in $HOSTS; do
 done
 echo ""
 
-# 5. SOPS secrets validation (check that *.sops.yaml files are SOPS-encrypted)
+# 5. Registry coverage: every number any NixOS host opens or pins is in the
+# Registry. Evaluating the check judges the whole fleet; nothing is built, so
+# this also works from a machine that cannot build for x86_64-linux.
+echo "5️⃣  Checking Registry coverage across the fleet..."
+if output=$(nix --extra-experimental-features nix-command --extra-experimental-features flakes eval --raw .#checks.x86_64-linux.registry.drvPath 2>&1); then
+    echo "✅ Registry holds every opened port and pinned ID"
+else
+    echo "❌ Registry coverage failed"
+    # The failures if the check reported them, else whatever stopped it.
+    report=$(printf '%s\n' "$output" | sed -n '/Registry coverage:/,$p')
+    printf '%s\n' "${report:-$(printf '%s\n' "$output" | tail -n 20)}"
+    ERRORS=$((ERRORS + 1))
+fi
+echo ""
+
+# 6. SOPS secrets validation (check that *.sops.yaml files are SOPS-encrypted)
 # Failures here are fatal: a *.sops.yaml missing its `sops:` block or `ENC[`
 # values means plaintext credentials are about to be committed. An unreadable
 # file is fatal too — the check could not be performed, which is not a pass.
-echo "5️⃣  Validating SOPS secrets..."
+echo "6️⃣  Validating SOPS secrets..."
 SOPS_ERRORS=0
 while IFS= read -r -d '' sops_file; do
   if [ ! -r "$sops_file" ]; then
@@ -94,7 +109,7 @@ else
 fi
 echo ""
 
-echo "6️⃣ ️Verifying flake.lock is unchanged..."
+echo "7️⃣  Verifying flake.lock is unchanged..."
 if git diff --name-only --exit-code flake.lock > /dev/null; then
   echo "✅ flake.lock unchanged"
 else

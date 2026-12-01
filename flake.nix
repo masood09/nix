@@ -307,15 +307,27 @@
       registryListing = (import ./lib/registry-listing.nix args).render table;
     };
 
-    checks = forAllSystems (system: {
-      # The Registry's fixture tests, table check and listing staleness check, run
-      # by `just preflight`.
-      registry-table = import ./lib/tests {
-        pkgs = nixpkgs.legacyPackages.${system};
-        inherit (outputs.lib) registry;
-        listing = outputs.lib.registryListing;
-      };
-    });
+    checks = forAllSystems (system: let
+      pkgs = nixpkgs.legacyPackages.${system};
+    in
+      {
+        # The Registry's fixture tests, table check and listing staleness check,
+        # run by `just preflight`.
+        registry-table = import ./lib/tests {
+          inherit pkgs;
+          inherit (outputs.lib) registry;
+          listing = outputs.lib.registryListing;
+        };
+      }
+      // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+        # Coverage over every NixOS host, run by `just test`. The installer ISO
+        # is not a host.
+        registry = import ./lib/registry-fleet-check.nix {
+          inherit pkgs;
+          table = outputs.lib.registry;
+          hosts = removeAttrs outputs.nixosConfigurations ["nixiso"];
+        };
+      });
 
     # Custom packages defined in nix/pkgs/ (auto-discovered)
     packages = forAllSystems (

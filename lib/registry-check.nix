@@ -4,6 +4,7 @@
 # `check table` returns every failure at once, [] for a good table.
 # `nextFree table` returns the next free number of each Block.
 # `claimants table` indexes entry paths by number space and number.
+# `place` and `blockSentence` say where a number sits, for coverage's failures.
 #
 # A table holds `identities`, `blocks`, `dynamicRange` and `exceptions`; any
 # `derived` attribute is ignored. `ids` is NixOS's `config.ids`, and `tableFile`
@@ -290,11 +291,24 @@
       f.kind
     };
 
-  message = f: let
-    subject =
-      if f.number == null
-      then "an entry"
-      else "${toString f.number} (${f.space})";
+  # Where the numbers `from` to `to` sit: the Blocks they touch, and the next
+  # free number of each, or of every Block of the space when they touch none.
+  # `from` is null for a failure about no number.
+  placement = table: claims: space: from: to: let
+    candidates = blocksOf table space;
+    holding = lib.filterAttrs (_: b: from != null && overlaps from to b) candidates;
+    shown = lib.attrNames (
+      if holding == {}
+      then candidates
+      else holding
+    );
+  in {
+    blocks = lib.attrNames holding;
+    nextFree = lib.getAttrs shown (nextFreeFrom claims table);
+  };
+
+  # The Blocks of a placed failure, as a sentence.
+  blockSentence = f: let
     showNext = name: let
       n = f.nextFree.${name};
     in "${name} (${
@@ -303,38 +317,34 @@
       else "next free ${toString n}"
     })";
     shown = lib.concatMapStringsSep ", " showNext (lib.attrNames f.nextFree);
-    block =
-      if f.space == null
-      then ""
-      else if f.blocks == []
-      then " Block: none; ${f.space} Blocks: ${shown}."
-      else " Block: ${shown}.";
-  in "${f.tableFile}: ${subject} ${describe f}. Claimed by: ${lib.concatStringsSep ", " f.claimants}.${block}";
+  in
+    if f.space == null
+    then ""
+    else if f.blocks == []
+    then " Block: none; ${f.space} Blocks: ${shown}."
+    else " Block: ${shown}.";
 
-  # A failure names the Blocks its numbers touch, with their next free numbers.
-  # When they touch none, `nextFree` covers every Block of its space instead.
-  # `from` and `to` bound the numbers at fault.
+  message = f: let
+    subject =
+      if f.number == null
+      then "an entry"
+      else "${toString f.number} (${f.space})";
+  in "${f.tableFile}: ${subject} ${describe f}. Claimed by: ${lib.concatStringsSep ", " f.claimants}.${blockSentence f}";
+
+  # A failure carries its placement. `from` and `to` bound the numbers at fault.
   failure = table: claims: {
     from,
     to ? from,
     ...
   } @ args: let
-    candidates = blocksOf table args.space;
-    holding = lib.filterAttrs (_: b: from != null && overlaps from to b) candidates;
-    shown = lib.attrNames (
-      if holding == {}
-      then candidates
-      else holding
-    );
     result =
       removeAttrs args ["from" "to"]
+      // placement table claims args.space from to
       // {
         number =
           if from == to
           then from
           else "${toString from}-${toString to}";
-        blocks = lib.attrNames holding;
-        nextFree = lib.getAttrs shown (nextFreeFrom claims table);
         inherit tableFile;
       };
   in
@@ -548,4 +558,13 @@ in {
       lib.mapAttrs (_: group: sorted (map (c: c.path) group))
       (lib.groupBy (c: toString c.number) claims))
     (lib.groupBy (c: c.space) (claimsOf (readable raw)));
+
+  # For other checks that report numbers against the table, such as coverage:
+  # `place` and `blockSentence` say where a number sits.
+  place = raw: space: from: to: let
+    table = readable raw;
+  in
+    placement table (claimsOf table) space from to;
+
+  inherit blockSentence;
 }
