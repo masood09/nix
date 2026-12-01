@@ -247,6 +247,16 @@
           table = outputs.lib.registry;
           hosts = removeAttrs outputs.nixosConfigurations ["nixiso"];
         };
+
+        # The revision stamp pin `just eval-diff` compares through, run by
+        # `just test`: the pinned hosts carry one stamp, and none of them still
+        # carries its own revision. Only option values are read, so no host's
+        # derivation is forced here.
+        revision-stamp = import ./lib/revision-stamp-check.nix {
+          inherit pkgs;
+          hosts = removeAttrs outputs.nixosConfigurations ["nixiso"];
+          pinned = removeAttrs outputs.pinnedHosts ["nixiso"];
+        };
       });
 
     # Custom packages defined in nix/pkgs/ (auto-discovered)
