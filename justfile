@@ -26,12 +26,17 @@ deploy: preflight
     fi
 
 # Pre-flight checks — run before deploy to catch formatting, lint and Registry
-# table check errors early
+# errors (tests, table check, stale listing) early
 preflight:
     @echo "Running pre-flight checks..."
     @{{ nix }} fmt -- --check .
     @just lint
     @{{ nix }} build --no-link '.#checks.{{ system }}.registry-table'
+
+# Regenerate docs/service-registry.org from lib/registry.nix. The temp file keeps
+# the old listing in place if evaluation fails.
+registry:
+    @tmp=$(mktemp) && {{ nix }} eval --raw '.#lib.registryListing' > "$tmp" && cat "$tmp" > docs/service-registry.org; status=$?; rm -f "$tmp"; exit $status
 
 # Full validation — every NixOS host to its toplevel, sops, lock drift (minutes)
 test:

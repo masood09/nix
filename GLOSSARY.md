@@ -32,7 +32,7 @@ The part of the ID space from which the system hands out numbers at runtime to a
 _Avoid_: dynamic block, free range
 
 **Origin**:
-Whether an Allocation's number was picked by the repo (assigned, so it must lie in a Block) or dictated from outside it (upstream, such as a protocol's well-known port or an image's built-in UID).
+Whether the repo drew an Allocation's number from a Block (assigned, so it must lie in one) or not (upstream). Upstream numbers are mostly dictated from outside the repo, such as a protocol's well-known port or an image's built-in UID; the term also covers the few long-standing numbers the repo chose where it has no Block, such as SSH on 22222.
 _Avoid_: source, provenance
 
 **Named exception**:

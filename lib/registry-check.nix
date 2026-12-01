@@ -3,6 +3,7 @@
 #
 # `check table` returns every failure at once, [] for a good table.
 # `nextFree table` returns the next free number of each Block.
+# `claimants table` indexes entry paths by number space and number.
 #
 # A table holds `identities`, `blocks`, `dynamicRange` and `exceptions`; any
 # `derived` attribute is ignored. `ids` is NixOS's `config.ids`, and `tableFile`
@@ -280,7 +281,7 @@
     {
       malformed = "is malformed: ${f.problem or ""}";
       collision = "is claimed more than once";
-      outsideBlock = "is assigned but not inside a ${toString f.space} Block";
+      outsideBlock = "is assigned but not inside any ${toString f.space} Block";
       dynamicRange = "is assigned inside the Dynamic range";
       uidGidMismatch = "is a uid whose gid is ${toString (f.gid or null)}; only an upstream split may differ";
       reservedId = "is reserved by NixOS for another name";
@@ -540,4 +541,11 @@ in {
     table = readable raw;
   in
     nextFreeFrom (claimsOf table) table;
+
+  # Who claims each number, by space: `ids."3000"` lists entry paths.
+  claimants = raw:
+    lib.mapAttrs (_: claims:
+      lib.mapAttrs (_: group: sorted (map (c: c.path) group))
+      (lib.groupBy (c: toString c.number) claims))
+    (lib.groupBy (c: c.space) (claimsOf (readable raw)));
 }

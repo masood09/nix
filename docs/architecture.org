@@ -293,4 +293,4 @@ For the full debt register, see
 - [[file:firmware.org][firmware.org]] — Firmware update policy and server procedure
 - [[file:inventory.org][inventory.org]] — Packages, services, and fonts per machine
 - [[file:secrets-rotation.org][secrets-rotation.org]] — Key rotation and incident response
-- [[file:service-registry.org][service-registry.org]] — UIDs, GIDs, and port allocations
+- [[file:service-registry.org][service-registry.org]] — UIDs, GIDs, and port allocations (generated from =lib/registry.nix=; do not edit)
