@@ -42,3 +42,7 @@ _Avoid_: waiver, allowlist entry
 **Coverage**:
 The property that every number a host actually opens or binds is held by some Allocation.
 _Avoid_: completeness, discovery
+
+**Registry-backed option**:
+A NixOS option declared through `lib/registry-option.nix`, whose description names the Service identity its number comes from. Every one is read-only, declares no default, and holds a number that identity holds — including a disabled service's port, user and group options, which are set whether or not the service is on.
+_Avoid_: registered option, table option
