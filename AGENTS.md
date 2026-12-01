@@ -22,12 +22,12 @@ Read the matching doc before starting the task:
 
 ## Layout
 
-- `machines/<name>/`: `default.nix`, `hardware-configuration.nix`, and (except `work-okta` and `nixiso`) `_config.nix` with the host's `homelab.*` settings, `_networking.nix`, `_secrets.nix`, `secrets.sops.yaml`, `install.org`, often `disko/`.
+- `machines/<name>/`: one directory per host; `_config.nix` holds its `homelab.*` settings (`work-okta` keeps them in `default.nix`). Files prefixed with `_` are private helpers.
 - `modules/{nixos,home-manager,macos}/`: shared modules per platform; `modules/shared/`: option schemas imported by both NixOS and Darwin.
 - `modules/services/<service>/`: service modules (`default.nix`, `options.nix`, supporting files). `nix/services/`: custom NixOS modules for services with no upstream module.
-- `nix/pkgs/<name>/`: custom packages, auto-discovered; `nix/overlays/`.
-- `lib/`: shared helpers, including the Registry files, `fleet.nix` (every host's builder and modules, and the stamp-pinned set `just eval-diff` compares), `persistence-helpers.nix`, `systemd-helpers.nix` (`mkPermissionService`), `zfs-options.nix`.
-- `docs/*.org`: operational docs (architecture, backup, firmware, secrets rotation, inventory, desktop, zen).
+- `nix/pkgs/<name>/`: custom packages, auto-discovered.
+- `lib/`: shared helpers, including the Registry files and `fleet.nix` (every host's builder and modules, and the stamp-pinned set `just eval-diff` compares).
+- `docs/*.org`: operational runbooks and architecture.
 
 ## Agent Priorities
 
@@ -90,13 +90,10 @@ After making and validating a change, propose the commit split and each summary 
 
 ## Modules
 
-- Files prefixed with `_` are private helpers, such as `_config.nix` or `_networking.nix`.
-- In machine `default.nix` files, keep local machine imports together, then shared module directories.
 - In module directories, import submodules unconditionally and gate behavior inside each module. Keep `imports` independent of `config` and `pkgs`; depending on them can trigger module recursion.
-- Bind `cfg` to the module's config and `homelabCfg = config.homelab`.
 - Gate optional config with `lib.mkIf` so a disabled service is never half-configured; compose conditional pieces with `lib.mkMerge`, `lib.optionalAttrs`, and `lib.optionals`.
 - Gate dependent services with assertions, for example requiring PostgreSQL or MongoDB.
-- Repo options live under `homelab.*`. Machine identity is `homelab.role` (`server`, `desktop`, or `htpc`), `homelab.purpose`, `homelab.primaryUser`, and `homelab.networking`, in `modules/shared/options.nix`; `homelab.primaryUser.userId` is NixOS-only (`modules/nixos/default.nix`). Shared schema stays in `modules/shared/`; platform implementations stay in `modules/nixos/` or `modules/macos/`.
+- Repo options live under `homelab.*`. Shared schema (machine identity: `role`, `purpose`, `primaryUser`, `networking`) stays in `modules/shared/options.nix`; platform implementations stay in `modules/nixos/` or `modules/macos/`. `homelab.primaryUser.userId` is the exception: NixOS-only, in `modules/nixos/default.nix`.
 
 ### Cross-Platform Home Manager Modules
 
@@ -108,16 +105,16 @@ After making and validating a change, propose the commit split and each summary 
 - ZFS machines: ephemeral root via ZFS rollback to a blank snapshot. Non-ZFS machines (usul, sonic, caretaker, ixian): tmpfs root wiped on reboot, LUKS-encrypted ext4 at `/nix`. Both keep persistent data in `/nix/persist`.
 - Services that manage their own ZFS dataset bypass impermanence bind-mounts entirely. `lib/persistence-helpers.nix` guards every case with one condition: `impermanence && !isRootZFS && !zfsEnable`.
 - Users are immutable (`mutableUsers = false`, passwords via sops).
-- Secrets are sops-nix with age; per-machine keys in `.sops.yaml`; shared secrets in `secrets/secrets.sops.yaml`, machine secrets in `machines/<name>/secrets.sops.yaml`. Reference them through `config.sops.secrets."path/to/secret".path` (the age key on macOS is `~/.config/sops/age/keys.txt`); plaintext credentials, tokens, and generated secret material stay out of the repo.
+- Secrets are sops-nix with age: shared in `secrets/`, per host in `machines/<name>/secrets.sops.yaml`. Reference them through `config.sops.secrets."path/to/secret".path` (the age key on macOS is `~/.config/sops/age/keys.txt`); plaintext credentials, tokens, and generated secret material stay out of the repo.
 
 ## Research And Tool Routing
 
-Pick the tool yourself; the user shouldn't have to name it. MCP servers come from LiteLLM's MCP gateway on mentat (`machines/mentat/_mcp.nix`).
+MCP servers come from LiteLLM's MCP gateway on mentat (`machines/mentat/_mcp.nix`).
 
 - **Option schema, type, default, and which version a channel carries** → `nixos-nix` (mcp-nixos) search. For this flake's exact revisions, `nix eval` against the locked input stays authoritative.
 - **Package version history, the nixpkgs commit that had a version** → `nixos-nix_versions` (NixHub lags; confirm a "latest" with `nixos-nix`).
 - **Fleet health, logs, metrics, alert state** → the `grafana-*` tools (read-only) instead of SSH. They don't wake ixian; SSH does.
-- **Home Assistant states, history, logs, automation traces and config** → the `homeassistant-*` tools (read-only) instead of SSH and `podman exec` on heartbeat. Changing automations still goes through `automations.yaml` with a backup; `homeassistant_admin` is not granted to agents.
+- **Home Assistant states, history, logs, automation traces and config** → the `homeassistant-*` tools (read-only) instead of SSH and `podman exec` on heartbeat. Changing automations still goes through `automations.yaml` with a backup.
 - **When the `grafana-*` or `homeassistant-*` tools are absent**: they are switched off by default in this repo to keep their tool lists out of context. Ask the user to enable the server with `/mcp` for the task. For logs alone, `logcli` on usul tunnels to Loki on heartbeat with no credentials (`logcli query '{host="commrelay", level="error"}' --since=1h`). Leave ixian unprobed unless the task is about ixian, since SSH wakes it.
 - **Web search and reading a page** → `searxng-searxng_web_search` and `searxng-web_url_read` (home SearXNG). URL reading refuses internal addresses by design.
 - **Fast-moving flake inputs** (niri, noctalia, llm-agents, zen-browser, betterfox) → the upstream repo, since cached documentation lags the flake input.
