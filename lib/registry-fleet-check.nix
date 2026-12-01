@@ -19,9 +19,13 @@
 
   coverageProblem = (import ./registry-coverage.nix {inherit lib;}).fleet table coverageFacts;
 
-  # A malformed table is reported by coverage, which is the only one of the two
-  # that can read one. The option check reads the table's entries, so it stays out
-  # of the way rather than failing on a table its own check has already described.
+  # A malformed table is reported by coverage, whose own check reads the table's
+  # shapes and reports them in place of coverage. The option check is skipped for one
+  # because its failures would only restate that fault, and confusingly so: a table
+  # read through its own guards reads as an empty one, so every option on every host
+  # would come back naming an identity the table does not have. This runs the same
+  # table check coverage runs inside its `fleet`, which reports to the reader rather
+  # than to a caller, so the judgment is made twice.
   malformed = lib.any (f: f.kind == "malformed") ((import ./registry-check.nix {
       inherit lib;
       # Shapes are judged from the table alone, so any host's `ids` will do.

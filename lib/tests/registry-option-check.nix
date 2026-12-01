@@ -362,6 +362,41 @@ in
       expected = "Registry options: not judged, because none of the 1 option(s) examined carries the helper's description. The helper writes the options the Registry numbers, so this means no numbered option is declared through it, not that the fleet is clean.";
     };
 
+    # A table with a faulty entry is registry-check.nix's to report. Reading one here
+    # must still give a failure rather than an evaluation error, which would hide
+    # every report: an entry that is not a set holds nothing, and a port whose number
+    # is not an integer leaves the identity's other numbers readable.
+    testTableEntryThatIsNotASetHoldsNothing = {
+      expr = kindsOf (table // {identities = table.identities // {alpha = "not a set";};}) [actual];
+      expected = ["unheld"];
+    };
+
+    testPortThatIsNotANumberLeavesTheRestReadable = {
+      expr = checker.check (
+        table
+        // {
+          identities =
+            table.identities
+            // {
+              alpha =
+                table.identities.alpha
+                // {
+                  ports =
+                    table.identities.alpha.ports
+                    // {
+                      broken = {
+                        number = "not a number";
+                        protocols = ["tcp"];
+                        origin = "upstream";
+                      };
+                    };
+                };
+            };
+        }
+      ) [actual];
+      expected = [];
+    };
+
     # The prose a person reads when the check fails.
     testFailureMessage = {
       expr = map (f: f.message) (checker.check table [(option "alpha" "homelab.services.alpha.listenPort" 3000)]);

@@ -77,15 +77,35 @@
     then "ports"
     else "ids";
 
+  # How much of a faulty table this check reads. A malformed entry is the table
+  # check's to report, and registry-check.nix's own reason for turning a bad shape
+  # into a failure applies here too: an evaluation error would hide every report.
+  # So only an integer counts as a number, and a section that is not a set reads as
+  # an empty one.
+  entryOf = table: identity: let
+    entry = table.identities.${identity} or null;
+  in
+    if lib.isAttrs entry
+    then entry
+    else {};
+
+  portsOf = table: identity: let
+    ports = (entryOf table identity).ports or null;
+  in
+    if lib.isAttrs ports
+    then ports
+    else {};
+
   # One half of an identity's ID, or nothing where the table says the identity has
   # no group of its own: an `assigned` uid is its own group, while an `upstream`
   # uid alone says nothing about the group, which may belong to another identity.
   idNumbers = table: identity: half: let
-    entry = table.identities.${identity} or {};
+    entry = entryOf table identity;
+    number = (entry.${half} or {}).number or null;
   in
     if entry ? ${half}
-    then [entry.${half}.number]
-    else if half == "gid" && entry.uid.origin or null == "assigned"
+    then lib.optional (lib.isInt number) number
+    else if half == "gid" && entry.uid.origin or null == "assigned" && lib.isInt (entry.uid.number or null)
     then [entry.uid.number]
     else [];
 
@@ -94,10 +114,16 @@
     (idNumbers table identity "uid") ++ (idNumbers table identity "gid");
 
   portNumbers = table: identity:
-    lib.concatMap (p:
-      if p ? range
-      then lib.range p.range.from p.range.to
-      else [p.number]) (lib.attrValues (table.identities.${identity} or {}).ports or {});
+    lib.concatMap (p: let
+      range =
+        if lib.isAttrs (p.range or null)
+        then p.range
+        else null;
+    in
+      if range != null && lib.isInt (range.from or null) && lib.isInt (range.to or null)
+      then lib.range range.from range.to
+      else lib.optional (lib.isInt (p.number or null)) p.number)
+    (lib.attrValues (portsOf table identity));
 
   # The numbers an option may hold: its identity's port allocations, a range
   # expanded to every number between its ends, or one half of the identity's ID.
