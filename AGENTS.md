@@ -2,7 +2,7 @@
 
 This repository is a multi-machine Nix Flake for a homelab: NixOS servers, NixOS desktops, a NixOS HTPC, and one macOS machine, managed with `home-manager`, `nix-darwin`, `disko`, `sops-nix`, ZFS, and impermanence.
 
-This is the single agent guide for `/home/masoodahmed/code/nix`. `CLAUDE.md` only points here; put new agent guidance in this file, or in a `docs/` file that it points to when only some tasks need it.
+This is the single agent guide for `/home/masoodahmed/code/nix`. `CLAUDE.md` only points here; put new agent guidance in this file, or in a `docs/agents/` file that it points to when only some tasks need it.
 
 ## Agent Skills
 
@@ -10,65 +10,45 @@ This is the single agent guide for `/home/masoodahmed/code/nix`. `CLAUDE.md` onl
 - **Triage labels**: one label per canonical role: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
 - **Domain docs**: single-context: `GLOSSARY.md` at the repo root plus `docs/adr/`. See `docs/agents/domain.md`.
 
-## Scope And Layout
+## Task Docs
 
-- Entry point: `flake.nix`. Builders: `mkNixOSConfig` (servers), `mkNixOSDesktopConfig` (desktops), `mkNixOSUnstableConfig` (ixian, on nixpkgs-unstable), `mkDarwinConfig` (macOS).
+Read the matching doc before starting the task:
+
+- **Registry**: adding, moving or removing a service, port, UID or GID → `docs/agents/registry.md`. Numbers come from `lib/registry.nix`; `docs/service-registry.org` is its generated, read-only listing.
+- **Dependencies**: adding, bumping or re-pointing a flake input (including `follows` and binary caches), choosing where a package comes from, changing where a flake input's module is imported or disabled, or changing the LiteLLM image pin → `docs/agents/dependencies.md`.
+- **Tech debt**: updating a flake input, or changing a pinned image or package version, a package taken from `nixpkgs-unstable`, a Homebrew cask or tap, or a compatibility workaround → `docs/agents/tech-debt.md`. A workaround for an upstream bug, lag or restriction with a removal condition gets an entry there naming that condition, added with the workaround and deleted with it. Normal `flake.lock` pinning, cache-preserving input decisions, and deliberate vendor/non-free printer plugins are not tech debt by themselves.
+- **Stylix**: touching Stylix settings or targets, or anything that could pull GUI packages into a server closure → `docs/agents/stylix.md`.
+- **Darwin**: adding a package to `work-okta` or reaching for Homebrew → `docs/agents/darwin.md`.
+
+## Layout
+
+- Entry point: `flake.nix`; the builders are listed under Machines.
 - Machine definitions: `machines/<name>/`. Each has `default.nix` and `hardware-configuration.nix`; every machine except `work-okta` and `nixiso` also has `_config.nix`, `_networking.nix`, `_secrets.nix`, `secrets.sops.yaml`, `install.org`, and often a `disko/` directory.
-- Shared NixOS modules: `modules/nixos/` (boot, networking, users, impermanence, zfs)
-- Shared Home Manager modules: `modules/home-manager/` (programs as `_<name>.nix` files in `programs/`)
-- Shared Darwin modules: `modules/macos/`
-- Cross-platform option schemas imported by both NixOS and Darwin: `modules/shared/` (role, purpose, primaryUser, networking)
-- Service modules: `modules/services/<service>/`
-- Custom NixOS service modules: `nix/services/` (nightscout, mailarchiver, matrix-authentication-service)
-- Custom packages: `nix/pkgs/` (auto-discovered); overlays: `nix/overlays/`
-- Shared helpers: `lib/`
-  - `eval-values.nix` — the ports and ids `just eval-diff` compares
-  - `registry.nix` — the Registry: every port, UID and GID the NixOS hosts claim; also the flake output `lib.registry`
-  - `registry-option.nix` — declares a read-only option whose number the Registry decides, and writes the description that marks an option as Registry-backed
-  - `registry-check.nix` — the Registry table check (collisions, Blocks, entry shape), run by `just preflight` and asserted on every NixOS host
-  - `registry-coverage.nix` — checks that the table holds every port a host opens and every UID and GID it pins; asserted on every NixOS host (`registry-facts.nix` reads the host) and run over the fleet by `registry-fleet-check.nix`
-  - `registry-option-check.nix` — checks every Registry-backed option on a host is read-only, declares no default, carries the helper's description unchanged, and holds a number that identity holds; run over the fleet by `registry-fleet-check.nix`, and deliberately not asserted per host
-  - `registry-option-facts.nix` — one host's Registry-backed options, as the option check reads them
-  - `registry-listing.nix` — renders `docs/service-registry.org` from the table; fixture tests for all three in `lib/tests/`
-  - `persistence-helpers.nix` — impermanence bind-mount guard
-  - `systemd-helpers.nix` — permission-fixing oneshot generator (`mkPermissionService`)
-  - `zfs-options.nix` — ZFS dataset option builder
-- Secrets: `secrets/` (shared) and `machines/*/secrets.sops.yaml`
-- Operational docs: `docs/`
-  - `service-registry.org` — generated listing of the Registry (ports, UIDs, GIDs, next free per Block); do not edit
-  - `architecture.org` — system architecture overview
-  - `backup.org` — backup strategy and procedures
-  - `firmware.org` — firmware update policy (fwupd is desktop-only) and the server procedure
-  - `secrets-rotation.org` — secrets rotation runbook
-  - `inventory.org` — packages, services, and fonts per machine
-  - `desktop.org` — desktop architecture (login, graphics, theming)
-  - `zen.org` — Zen Browser configuration notes
+- Shared modules: `modules/nixos/`, `modules/home-manager/` (programs as `_<name>.nix` files in `programs/`), `modules/macos/`.
+- Cross-platform option schemas imported by both NixOS and Darwin: `modules/shared/`.
+- Service modules: `modules/services/<service>/` (`default.nix` plus `options.nix` and supporting files). Custom NixOS service modules with no upstream module: `nix/services/`.
+- Custom packages: `nix/pkgs/<name>/default.nix` (auto-discovered); overlays: `nix/overlays/`.
+- Shared helpers: `lib/`, including the Registry files (see `docs/agents/registry.md`), `persistence-helpers.nix` (impermanence bind-mount guard), `systemd-helpers.nix` (`mkPermissionService`), and `zfs-options.nix` (ZFS dataset option builder).
+- Operational docs: `docs/*.org` (architecture, backup, firmware, secrets rotation, inventory, desktop, zen).
 
 ## Agent Priorities
 
-- Prefer minimal, local changes that match existing patterns.
-- Do not invent a new module structure if an adjacent module already shows the right pattern.
+- Make minimal, local changes that copy the adjacent module's structure.
 - Preserve cross-platform behavior: NixOS and Darwin share some option schemas but not all implementations.
-- Never hardcode secrets; use `sops-nix` secret paths.
-- UID/GID and port allocations are declared in the Registry (`lib/registry.nix`): add or change one there and run `just registry`. `docs/service-registry.org` is its generated, read-only view.
+- Reference secrets through `sops-nix` secret paths; plaintext credentials, tokens, and generated secret material stay out of the repo.
 
-## Build, Lint, And Validation Commands
+## Validating A Change
 
-Primary commands live in `justfile`.
+`justfile` holds the commands (`just` lists them). Run the narrowest check that exercises the change first:
 
-- List available tasks: `just`
-- Format repo: `just fmt` (alejandra)
-- Check formatting only: `nix fmt -- --check .`
-- Lint repo: `just lint`; direct: `statix check .`
-- Standard local validation (format check, lint, Registry tests, table check and stale-listing check, no auto-fix): `just preflight`
-- Regenerate `docs/service-registry.org` after changing `lib/registry.nix`: `just registry`
-- Full validation (every NixOS host evaluated to its toplevel so assertions run, Registry coverage and the Registry option check across the fleet, sops, lock drift): `just test`, a few minutes. Darwin hosts are not covered.
-- Diff one NixOS host's ports, uids and gids against `main` or another revision: `just eval-diff <host> [rev]`. Exits 1 on a difference and 2 if it cannot compare. "No difference" covers only what it collects: when a change touches something `lib/eval-values.nix` lists as not collected, check that separately.
-- Update flake inputs: `just up`
-- Build installer ISO: `just build-iso`
-- Garbage collect: `just gc` (default 7d retention) or `just gc age=30d`. Automatic GC also runs Sun 06:00 with 14d retention (`modules/nixos/_gc.nix`).
-- Verify/repair the nix store: `just repair`
-- Rotate sops keys: `just sops-rotate` (requires a clean git tree); update key files: `just sops-update` (interactive)
+- Machine-only change: evaluate or build that machine, e.g. `nix eval .#nixosConfigurations.heartbeat.config.system.name` or `nix build .#nixosConfigurations.heartbeat.config.system.build.toplevel`.
+- Service module change: evaluate or build a machine that enables the service.
+- Shared module change: `just preflight` plus at least one affected host, ixian too when the module must also work on unstable, and `work-okta` when it is cross-platform.
+- Moving or changing a port, UID or GID: `just eval-diff <host>` for each host that enables the service (see `docs/agents/registry.md`).
+- Flake wiring change: `just test`.
+- Installer change: `just build-iso`.
+
+`just preflight` is the standard local gate: format check, lint, and the Registry tests, table check and stale-listing check, with no auto-fix. `just test` evaluates every NixOS host to its toplevel so assertions run, plus Registry coverage and the option check across the fleet, sops and lock drift; it takes a few minutes and does not cover Darwin.
 
 ### Deployment Is Not An Agent Action
 
@@ -97,38 +77,6 @@ size means that size, and a silent downgrade would hide the switch.
 
 Committing is the **agent's responsibility**, done **only with the user's approval**. After making and validating a change, say what you propose to commit (the split and each summary line) and ask. Once approved, stage and commit it yourself. Approval covers the changes it was asked about: a request to change configuration is not approval to commit it, and later changes need their own approval. Pushing needs approval too, and approval to commit does not include it.
 
-## Test Strategy
-
-The only unit tests are the Registry's fixture tests (`lib/tests/`, `lib.runTests`), run by `just preflight` as the `registry-table` flake check, which also checks the real table and that the listing is current. Otherwise validation is mostly Nix evaluation, targeted builds, and deployment-safe checks.
-
-- Full validation without building: `just test` (wraps `./test-flake.sh`)
-- Flake metadata: `nix flake metadata`
-- Show flake outputs: `nix flake show`
-- Parse one file for syntax: `nix-instantiate --parse path/to/file.nix`
-
-## Running A Single Test
-
-Because this repo is configuration-heavy, a “single test” usually means evaluating or building one host, one output, or one file.
-
-- Evaluate one NixOS host: `nix eval .#nixosConfigurations.heartbeat.config.system.name`
-- Build one NixOS host: `nix build .#nixosConfigurations.heartbeat.config.system.build.toplevel`
-- Evaluate one Darwin host: `nix eval .#darwinConfigurations.work-okta.system.primaryUser`
-- Build one Darwin host: `nix build .#darwinConfigurations.work-okta.system`
-- Build one custom package: `nix build .#mailarchiver`
-- Check one Nix expression parses: `nix-instantiate --parse modules/services/mailarchiver/default.nix`
-
-When changing only one machine or service, prefer the narrowest command that exercises that change first.
-
-## Recommended Validation By Change Type
-
-- Nix formatting/style only: `nix fmt -- --check . && statix check .`
-- Shared module change: `just preflight` plus at least one affected host eval/build (and ixian when the module must also work on unstable)
-- Machine-only change: evaluate or build only that machine
-- Service module change: evaluate/build a machine that enables that service
-- Moving or changing a port, UID or GID: `just eval-diff <host>` for each host that enables the service
-- Flake wiring change: run `just test`
-- Installer change: `just build-iso`
-
 ## Machines
 
 NixOS servers (built with `mkNixOSConfig`):
@@ -153,21 +101,16 @@ NixOS HTPC (built with `mkNixOSUnstableConfig`, the only host on nixpkgs-unstabl
 
 Darwin hosts (`mkDarwinConfig`):
 
-- `work-okta` — the sole macOS machine; has no `_config.nix` (options live in `default.nix`)
+- `work-okta` — the sole macOS machine
 
 Other:
 
 - `nixiso` — minimal installer ISO, built directly by `nixpkgs.lib.nixosSystem` in `flake.nix`
 
-## Formatting Rules
+## Nix Style
 
-- Formatting is handled by `alejandra` via `nix fmt`.
-- Linting is handled by `statix`.
-- Do not hand-format in a way that fights the formatter.
+- Formatting is `alejandra` via `nix fmt`; linting is `statix`.
 - Keep files ASCII unless the file already uses Unicode and there is a good reason.
-
-## Nix Style Guidelines
-
 - Use fully nested attribute sets, not dotted attribute assignment for nested config.
 - Preferred:
 
@@ -193,35 +136,21 @@ services.greetd = {
 - Use one attribute per line for lists unless the list is tiny and already formatted that way.
 - Favor `inherit (...) foo bar;` when it reduces repetition and keeps ownership clear.
 
-## Imports And File Organization
+## Modules
 
-- Use `default.nix` as the entry point for directories.
 - Files prefixed with `_` are private/internal helpers, such as `_config.nix` or `_networking.nix`.
 - In machine `default.nix` files, keep local machine imports together, then shared module directories.
-- In module directories, import submodules unconditionally and gate behavior inside each module.
-- Do not make `imports` depend on `config` or `pkgs`; that can trigger module recursion.
-
-## Module Patterns
-
-- Typical argument set order is `{ config, lib, pkgs, ... }:` or a small variant.
+- In module directories, import submodules unconditionally and gate behavior inside each module. Keep `imports` independent of `config` and `pkgs`; depending on them can trigger module recursion.
 - Use `let` bindings for `cfg = ...`, `homelabCfg = config.homelab`, and other repeated expressions.
-- Define options with `lib.mkOption` and `lib.mkEnableOption`.
-- Use explicit Nix types: `lib.types.str`, `lib.types.int`, `lib.types.port`, `lib.types.enum`, `lib.types.nullOr`, `lib.types.listOf`, `lib.types.attrsOf`.
-- Use `lib.mkIf` to gate optional config whose options always exist.
-- Use `lib.mkMerge`, `lib.optionalAttrs`, and `lib.optionals` to compose conditional pieces.
+- Use `lib.mkIf` to gate optional config whose options always exist, so a disabled or partial service is never half-configured; compose conditional pieces with `lib.mkMerge`, `lib.optionalAttrs`, and `lib.optionals`.
+- Add defaults only where they are truly global; otherwise require explicit values. Use enums when the valid values are known.
+- Gate dependent services explicitly with assertions, for example requiring PostgreSQL or MongoDB when needed.
 
-### Cross-Platform Home Manager Modules
-
-- When a shared HM module writes to an option namespace that exists only on one platform (or only on desktops), guard the `config` block with `lib.optionalAttrs (options.<path> ? <name>)`. `optionalAttrs` evaluates at the Nix language level and returns `{}`, so no definition is registered. `lib.mkIf` is the wrong tool here: it still registers a conditional definition, which fails with "option does not exist" when the namespace is absent. Canonical example: `modules/home-manager/programs/zen/`.
-- Even when a namespace exists on both platforms, gate Linux-only writes (`dconf`, `xdg.configFile."fontconfig/..."`, the `bubblewrap` package, dbus-dependent activation) behind `lib.mkIf pkgs.stdenv.isLinux`. macOS uses Core Text / Keychain / `sandbox-exec`, so these either no-op or leave dead config in `~/.config/`.
-
-## Naming Conventions
+### Options And Identity
 
 - Repository option namespace: `homelab.*`
 - Shared machine identity lives under `homelab.role` (`server`, `desktop`, or `htpc`), `homelab.purpose`, `homelab.primaryUser`, and `homelab.networking`, defined in `modules/shared/options.nix`. The exception is `homelab.primaryUser.userId`, which is NixOS-only (`modules/nixos/default.nix`).
-- Local module variables usually use `cfg` for the module config and `homelabCfg` for top-level repo config.
-- Service modules typically live in `modules/services/<service>/` with `default.nix` plus `options.nix` and supporting files.
-- Custom packages live in `nix/pkgs/<name>/default.nix` and are auto-discovered.
+- Keep shared schema in `modules/shared/options.nix`; keep platform-specific implementation in `modules/nixos/` or `modules/macos/`.
 
 ```nix
 homelab = {
@@ -236,34 +165,16 @@ homelab = {
 };
 ```
 
-## Types, Defaults, And Option Design
+### Cross-Platform Home Manager Modules
 
-- Prefer declarative options over ad hoc literals in machine configs.
-- Add sane defaults where they are truly global; otherwise require explicit values.
-- Use enums instead of free-form strings when the valid values are known.
-- Keep shared schema in `modules/shared/options.nix`; keep platform-specific implementation in `modules/nixos/` or `modules/macos/`.
-
-## Error Handling And Safety
-
-- Prefer `assertions` with clear messages for invalid configuration combinations.
-- Gate dependent services explicitly, for example requiring PostgreSQL or MongoDB when needed.
-- Use `lib.mkIf` rather than partial config that silently misconfigures a service.
-
-## Adding A New Service
-
-- Declare every port, UID and GID in the Registry (`lib/registry.nix`) under the service's identity (its `homelab.services.<name>` name, else the upstream name), then run `just registry` and commit the regenerated `docs/service-registry.org` with it. Never edit the listing. `just preflight` fails on a collision, an `assigned` number outside its Block, or a stale listing.
-- A module takes its numbers from the table. Declare each of its own port, UID and GID options with `(forIdentity "<identity>").option` from `lib/registry-option.nix`, and set it under `config` from that identity's `entry` (a group ID from its `gid`, which fails rather than guess where a service shares another identity's group), outside the enable gate and not as a `default`. Set an upstream option, such as `services.grafana.settings.server.http_port`, from the table at normal priority, and pass a number no option exposes from the table into the service's config. `modules/services/actual/options.nix` is the pattern. A host cannot override such an option; one that needs a different number is a new identity. A module not yet moved onto the table must state the same numbers as its entry.
-- Every NixOS host asserts coverage: a firewall, OCI or VPN-namespace port it opens, or a UID or GID it pins, that no entry holds fails the build. `just test` judges the whole fleet at once (alone: `nix eval --raw .#checks.x86_64-linux.registry.drvPath`). Coverage also reads nixflix's numbers, and nothing else: a number that shows up in none of these goes unseen, such as a loopback listener set only in a service's settings, so passing it does not show that a number is registered.
-- The option check is judged over the fleet by `just test`, not asserted on a host: it guards how modules are written, which the host's own assertions do not need to repeat. Unlike coverage it judges the option, so a number another identity holds is a fault even though the table has it. A host that needs a different number is a new identity.
-- Choosing a number: prefer the upstream number (origin `upstream`) when it is free. Otherwise take the Block's next free number (origin `assigned`), shown under each Block in the listing. Service users take their UID from the service Block, and the GID matches it.
-- Removing a service: keep its numbers that lie in a Block, with a note starting `Retired:`. IDs are never reused across the fleet, and a deleted entry would be offered again as next free while files or backups may still carry it.
-- Custom services (no upstream NixOS module) must set `isSystemUser = true;` and `group = "<name>";` on their user definitions. Services backed by upstream NixOS modules (immich, vaultwarden, …) leave user config to the upstream module.
-- Use `lib/persistence-helpers.nix` for impermanence bind-mounts, `lib/systemd-helpers.nix` for permission-fixing oneshot services, and `lib/zfs-options.nix` plus existing ZFS dataset patterns for persisted service data.
+- When a shared HM module writes to an option namespace that exists only on one platform (or only on desktops), guard the `config` block with `lib.optionalAttrs (options.<path> ? <name>)`. `optionalAttrs` evaluates at the Nix language level and returns `{}`, so no definition is registered. `lib.mkIf` is the wrong tool here: it still registers a conditional definition, which fails with "option does not exist" when the namespace is absent. Canonical example: `modules/home-manager/programs/zen/`.
+- Even when a namespace exists on both platforms, gate Linux-only writes (`dconf`, `xdg.configFile."fontconfig/..."`, the `bubblewrap` package, dbus-dependent activation) behind `lib.mkIf pkgs.stdenv.isLinux`. macOS uses Core Text / Keychain / `sandbox-exec`, so these either no-op or leave dead config in `~/.config/`.
 
 ## Persistence Model
 
 - ZFS machines: ephemeral root via ZFS rollback to a blank snapshot; persistent data in `/nix/persist`.
 - Non-ZFS machines (usul, sonic, caretaker, ixian): tmpfs root wiped on reboot, LUKS-encrypted ext4 at `/nix`, persistent data in `/nix/persist`.
+- Users are immutable (`mutableUsers = false`, passwords via sops).
 - Services that manage their own ZFS dataset bypass impermanence bind-mounts entirely.
 - The guard in `lib/persistence-helpers.nix` handles every case with one condition: `impermanence && !isRootZFS && !zfsEnable`.
 - Import it as `persistenceHelpers = import ../../../lib/persistence-helpers.nix {inherit lib;};`.
@@ -274,34 +185,6 @@ homelab = {
 - Shared secrets: `secrets/secrets.sops.yaml`; machine-specific: `machines/<name>/secrets.sops.yaml`.
 - Reference secrets through `config.sops.secrets."path/to/secret".path`.
 - macOS key location: `~/.config/sops/age/keys.txt`.
-- Do not commit plaintext credentials, tokens, or generated secret material.
-
-## NixOS Servers
-
-- ZFS root with encryption, or LUKS + ext4 on non-ZFS machines.
-- Impermanence: ephemeral root, persistent data in `/nix/persist`.
-- Immutable users (`mutableUsers = false`, passwords via sops).
-- disko for declarative disk management.
-
-## Theming (Stylix)
-
-- Single source of truth at system level: `modules/nixos/_stylix.nix` (NixOS), `modules/macos/_stylix.nix` (Darwin). All `homelab.stylix.*` settings propagate to Home Manager via Stylix's `autoImport` + `followSystem`.
-- HM-only target overrides (starship, waybar, zen-browser) are injected via `home-manager.sharedModules` in the system module.
-- Stylix is enabled by default on all machines; set `homelab.stylix.enable = false` only for an explicit opt-out.
-- **Server closure hygiene**: servers disable the GTK, Qt, KDE, GNOME, and `font-packages` Stylix targets (NixOS + HM), cursor theming, NixOS XDG sound/icon/mime assets, and HM `xdg.mime`. Without these gates every server closure pulls ~1 GB of Qt/GTK/Wayland/theme packages plus 247 MiB of fonts. The gates live in `_stylix.nix` (NixOS + HM targets, XDG) and `home.nix` (HM `xdg.mime`). Dropping `font-packages` is safe because the grub target bakes its `.pf2` at build time (350 KiB, no runtime refs) and the fontconfig target only writes font *names*.
-- Darwin Stylix does not support `stylix.cursor` (no cursor module in `darwinModules`).
-
-## Darwin / Homebrew Policy
-
-The long-term direction on `work-okta` is to phase out Homebrew casks and `masApps` in favor of nixpkgs / Home Manager. Homebrew is a fallback for packages that don't yet build cleanly on Darwin via nixpkgs. The corporate Artifactory proxy blocks all third-party taps, so shared taps/brews/casks are force-cleared in `machines/work-okta/_packages.nix`.
-
-- New Darwin packages default to nixpkgs/HM; fall back to Homebrew only for a concrete blocker.
-- A fallback cask carries a `TECH DEBT:` comment next to it naming the blocker, and is re-evaluated periodically.
-- When a Darwin build breaks and the easy fix is "just use the cask," frame it as tech debt, not the preferred solution.
-
-## Key Dependencies
-
-Read `docs/agents/dependencies.md` before adding, bumping or re-pointing a flake input (including `follows` and binary caches), choosing where a package comes from, changing where a flake input's module is imported or disabled, or changing the LiteLLM image pin.
 
 ## Research And Tool Routing
 
@@ -317,22 +200,6 @@ Pick the right tool for the problem yourself; the user shouldn't have to name it
 - **Fast-moving flake inputs** (niri, noctalia, llm-agents, zen-browser, betterfox) → fetch the upstream repo, since cached documentation may lag the flake input.
 - **Anything in this repo** → local file inspection tools.
 
-## Known Technical Debt
+## Comments
 
-A workaround for an upstream bug, lag or restriction that has a condition for removing it gets an entry in `docs/agents/tech-debt.md` naming that condition, added in the same change as the workaround and deleted with it. Normal `flake.lock` pinning, cache-preserving input decisions, and deliberate vendor/non-free printer plugins are not technical debt by themselves.
-
-Read that file before updating a flake input, or changing a pinned image or package version, a package taken from `nixpkgs-unstable`, a Homebrew cask or tap, or a compatibility workaround.
-
-## Comments And Documentation
-
-- Keep the existing style of concise, high-signal comments.
-- Add comments when the constraint is non-obvious, cross-platform, or operationally important.
-- Prefer explaining why a rule exists, not narrating obvious syntax.
-
-## Practical Workflow For Agents
-
-- Read the nearest similar file before editing.
-- Make the smallest change that preserves current architecture.
-- Run narrow validation first, then broader validation if the change touches shared code.
-- If you add or modify a service, verify registry assignments and dependency assertions.
-- If you touch shared module plumbing, validate at least one Linux host and one Darwin host when relevant.
+Comment where the constraint is non-obvious, cross-platform, or operationally important, and say why the rule exists.
