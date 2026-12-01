@@ -224,7 +224,9 @@
     known = table.identities ? ${facts.identity};
     value = builtins.tryEval facts.value;
 
-    place = number: let
+    # Why a number the option may not hold is wrong: it belongs to the same identity
+    # in the other space, or to its other ID half, or to neither.
+    whyWrong = number: let
       other = otherNumbers table facts.identity role;
     in
       if !(lib.elem number other)
@@ -264,7 +266,7 @@
       then []
       else [
         (failure facts
-          (place value.value
+          (whyWrong value.value
             // {
               inherit (value) value;
               inherit (role) numbersPhrase rolePhrase;
