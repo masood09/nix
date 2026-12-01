@@ -5,6 +5,7 @@
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "mailarchiver";
 in {
   options = {
     homelab = {
@@ -30,23 +31,11 @@ in {
             description = "Address Mail Archiver listens on for HTTP requests.";
           };
 
-          port = lib.mkOption {
-            default = 8913;
-            type = lib.types.port;
-            description = "Port Mail Archiver listens on for HTTP requests.";
-          };
+          port = registry.option lib.types.port;
 
-          userId = lib.mkOption {
-            default = 3011;
-            type = lib.types.ints.u16;
-            description = "UID for the Mail Archiver service user.";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            default = 3011;
-            type = lib.types.ints.u16;
-            description = "GID for the Mail Archiver service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           oauth = {
             enable = lib.mkOption {
@@ -93,6 +82,19 @@ in {
               recordsize = "16K";
             };
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        mailarchiver = {
+          port = registry.entry.ports.http.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };

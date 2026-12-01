@@ -3,7 +3,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "nightscout";
+in {
   options = {
     homelab = {
       services = {
@@ -22,11 +24,7 @@
             description = "Address for Nightscout to bind to.";
           };
 
-          port = lib.mkOption {
-            default = 8914;
-            type = lib.types.port;
-            description = "Port for the Nightscout web server.";
-          };
+          port = registry.option lib.types.port;
 
           openFirewall = lib.mkOption {
             default = false;
@@ -34,23 +32,28 @@
             description = "Whether to open the listen port in the firewall.";
           };
 
-          userId = lib.mkOption {
-            default = 3013;
-            type = lib.types.ints.u16;
-            description = "UID for the Nightscout service user.";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            default = 3013;
-            type = lib.types.ints.u16;
-            description = "GID for the Nightscout service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           customTitle = lib.mkOption {
             type = lib.types.str;
             default = "Masood Ahmed";
             description = "Custom title displayed in the Nightscout web UI.";
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        nightscout = {
+          port = registry.entry.ports.http.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };

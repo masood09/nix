@@ -5,6 +5,7 @@
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "open-webui";
 in {
   options = {
     homelab = {
@@ -34,23 +35,11 @@ in {
             description = "Address on which Open WebUI listens behind Caddy.";
           };
 
-          listenPort = lib.mkOption {
-            type = lib.types.port;
-            default = 8924;
-            description = "Port on which Open WebUI listens (see docs/service-registry.org).";
-          };
+          listenPort = registry.option lib.types.port;
 
-          userId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3023;
-            description = "UID for the Open WebUI service user.";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3023;
-            description = "GID for the Open WebUI service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           inference = {
             baseUrl = lib.mkOption {
@@ -147,6 +136,19 @@ in {
             };
             withRestic = true;
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        open-webui = {
+          listenPort = registry.entry.ports.http.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };

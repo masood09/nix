@@ -5,6 +5,7 @@
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "karakeep";
 in {
   options = {
     homelab = {
@@ -24,23 +25,11 @@ in {
             description = "Directory for Karakeep persistent data.";
           };
 
-          listenPort = lib.mkOption {
-            default = 8904;
-            type = lib.types.port;
-            description = "Port for the Karakeep web server.";
-          };
+          listenPort = registry.option lib.types.port;
 
-          userId = lib.mkOption {
-            default = 3007;
-            type = lib.types.ints.u16;
-            description = "UID for the Karakeep service user.";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            default = 3007;
-            type = lib.types.ints.u16;
-            description = "GID for the Karakeep service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           openFirewall = lib.mkOption {
             default = false;
@@ -121,6 +110,19 @@ in {
               primarycache = "all";
             };
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        karakeep = {
+          listenPort = registry.entry.ports.http.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };

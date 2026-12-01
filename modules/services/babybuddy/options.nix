@@ -5,6 +5,7 @@
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "babybuddy";
 in {
   options = {
     homelab = {
@@ -30,23 +31,11 @@ in {
             description = "Address Baby Buddy listens on for HTTP requests.";
           };
 
-          listenPort = lib.mkOption {
-            default = 8903;
-            type = lib.types.port;
-            description = "Port Baby Buddy listens on for HTTP requests.";
-          };
+          listenPort = registry.option lib.types.port;
 
-          userId = lib.mkOption {
-            default = 3004;
-            type = lib.types.ints.u16;
-            description = "UID for the Baby Buddy service user.";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            default = 3004;
-            type = lib.types.ints.u16;
-            description = "GID for the Baby Buddy service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           zfs = zfsOpts {
             serviceName = "Baby Buddy";
@@ -56,6 +45,19 @@ in {
               recordsize = "16K";
             };
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        babybuddy = {
+          listenPort = registry.entry.ports.http.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };
