@@ -28,7 +28,7 @@ Read the matching doc before starting the task:
 - Cross-platform option schemas imported by both NixOS and Darwin: `modules/shared/`.
 - Service modules: `modules/services/<service>/` (`default.nix` plus `options.nix` and supporting files). Custom NixOS service modules with no upstream module: `nix/services/`.
 - Custom packages: `nix/pkgs/<name>/default.nix` (auto-discovered); overlays: `nix/overlays/`.
-- Shared helpers: `lib/`, including the Registry files (see `docs/agents/registry.md`), `persistence-helpers.nix` (impermanence bind-mount guard), `systemd-helpers.nix` (`mkPermissionService`), and `zfs-options.nix` (ZFS dataset option builder).
+- Shared helpers: `lib/`, including the Registry files (see `docs/agents/registry.md`), `fleet.nix` (every host's builder and modules, and the stamp-pinned set `just eval-diff` compares), `persistence-helpers.nix` (impermanence bind-mount guard), `systemd-helpers.nix` (`mkPermissionService`), and `zfs-options.nix` (ZFS dataset option builder).
 - Operational docs: `docs/*.org` (architecture, backup, firmware, secrets rotation, inventory, desktop, zen).
 
 ## Agent Priorities
@@ -44,11 +44,11 @@ Read the matching doc before starting the task:
 - Machine-only change: evaluate or build that machine, e.g. `nix eval .#nixosConfigurations.heartbeat.config.system.name` or `nix build .#nixosConfigurations.heartbeat.config.system.build.toplevel`.
 - Service module change: evaluate or build a machine that enables the service.
 - Shared module change: `just preflight` plus at least one affected host, ixian too when the module must also work on unstable, and `work-okta` when it is cross-platform.
-- Moving or changing a port, UID or GID: `just eval-diff <host>` for each host that enables the service (see `docs/agents/registry.md`).
+- Moving or changing a port, UID or GID: `just eval-diff <host>` for each host that enables the service; it compares the collected ports and ids and the host's whole system derivation (see `docs/agents/registry.md`).
 - Flake wiring change: `just test`.
 - Installer change: `just build-iso`.
 
-`just preflight` is the standard local gate: format check, lint, and the Registry tests, table check and stale-listing check, with no auto-fix. `just test` evaluates every NixOS host to its toplevel so assertions run, plus Registry coverage and the option check across the fleet, sops and lock drift; it takes a few minutes and does not cover Darwin.
+`just preflight` is the standard local gate: format check, lint, and the Registry tests, table check and stale-listing check, with no auto-fix. `just test` evaluates every NixOS host to its toplevel so assertions run, plus Registry coverage and the option check across the fleet, the eval-diff revision stamp pin, sops and lock drift; it takes a few minutes and does not cover Darwin.
 
 ### Deployment Is Not An Agent Action
 
