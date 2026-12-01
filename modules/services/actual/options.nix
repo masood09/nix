@@ -5,6 +5,7 @@
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "actual";
 in {
   options = {
     homelab = {
@@ -30,23 +31,11 @@ in {
             description = "Address on which Actual listens behind Caddy.";
           };
 
-          listenPort = lib.mkOption {
-            type = lib.types.port;
-            default = 8919;
-            description = "Port on which Actual listens.";
-          };
+          listenPort = registry.option lib.types.port;
 
-          userId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3019;
-            description = "UID for the Actual service user.";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3019;
-            description = "GID for the Actual service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           sessionLifetime = lib.mkOption {
             type = lib.types.ints.positive;
@@ -112,6 +101,19 @@ in {
             };
             withRestic = true;
           };
+        };
+      };
+    };
+  };
+
+  # Set even where Actual is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        actual = {
+          listenPort = registry.entry.ports.http.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };
