@@ -1,6 +1,6 @@
 # The Registry
 
-Every port, UID and GID the NixOS hosts claim lives in the Registry, `lib/registry.nix`. `GLOSSARY.md` defines its terms (service identity, Block, origin, coverage, Registry-backed option). `AGENTS.md` points here for any change that adds, moves or removes a service, port, UID or GID.
+Every port, UID and GID the NixOS hosts claim lives in the Registry, `lib/registry.nix`. `GLOSSARY.md` defines its terms (service identity, Block, origin, coverage, Registry-backed option). Take every number from the table, never from a glossary, an ADR or another doc.
 
 ## Files
 

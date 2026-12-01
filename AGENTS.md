@@ -14,7 +14,7 @@ This is the single agent guide for `/home/masoodahmed/code/nix`. `CLAUDE.md` onl
 
 Read the matching doc before starting the task:
 
-- **Registry**: adding, moving or removing a service, port, UID or GID → `docs/agents/registry.md`. Numbers come from `lib/registry.nix`; `docs/service-registry.org` is its generated, read-only listing.
+- **Registry**: adding, moving or removing a service, port, UID or GID; migrating a module onto the Registry; or fixing a Registry check failure → `docs/agents/registry.md`.
 - **Dependencies**: adding, bumping or re-pointing a flake input (including `follows` and binary caches), choosing where a package comes from, changing where a flake input's module is imported or disabled, or changing the LiteLLM image pin → `docs/agents/dependencies.md`.
 - **Tech debt**: updating a flake input, or changing a pinned image or package version, a package taken from `nixpkgs-unstable`, a Homebrew cask or tap, or a compatibility workaround → `docs/agents/tech-debt.md`. A workaround for an upstream bug, lag or restriction with a removal condition gets an entry there naming that condition, added with the workaround and deleted with it. Normal `flake.lock` pinning, cache-preserving input decisions, and deliberate vendor/non-free printer plugins are not tech debt by themselves.
 - **Stylix**: touching Stylix settings or targets, or anything that could pull GUI packages into a server closure → `docs/agents/stylix.md`.
