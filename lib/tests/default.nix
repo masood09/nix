@@ -14,7 +14,8 @@
     import ./registry-check.nix {inherit lib;}
     ++ import ./registry-coverage.nix {inherit lib;}
     ++ import ./registry-listing.nix {inherit lib;}
-    ++ import ./registry-option.nix {inherit lib;};
+    ++ import ./registry-option.nix {inherit lib;}
+    ++ import ./registry-option-check.nix {inherit lib;};
 
   report = f: "${f.name}\n  expected: ${builtins.toJSON f.expected}\n  got:      ${builtins.toJSON f.result}";
 

@@ -59,16 +59,18 @@ for host in $HOSTS; do
 done
 echo ""
 
-# 5. Registry coverage: every number any NixOS host opens or pins is in the
-# Registry. Evaluating the check judges the whole fleet; nothing is built, so
-# this also works from a machine that cannot build for x86_64-linux.
-echo "5️⃣  Checking Registry coverage across the fleet..."
+# 5. The Registry over the fleet: every number any NixOS host opens or pins is in
+# the Registry, and every Registry-backed option is written the way the Registry
+# helper writes it. Evaluating the check judges the whole fleet; nothing is built,
+# so this also works from a machine that cannot build for x86_64-linux.
+echo "5️⃣  Checking the Registry across the fleet..."
 if output=$(nix --extra-experimental-features nix-command --extra-experimental-features flakes eval --raw .#checks.x86_64-linux.registry.drvPath 2>&1); then
-    echo "✅ Registry holds every opened port and pinned ID"
+    echo "✅ Registry holds every opened port and pinned ID, and every Registry-backed option matches its identity"
 else
-    echo "❌ Registry coverage failed"
-    # The failures if the check reported them, else whatever stopped it.
-    report=$(printf '%s\n' "$output" | sed -n '/Registry coverage:/,$p')
+    echo "❌ Registry check failed"
+    # The failures if either check reported them, else whatever stopped it. awk is
+    # used because the report heading is not the first line of the error.
+    report=$(printf '%s\n' "$output" | awk '/Registry coverage:|Registry options:/{seen=1} seen')
     printf '%s\n' "${report:-$(printf '%s\n' "$output" | tail -n 20)}"
     ERRORS=$((ERRORS + 1))
 fi

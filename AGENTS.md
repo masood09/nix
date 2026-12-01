@@ -24,9 +24,11 @@ This is the single agent guide for `/home/masoodahmed/code/nix`. `CLAUDE.md` onl
 - Shared helpers: `lib/`
   - `eval-values.nix` — the ports and ids `just eval-diff` compares
   - `registry.nix` — the Registry: every port, UID and GID the NixOS hosts claim; also the flake output `lib.registry`
-  - `registry-option.nix` — declares a read-only `homelab` option whose number the Registry decides
+  - `registry-option.nix` — declares a read-only option whose number the Registry decides, and writes the description that marks an option as Registry-backed
   - `registry-check.nix` — the Registry table check (collisions, Blocks, entry shape), run by `just preflight` and asserted on every NixOS host
   - `registry-coverage.nix` — checks that the table holds every port a host opens and every UID and GID it pins; asserted on every NixOS host (`registry-facts.nix` reads the host) and run over the fleet by `registry-fleet-check.nix`
+  - `registry-option-check.nix` — checks every Registry-backed option on a host is read-only, declares no default, carries the helper's description unchanged, and holds a number that identity holds; run over the fleet by `registry-fleet-check.nix`, and deliberately not asserted per host
+  - `registry-option-facts.nix` — one host's Registry-backed options, as the option check reads them
   - `registry-listing.nix` — renders `docs/service-registry.org` from the table; fixture tests for all three in `lib/tests/`
   - `persistence-helpers.nix` — impermanence bind-mount guard
   - `systemd-helpers.nix` — permission-fixing oneshot generator (`mkPermissionService`)
@@ -60,7 +62,7 @@ Primary commands live in `justfile`.
 - Lint repo: `just lint`; direct: `statix check .`
 - Standard local validation (format check, lint, Registry tests, table check and stale-listing check, no auto-fix): `just preflight`
 - Regenerate `docs/service-registry.org` after changing `lib/registry.nix`: `just registry`
-- Full validation (every NixOS host evaluated to its toplevel so assertions run, Registry coverage across the fleet, sops, lock drift): `just test`, a few minutes. Darwin hosts are not covered.
+- Full validation (every NixOS host evaluated to its toplevel so assertions run, Registry coverage and the Registry option check across the fleet, sops, lock drift): `just test`, a few minutes. Darwin hosts are not covered.
 - Diff one NixOS host's ports, uids and gids against `main` or another revision: `just eval-diff <host> [rev]`. Exits 1 on a difference and 2 if it cannot compare. "No difference" covers only what it collects: when a change touches something `lib/eval-values.nix` lists as not collected, check that separately.
 - Update flake inputs: `just up`
 - Build installer ISO: `just build-iso`
@@ -252,6 +254,7 @@ homelab = {
 - Declare every port, UID and GID in the Registry (`lib/registry.nix`) under the service's identity (its `homelab.services.<name>` name, else the upstream name), then run `just registry` and commit the regenerated `docs/service-registry.org` with it. Never edit the listing. `just preflight` fails on a collision, an `assigned` number outside its Block, or a stale listing.
 - A module takes its numbers from the table. Declare each of its own port, UID and GID options with `(forIdentity "<identity>").option` from `lib/registry-option.nix`, and set it under `config` from that identity's `entry` (a group ID from its `gid`, which fails rather than guess where a service shares another identity's group), outside the enable gate and not as a `default`. Set an upstream option, such as `services.grafana.settings.server.http_port`, from the table at normal priority, and pass a number no option exposes from the table into the service's config. `modules/services/actual/options.nix` is the pattern. A host cannot override such an option; one that needs a different number is a new identity. A module not yet moved onto the table must state the same numbers as its entry.
 - Every NixOS host asserts coverage: a firewall, OCI or VPN-namespace port it opens, or a UID or GID it pins, that no entry holds fails the build. `just test` judges the whole fleet at once (alone: `nix eval --raw .#checks.x86_64-linux.registry.drvPath`). Coverage also reads nixflix's numbers, and nothing else: a number that shows up in none of these goes unseen, such as a loopback listener set only in a service's settings, so passing it does not show that a number is registered.
+- The option check is judged over the fleet by `just test`, not asserted on a host: it guards how modules are written, which the host's own assertions do not need to repeat. Unlike coverage it judges the option, so a number another identity holds is a fault even though the table has it. A host that needs a different number is a new identity.
 - Choosing a number: prefer the upstream number (origin `upstream`) when it is free. Otherwise take the Block's next free number (origin `assigned`), shown under each Block in the listing. Service users take their UID from the service Block, and the GID matches it.
 - Removing a service: keep its numbers that lie in a Block, with a note starting `Retired:`. IDs are never reused across the fleet, and a deleted entry would be offered again as next free while files or backups may still carry it.
 - Custom services (no upstream NixOS module) must set `isSystemUser = true;` and `group = "<name>";` on their user definitions. Services backed by upstream NixOS modules (immich, vaultwarden, …) leave user config to the upstream module.
