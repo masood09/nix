@@ -82,7 +82,7 @@ echo ""
 # a fleet on fire rather than a broken comparison.
 echo "6️⃣  Checking the revision stamp pin..."
 if output=$(nix --extra-experimental-features nix-command --extra-experimental-features flakes eval --raw .#checks.x86_64-linux.revision-stamp.drvPath 2>&1); then
-    echo "✅ Pinned hosts carry one revision stamp, and every host is pinned in the comparison set only"
+    echo "✅ Every pinned host carries the same revision stamp, and none keeps its own"
 else
     echo "❌ Revision stamp check failed"
     report=$(printf '%s\n' "$output" | awk '/Revision stamp:/{seen=1} seen')
