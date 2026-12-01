@@ -10,7 +10,10 @@ _Avoid_: assignment, reservation, port mapping
 
 **Service identity**:
 The named owner of a set of Allocations: one service, or one human account, carrying the same numbers on every host it runs on. A second instance needing different numbers is a different identity.
-_Avoid_: service, app, claimant
+_Avoid_: service, app
+
+**Claimant**:
+Whatever a Registry check failure names as being behind a number: usually the path of one entry (`actual.ports.http`), and for some failures a reserved name in NixOS's `ids` table, or a Named exception and the Service identities it lists. Not another word for Service identity.
 
 **Registry**:
 The complete set of Allocations for the fleet, from which uniqueness is judged and the human-readable listing is produced.

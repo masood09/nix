@@ -23,6 +23,7 @@ This is the single agent guide for `/home/masoodahmed/code/nix`. `CLAUDE.md` onl
 - Custom packages: `nix/pkgs/` (auto-discovered); overlays: `nix/overlays/`
 - Shared helpers: `lib/`
   - `eval-values.nix` — the ports and ids `just eval-diff` compares
+  - `registry-check.nix` — the Registry table check (collisions, Blocks, entry shape); fixture tests in `lib/tests/`
   - `persistence-helpers.nix` — impermanence bind-mount guard
   - `systemd-helpers.nix` — permission-fixing oneshot generator (`mkPermissionService`)
   - `zfs-options.nix` — ZFS dataset option builder
@@ -53,7 +54,7 @@ Primary commands live in `justfile`.
 - Format repo: `just fmt` (alejandra)
 - Check formatting only: `nix fmt -- --check .`
 - Lint repo: `just lint`; direct: `statix check .`
-- Standard local validation (format check + lint, no auto-fix): `just preflight`
+- Standard local validation (format check, lint and the Registry table check tests, no auto-fix): `just preflight`
 - Full validation (every NixOS host evaluated to its toplevel so assertions run, sops, lock drift): `just test`, a few minutes. Darwin hosts are not covered.
 - Diff one NixOS host's ports, uids and gids against `main` or another revision: `just eval-diff <host> [rev]`. Exits 1 on a difference and 2 if it cannot compare. "No difference" covers only what it collects: when a change touches something `lib/eval-values.nix` lists as not collected, check that separately.
 - Update flake inputs: `just up`
@@ -91,7 +92,7 @@ Committing is the **agent's responsibility**, done **only with the user's approv
 
 ## Test Strategy
 
-There is no conventional unit-test suite in this repo. Validation is mostly Nix evaluation, targeted builds, and deployment-safe checks.
+The only unit tests are the Registry table check's fixture tests (`lib/tests/`, `lib.runTests`), run by `just preflight` as the `registry-table` flake check. Otherwise validation is mostly Nix evaluation, targeted builds, and deployment-safe checks.
 
 - Full validation without building: `just test` (wraps `./test-flake.sh`)
 - Flake metadata: `nix flake metadata`

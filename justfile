@@ -10,6 +10,8 @@ askSudo := if machine == "ixian" { "--ask-sudo-password" } else { "" }
 # Wrapper that enables experimental features regardless of system nix.conf
 # (some Determinate-based Darwin installs don't have them on by default)
 nix := "nix --extra-experimental-features 'nix-command flakes'"
+# This machine's Nix system, for picking a flake check to build.
+system := arch() + "-" + if os() == "macos" { "darwin" } else { os() }
 
 # Build and activate the system configuration.
 # Local: rebuilds the current machine (Darwin or NixOS).
@@ -23,11 +25,13 @@ deploy: preflight
       nixos-rebuild switch --no-reexec --flake ".#{{ machine }}" --sudo {{ askSudo }} --target-host "{{ user }}@{{ machine }}" --build-host "{{ user }}@{{ machine }}"; \
     fi
 
-# Pre-flight checks — run before deploy to catch formatting and lint errors early
+# Pre-flight checks — run before deploy to catch formatting, lint and Registry
+# table check errors early
 preflight:
     @echo "Running pre-flight checks..."
     @{{ nix }} fmt -- --check .
     @just lint
+    @{{ nix }} build --no-link '.#checks.{{ system }}.registry-table'
 
 # Full validation — every NixOS host to its toplevel, sops, lock drift (minutes)
 test:

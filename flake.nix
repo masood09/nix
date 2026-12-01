@@ -283,6 +283,11 @@
   in {
     formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.alejandra);
 
+    checks = forAllSystems (system: {
+      # The Registry table check's fixture tests, run by `just preflight`.
+      registry-table = import ./lib/tests {pkgs = nixpkgs.legacyPackages.${system};};
+    });
+
     # Custom packages defined in nix/pkgs/ (auto-discovered)
     packages = forAllSystems (
       system: let
