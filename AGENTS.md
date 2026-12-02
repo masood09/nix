@@ -46,6 +46,8 @@ Commands are in `justfile`. Run the narrowest check first:
 
 `just preflight`: format check, lint, Registry tests, table and stale-listing checks; no auto-fix. `just test` (minutes): every NixOS host's toplevel evaluated so assertions run, fleet-wide Registry coverage and option check, the eval-diff stamp pin, sops, lock drift. Darwin not covered.
 
+`just hooks` enables the tracked hooks in `git-hooks/` (a clone carries the files, not the `core.hooksPath` setting). The pre-push hook runs `just preflight` — not `just test` — and preflight checks the working tree, not the commits being pushed, so commit what you mean to push for a result that matches; `git push --no-verify` bypasses it.
+
 ### Deploying Is The User's
 
 `just deploy`, `just machine=<name> deploy`, `darwin-rebuild switch` and `nixos-rebuild switch` are run by the user, who watches output and picks when to apply. Stop at `just preflight` and hand back; deploy only when asked in that turn.

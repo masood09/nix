@@ -33,6 +33,13 @@ preflight:
     @just lint
     @{{ nix }} build --no-link '.#checks.{{ system }}.registry-table'
 
+# What each tracked hook checks, and how to bypass one, is written in the hook
+# itself and in AGENTS.md. A clone carries these files but not the
+# core.hooksPath setting, so run this once per clone: it points core.hooksPath
+# at git-hooks/.
+hooks:
+    git config core.hooksPath git-hooks
+
 # Regenerate docs/service-registry.org from lib/registry.nix. The temp file keeps
 # the old listing in place if evaluation fails.
 registry:
