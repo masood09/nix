@@ -25,4 +25,4 @@ If your output contradicts an ADR, say so explicitly:
 
 ## Repo note: existing prose is Org-mode
 
-Operational and architectural prose lives in Org files under `docs/` and `machines/` and stays authoritative. Port and UID/GID allocations belong to the Registry (`docs/agents/registry.md`). `GLOSSARY.md` and `docs/adr/` hold **terminology and decisions** only; link to the Org doc rather than restating its facts.
+Operational and architectural prose lives in Org files under `docs/` and `machines/` and stays authoritative. `GLOSSARY.md` and `docs/adr/` hold **terminology and decisions** only; link to the doc that owns a fact (`docs/agents/registry.md` for Registry numbers) rather than restating it.
