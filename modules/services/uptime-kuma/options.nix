@@ -5,6 +5,7 @@
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "uptime-kuma";
 in {
   options = {
     homelab = {
@@ -24,17 +25,9 @@ in {
             description = "Domain name for the Uptime Kuma web interface.";
           };
 
-          userId = lib.mkOption {
-            default = 3002;
-            type = lib.types.ints.u16;
-            description = "User ID of Uptime Kuma user";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            default = 3002;
-            type = lib.types.ints.u16;
-            description = "Group ID of Uptime Kuma group";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           zfs = zfsOpts {
             serviceName = "Uptime Kuma";
@@ -44,6 +37,18 @@ in {
             };
             withRestic = true;
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        uptime-kuma = {
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };

@@ -3,7 +3,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "searxng";
+in {
   options = {
     homelab = {
       services = {
@@ -16,11 +18,7 @@
             description = "Domain of the web UI and the search API, served by Caddy.";
           };
 
-          listenPort = lib.mkOption {
-            type = lib.types.port;
-            default = 8930;
-            description = "Loopback port of SearXNG behind Caddy (docs/service-registry.org).";
-          };
+          listenPort = registry.option lib.types.port;
 
           allowedNetworks = lib.mkOption {
             type = lib.types.listOf lib.types.str;
@@ -39,6 +37,17 @@
             type = lib.types.str;
             description = "Environment file holding SEARX_SECRET_KEY=<random>, SearXNG's secret for cookies and tokens.";
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the option has no default.
+  config = {
+    homelab = {
+      services = {
+        searxng = {
+          listenPort = registry.entry.ports.http.number;
         };
       };
     };

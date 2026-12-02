@@ -5,6 +5,7 @@
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "headscale";
 in {
   options = {
     homelab = {
@@ -24,11 +25,7 @@ in {
             description = "Domain name for the Headscale web interface.";
           };
 
-          metricsPort = lib.mkOption {
-            default = 9091;
-            type = lib.types.port;
-            description = "Port for the Headscale metrics endpoint.";
-          };
+          metricsPort = registry.option lib.types.port;
 
           oidc = {
             enable = lib.mkEnableOption "Whether to enable OIDC.";
@@ -59,11 +56,7 @@ in {
               description = "Directory for Headplane data storage.";
             };
 
-            port = lib.mkOption {
-              type = lib.types.port;
-              default = 8909;
-              description = "Port for the Headplane admin UI.";
-            };
+            port = registry.option lib.types.port;
 
             zfs = zfsOpts {
               serviceName = "Headplane";
@@ -86,6 +79,20 @@ in {
               redundant_metadata = "most";
             };
             withRestic = true;
+          };
+        };
+      };
+    };
+  };
+
+  # Set even where Headscale is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        headscale = {
+          metricsPort = registry.entry.ports.metrics.number;
+          headplane = {
+            port = registry.entry.ports.headplane.number;
           };
         };
       };

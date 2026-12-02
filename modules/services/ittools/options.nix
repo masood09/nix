@@ -3,7 +3,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "ittools";
+in {
   options = {
     homelab = {
       services = {
@@ -22,11 +24,18 @@
             description = "Address for IT-Tools to bind to.";
           };
 
-          listenPort = lib.mkOption {
-            default = 8901;
-            type = lib.types.port;
-            description = "Port for the IT-Tools web server.";
-          };
+          listenPort = registry.option lib.types.port;
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        ittools = {
+          listenPort = registry.entry.ports.http.number;
         };
       };
     };

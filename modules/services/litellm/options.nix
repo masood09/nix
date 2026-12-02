@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "litellm";
+
   backendType = lib.types.submodule {
     options = {
       apiBase = lib.mkOption {
@@ -110,11 +112,8 @@ in {
             description = "Hostname Caddy serves LiteLLM on (API under /v1, admin UI under /ui).";
           };
 
-          listenPort = lib.mkOption {
-            type = lib.types.port;
-            default = 8923;
-            description = "Loopback port LiteLLM listens on behind Caddy (see docs/service-registry.org).";
-          };
+          # Loopback only, behind Caddy.
+          listenPort = registry.option lib.types.port;
 
           environmentFile = lib.mkOption {
             type = lib.types.str;
@@ -239,6 +238,17 @@ in {
               '';
             };
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the option has no default.
+  config = {
+    homelab = {
+      services = {
+        litellm = {
+          listenPort = registry.entry.ports.http.number;
         };
       };
     };

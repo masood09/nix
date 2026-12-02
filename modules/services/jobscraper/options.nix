@@ -3,7 +3,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "jobscraper";
+in {
   options = {
     homelab = {
       services = {
@@ -22,11 +24,18 @@
             description = "Address Job Scraper listens on for HTTP requests.";
           };
 
-          listenPort = lib.mkOption {
-            default = 8902;
-            type = lib.types.port;
-            description = "Port Job Scraper listens on for HTTP requests.";
-          };
+          listenPort = registry.option lib.types.port;
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        jobscraper = {
+          listenPort = registry.entry.ports.http.number;
         };
       };
     };
