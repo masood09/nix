@@ -179,6 +179,22 @@ Directional navigation is edge-aware: left/right focus or move columns across mo
 | statix     | Nix linter                          |
 | stow       | Symlink farm manager (dotfiles)     |
 
+** AI Tooling Packages (=homelab.programs.ai_tools.enable=)
+
+| Package   | Purpose                                  |
+|-----------+------------------------------------------|
+| deadnix   | Finds unused Nix code                    |
+| dnsutils  | =dig= and other DNS tools                |
+| file      | File type identification                 |
+| lsof      | Open files and ports                     |
+| nix-diff  | Explains why two derivations differ      |
+| nvd       | Package changes between two closures     |
+| python3   | Scripting, with =pyyaml= and =requests=  |
+| shfmt     | Shell formatter                          |
+| sqlite    | SQLite CLI                               |
+| tree      | Directory listing                        |
+| yq-go     | YAML processor                           |
+
 ** NixOS Desktop Module (=homelab.desktop.enable=)
 
 *** Kernel & Performance
