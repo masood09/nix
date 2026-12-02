@@ -8,6 +8,14 @@
   ...
 }: let
   cfg = config.homelab.services.arr;
+
+  # Every app in the stack is its own Registry identity, so this module reads
+  # the table beside each app's wiring: `number "sonarr" "http"` is the port
+  # identity sonarr holds for its `http` port.
+  registry = import ../../../lib/registry-option.nix {inherit lib;};
+  number = name: role: (registry.forIdentity name).entry.ports.${role}.number;
+  mediaGid = (registry.forIdentity "media").gid;
+
   caddyEnabled = config.homelab.services.caddy.enable;
   resticEnabled = config.homelab.services.restic.enable;
   domain = config.networking.domain;
@@ -366,6 +374,20 @@ in {
     nixflix = {
       enable = true;
 
+      # Each app listens on the port its Registry identity holds, not on nixflix's
+      # own default. Everything downstream reads the number back from nixflix's own
+      # options — the tailscale0 firewall list, the Caddy upstreams, the API URLs the
+      # provisioning scripts call, Jellyfin's LDAP plugin and Seerr's instance
+      # entries — so a nixflix bump cannot move a port out from under a firewall
+      # rule or a dashboard link. The table is read once per app except sonarr and
+      # radarr, whose number is also the fallback in Seerr's instance entry, where
+      # nixflix duplicates its own default. slskd is here because nixflix's own
+      # module configures it and this module has no slskd block.
+      slskd.settings = {
+        web.port = number "slskd" "http";
+        soulseek.listen_port = number "slskd" "soulseek";
+      };
+
       inherit (cfg) mediaDir downloadsDir stateDir;
 
       postgres = {
@@ -374,10 +396,14 @@ in {
 
       flaresolverr = lib.mkIf cfg.flaresolverr.enable {
         enable = true;
+        port = number "flaresolverr" "api";
       };
 
       jellyfin = lib.mkIf cfg.jellyfin.enable {
         enable = true;
+
+        # The port Caddy proxies and Authentik's outpost fronts.
+        network.internalHttpPort = number "jellyfin" "http";
 
         # Required — nixflix's own default (null) fails its own option type check
         # (jellyfin-api-key.service evaluates it unconditionally). Create with:
@@ -481,6 +507,8 @@ in {
               # tailscale0 by the firewall block below.
               host = "0.0.0.0";
 
+              port = number "sabnzbd" "http";
+
               api_key = {
                 _secret = config.sops.secrets."arr/sabnzbd/api-key".path;
               };
@@ -552,6 +580,8 @@ in {
 
           profileDir = qbtProfileDir;
           downloadsDir = qbtDownloadsDir;
+
+          webuiPort = number "qbittorrent" "http";
 
           # For the arrs' download-client integration (downloadarr), not
           # qBittorrent's own login. That hash is injected at start; see
@@ -664,6 +694,7 @@ in {
 
             # Trust Authentik's outpost — matches Sonarr/Radarr's hostConfig above.
             authenticationMethod = "external";
+            port = number "prowlarr" "http";
             applicationUrl = "https://prowlarr.${domain}";
           };
 
@@ -701,6 +732,7 @@ in {
             # Sonarr never shows its own login regardless, and this keeps the setting
             # correct/inert rather than silently trusting all local addresses too.
             authenticationMethod = "external";
+            port = number "sonarr" "http";
             applicationUrl = "https://sonarr.${domain}";
           };
         };
@@ -723,6 +755,7 @@ in {
 
             # See the matching comment on sonarr's hostConfig above.
             authenticationMethod = "external";
+            port = number "radarr" "http";
             applicationUrl = "https://radarr.${domain}";
           };
         };
@@ -744,6 +777,7 @@ in {
             username = "lidarr";
             password = "unused-authenticationMethod-is-external";
             authenticationMethod = "external";
+            port = number "lidarr" "http";
             applicationUrl = "https://lidarr.${domain}";
           };
 
@@ -814,6 +848,8 @@ in {
 
         settings = {
           MusicFolder = "${cfg.mediaDir}/music";
+
+          Port = number "navidrome" "http";
           "Scanner.PurgeMissing" = "full";
         };
       };
@@ -960,6 +996,8 @@ in {
         enable = true;
         package = seerrPackage;
 
+        port = number "seerr" "http";
+
         apiKey = {
           _secret = config.sops.secrets."arr/seerr/api-key".path;
         };
@@ -990,7 +1028,7 @@ in {
         radarr = lib.mkIf cfg.radarr.enable {
           Radarr = {
             hostname = config.nixflix.radarr.connectionAddress;
-            port = config.nixflix.radarr.config.hostConfig.port or 7878;
+            port = config.nixflix.radarr.config.hostConfig.port or (number "radarr" "http");
             inherit (config.nixflix.radarr.config) apiKey;
             baseUrl = config.nixflix.radarr.config.hostConfig.urlBase;
             activeDirectory = builtins.head (config.nixflix.radarr.mediaDirs or ["/data/media/movies"]);
@@ -1008,7 +1046,7 @@ in {
         sonarr = lib.mkIf cfg.sonarr.enable {
           Sonarr = {
             hostname = config.nixflix.sonarr.connectionAddress;
-            port = config.nixflix.sonarr.config.hostConfig.port or 8989;
+            port = config.nixflix.sonarr.config.hostConfig.port or (number "sonarr" "http");
             inherit (config.nixflix.sonarr.config) apiKey;
             baseUrl = config.nixflix.sonarr.config.hostConfig.urlBase;
             activeDirectory = builtins.head (config.nixflix.sonarr.mediaDirs or ["/data/media/tv"]);
@@ -1072,8 +1110,9 @@ in {
 
     # nixflix's slskd module sets `users.groups.media = mkForce {}`, which drops
     # the gid; a restore without heartbeat's gid-map would then give media a
-    # dynamic one. Forced at the same priority so the two merge. The pin is a
-    # literal so that, while it applies, a nixflix bump cannot renumber the group.
+    # dynamic one. Forced at the same priority so the two merge. The number is the
+    # Registry's `media` group, so a nixflix bump cannot renumber it while this
+    # applies.
     # Recheck on nixflix bumps: the condition copies when nixflix wipes the group
     # but cannot tell whether it still does. If the wipe goes away, this force
     # discards nixflix's own definition, including its mediaUsers. The media
@@ -1081,7 +1120,7 @@ in {
     users = {
       groups = lib.mkIf (config.nixflix.enable && config.nixflix.slskd.enable && config.nixflix.slskd.group == "media") {
         media = lib.mkForce {
-          gid = 169;
+          gid = mediaGid;
         };
       };
     };

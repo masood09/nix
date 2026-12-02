@@ -1,7 +1,12 @@
 # Option tree for the arr media stack. One `homelab.services.arr.enable` switch, matching
 # every other service in this repo — see default.nix for how these translate into the
 # nixflix flake input's own (foreign) option namespace, which is an implementation detail.
-{lib, ...}: {
+{lib, ...}: let
+  # Jellyfin's LDAP Authentication plugin authenticates against Authentik's
+  # embedded LDAP outpost, so this number is identity authentik's, not one of the
+  # arr apps'.
+  authentik = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "authentik";
+in {
   options = {
     homelab = {
       services = {
@@ -57,11 +62,9 @@
                 example = "ldap.authentik.example.com";
               };
 
-              port = lib.mkOption {
-                type = lib.types.port;
-                default = 3389;
-                description = "Authentik's embedded LDAP outpost port (3389, not the standard 389).";
-              };
+              # Authentik's embedded outpost listens on its own `ldap` port,
+              # not the standard 389.
+              port = authentik.option lib.types.port;
 
               baseDn = lib.mkOption {
                 type = lib.types.str;
@@ -151,6 +154,22 @@
               }
             ];
             description = "Prowlarr indexer definitions — passed straight through to nixflix.prowlarr.config.indexers.";
+          };
+        };
+      };
+    };
+  };
+
+  # Set wherever the module is imported: the option is read-only, so the number
+  # only ever comes from the table.
+  config = {
+    homelab = {
+      services = {
+        arr = {
+          jellyfin = {
+            ldap = {
+              port = authentik.entry.ports.ldap.number;
+            };
           };
         };
       };
