@@ -1,0 +1,55 @@
+#!/bin/sh
+# Pre-push hook: run `just preflight` (format check, lint, Registry table
+# check) before anything leaves this clone.
+#
+# A clone carries the hook files but not the core.hooksPath setting, so this
+# has to be enabled once per clone with `just hooks`, which points
+# core.hooksPath at this directory. Git's own bypass, `git push --no-verify`,
+# still works and is the way to push in an emergency.
+#
+# preflight checks the WORKING TREE, not the commits being pushed: uncommitted
+# changes can make a push of good commits fail or a push of bad ones pass.
+# Commit or stash what you mean to push when the result has to match the push.
+#
+# POSIX sh only (shellcheck -s dash clean) and needs only `just`, `nix` and
+# `statix`, all already needed by the justfile. Verified by hand on NixOS; on
+# the Mac it is this same file, enabled the same way.
+#
+# Git runs hooks from the top level of the worktree even when the push was
+# started in a subdirectory (checked with GIT_PREFIX set), so preflight sees
+# the whole repo rather than the directory the push was typed in.
+
+# Git lists the refs it is about to push on stdin, one per line:
+#   <local ref> <local oid> <remote ref> <remote oid>
+# An all-zero local oid (40 zeros for a sha1 repo, 64 for sha256) means the
+# line is a deletion of a remote ref, which carries no new content to check, so
+# a push that is nothing but deletions skips preflight. Git also runs this hook
+# with no lines at all when every ref is already up to date, which is nothing
+# to check either. Only the local oid matters here, so the other three fields
+# are read into discarded names.
+lines=0
+pushes=0
+while read -r _local_ref local_oid _remote_ref _remote_oid; do
+    lines=$((lines + 1))
+    case "$local_oid" in
+        *[!0]*) pushes=1 ;;
+    esac
+done
+
+if [ "$pushes" -eq 0 ]; then
+    if [ "$lines" -eq 0 ]; then
+        echo "pre-push: every ref is already up to date, so 'just preflight' is skipped." >&2
+    else
+        echo "pre-push: only refs are being deleted, so 'just preflight' is skipped." >&2
+    fi
+    exit 0
+fi
+
+if ! just preflight; then
+    echo "" >&2
+    echo "pre-push: 'just preflight' failed, so the push is stopped." >&2
+    echo "Fix what it reported, or push anyway with 'git push --no-verify'." >&2
+    exit 1
+fi
+
+exit 0
