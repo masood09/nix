@@ -3,7 +3,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "blocky";
+in {
   options = {
     homelab = {
       services = {
@@ -23,11 +25,7 @@
               description = "Whether to enable Prometheus metrics endpoint.";
             };
 
-            listenPort = lib.mkOption {
-              type = lib.types.port;
-              default = 4000;
-              description = "Port for the Prometheus metrics endpoint.";
-            };
+            listenPort = registry.option lib.types.port;
 
             openFirewall = lib.mkOption {
               type = lib.types.bool;
@@ -36,12 +34,17 @@
             };
           };
 
+          # The helper's pattern cannot apply here: this option names the addresses
+          # to bind as well as the port, so it holds a list rather than the single
+          # Number a Registry-backed option carries, and no host can be trusted to
+          # keep the port in it. The port is therefore the table's own, set under
+          # config below, and ./default.nix asserts that every entry carries it.
           dnsListen = lib.mkOption {
             type = lib.types.listOf (lib.types.oneOf [lib.types.port lib.types.str]);
-            default = [53];
             description = ''
-              Blocky DNS listen addresses. Each entry can be:
-                - a port: 53
+              Blocky DNS listen addresses, every one on the port identity blocky's
+              dns Allocation holds (lib/registry.nix). Each entry can be:
+                - that port alone, which listens on every address: 53
                 - an address+port: "10.0.20.10:53"
                 - wildcard: ":53"
                 - IPv6: "[::1]:53"
@@ -134,29 +137,41 @@
               description = "Whether to enable Unbound as a recursive DNS resolver upstream.";
             };
 
-            userId = lib.mkOption {
-              default = 3009;
-              type = lib.types.ints.u16;
-              description = "UID for the Unbound service user.";
-            };
+            # Identity blocky holds the account its Unbound upstream runs as.
+            userId = registry.option lib.types.ints.u16;
 
-            groupId = lib.mkOption {
-              default = 3009;
-              type = lib.types.ints.u16;
-              description = "GID for the Unbound service group.";
-            };
+            groupId = registry.option lib.types.ints.u16;
 
-            port = lib.mkOption {
-              type = lib.types.port;
-              default = 5335;
-              description = "Port for Unbound to listen on.";
-            };
+            port = registry.option lib.types.port;
 
             localDomain = lib.mkOption {
               type = lib.types.str;
               default = config.networking.domain;
               description = "Local domain for Unbound private address resolution.";
             };
+          };
+        };
+      };
+    };
+  };
+
+  # Defined wherever the module is imported, enabled or not: the Registry-backed
+  # options have no default, and lib/registry-option-check.nix judges the options of
+  # a disabled service too.
+  config = {
+    homelab = {
+      services = {
+        blocky = {
+          # At option-default priority, so a host may still name the addresses to
+          # bind on the table's port.
+          dnsListen = lib.mkOptionDefault [registry.entry.ports.dns.number];
+
+          metrics.listenPort = registry.entry.ports.metrics.number;
+
+          unbound = {
+            port = registry.entry.ports.unbound.number;
+            userId = registry.entry.uid.number;
+            groupId = registry.gid;
           };
         };
       };
