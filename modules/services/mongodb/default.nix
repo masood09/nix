@@ -27,6 +27,14 @@
 
   alloyEnabled = homelabCfg.services.alloy.enable;
 
+  # Identity mongodb's numbers. mongod's own listen port has no NixOS option in
+  # 26.05 (only `extraConfig`'s net.port can move it), so the Registry table is
+  # the authority for it here and everything this module opens a connection to
+  # reads it from there. Keep the two in step if a future `extraConfig` ever sets
+  # net.port.
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "mongodb";
+  mongoPort = toString registry.entry.ports.mongodb.number;
+
   # Exporter launcher that keeps the mongo credential out of the Nix store and
   # process arguments: read the root password at runtime and pass the connection
   # string via MONGODB_URI (which percona mongodb_exporter reads), rather than the
@@ -36,7 +44,7 @@
     set -euo pipefail
     raw="$(<${config.sops.secrets."mongodb/root-password".path})"
     password="$(printf '%s' "$raw" | ${lib.getExe pkgs.jq} -sRr @uri)"
-    export MONGODB_URI="mongodb://root:$password@127.0.0.1:27017/?authSource=admin"
+    export MONGODB_URI="mongodb://root:$password@127.0.0.1:${mongoPort}/?authSource=admin"
     exec ${lib.getExe pkgs.prometheus-mongodb-exporter} \
       --web.listen-address="127.0.0.1:${toString config.services.prometheus.exporters.mongodb.port}" \
       --collect-all
@@ -155,13 +163,13 @@ in {
               pw="$(<${config.sops.secrets."mongodb/root-password".path})"
 
               # Wait for mongod to accept authenticated connections.
-              until mongosh --quiet --host 127.0.0.1 --port 27017 \
+              until mongosh --quiet --host 127.0.0.1 --port ${mongoPort} \
                 -u root -p "$pw" --authenticationDatabase admin \
                 --eval 'db.runCommand({ ping: 1 })' >/dev/null 2>&1; do
                 sleep 0.5
               done
 
-              mongosh --quiet --host 127.0.0.1 --port 27017 \
+              mongosh --quiet --host 127.0.0.1 --port ${mongoPort} \
                 -u root -p "$pw" --authenticationDatabase admin admin \
                 --eval 'db.grantRolesToUser("root", [{ role: "clusterMonitor", db: "admin" }])'
             '';
