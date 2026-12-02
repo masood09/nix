@@ -113,6 +113,13 @@ in {
 
       file =
         {
+          # Pi's user instructions, applied in every working directory.
+          ".pi/agent/AGENTS.md".text = ''
+            For a command that is not installed, run it with
+            `nix shell nixpkgs#<package> -c <command>` instead of installing it
+            or working around its absence.
+          '';
+
           ".pi/agent/models.json" = lib.mkIf (cfg.litellm.apiKeyFile != null) {
             text = builtins.toJSON {
               # Editor validation/completion, per Pi's models docs.
