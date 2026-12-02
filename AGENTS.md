@@ -46,7 +46,7 @@ Commands are in `justfile`. Run the narrowest check first:
 
 `just preflight`: format check, lint, Registry tests, table and stale-listing checks; no auto-fix. `just test` (minutes): every NixOS host's toplevel evaluated so assertions run, fleet-wide Registry coverage and option check, the eval-diff stamp pin, sops, lock drift. Darwin not covered.
 
-`just hooks` enables the tracked hooks in `git-hooks/` (a clone carries the files, not the `core.hooksPath` setting). The pre-push hook runs `just preflight` — not `just test` — and preflight checks the working tree, not the commits being pushed, so commit what you mean to push for a result that matches; `git push --no-verify` bypasses it.
+`just hooks` enables the tracked hooks in `git-hooks/` (a clone carries the files, not the `core.hooksPath` setting). The pre-push hook runs `just preflight` — not `just test` — and preflight checks the working tree, not the commits being pushed, so commit what you mean to push for a result that matches; `git push --no-verify` bypasses it. The commit-msg hook enforces the message rules below and names the one that failed, passing the messages Git writes itself (merge, revert, reapply, fixup, squash); `git commit --no-verify` bypasses it.
 
 ### Deploying Is The User's
 
@@ -69,6 +69,7 @@ size means that size, and a silent downgrade would hide the switch.
 - Scope: the service (`litellm`), shared module or helper (`stylix`, `persistence-helpers`), or machine (`heartbeat`) for host-local changes.
 - Summary: imperative, lowercase, no trailing period, 72 chars max.
 - Body: why, and the operational constraint (what breaks on revert), not a diff narration. Always present.
+- No attribution: no AI or co-author trailer and no authored email address anywhere in the message. 52 commits made before this rule carry them; new ones do not.
 - One commit per logical change; service wiring, secrets, DNS records and docs-only policy go in separate commits.
 
 ### Approval

@@ -1,0 +1,278 @@
+#!/bin/sh
+# Commit-message hook: check the message against the rules `AGENTS.md` states
+# (Conventional Commits with the types it lists, a summary of at most 72
+# characters, no trailing period, lowercase after the prefix, a blank line, a
+# non-empty body) plus the ban on AI attribution trailers, and name the rule
+# that failed.
+#
+# A clone carries the hook files but not the core.hooksPath setting, so this
+# has to be enabled once per clone with `just hooks`, which points
+# core.hooksPath at this directory. Git's own bypass, `git commit --no-verify`,
+# still works and is the way to commit through a hook that is wrong about a
+# message.
+#
+# Checks the message only: nothing about the change itself, which is what the
+# pre-push hook's `just preflight` and the host assertions are for.
+#
+# Deliberately mechanical. Imperative mood and body line length are not
+# checked: the guide asks for mood but no shell test for it is trustworthy, and
+# no body line limit is written anywhere.
+#
+# POSIX sh only (shellcheck -s dash clean), and the tools it uses (grep, sed,
+# tr, wc) are ones a NixOS system and a macOS shell both already have. No
+# Python, and nothing from nixpkgs, so the same hook runs on both.
+
+file=$1
+
+# Git writes some messages itself (a merge, a revert, a fixup or squash commit)
+# in its own format, and nobody types them, so they pass as they are instead of
+# being forced into the Conventional Commits shape.
+#
+# A merge commit is recognised by MERGE_MSG and MERGE_HEAD rather than by a
+# wording list, because what Git writes for a merge changes with its settings:
+# a plain 'Merge branch x', a merge.log commit list, a '# Conflicts:' block, or
+# nothing at all when Git hands the message file over before filling it in.
+# Both files are gone once the merge commit exists.
+merge=0
+git_dir=$(git rev-parse --git-dir 2>/dev/null)
+if [ -n "$git_dir" ]; then
+    case "$git_dir" in
+        /*) ;;
+        *) git_dir=$(pwd)/$git_dir ;;
+    esac
+    if [ -e "$git_dir/MERGE_MSG" ] || [ -e "$git_dir/MERGE_HEAD" ]; then
+        merge=1
+    fi
+fi
+
+# A message file Git did not write cannot be checked; stopping the commit for
+# that would be the hook breaking Git rather than guarding a message.
+if [ ! -f "$file" ]; then
+    echo "commit-msg: '$file' is not a readable message file, so nothing was checked." >&2
+    exit 0
+fi
+
+# The message is read the way Git reads it before running this hook:
+#
+# - Everything from the scissors line on is cut first. A commit made through an
+#   editor with --verbose (or commit.verbose) puts the staged diff under that
+#   line, and Git drops the whole block from the commit. Without the cut the
+#   first diff line would be read as the summary, and a file's own contents would
+#   be read as the message.
+# - '#' lines are dropped from what the shape rules are applied to, because Git's
+#   editors write a comment block (branch list, conflicts, status) and strip it
+#   when the message came from an editor, so it is not part of the message those
+#   rules describe.
+#
+# Two accepted gaps, written down rather than assumed:
+#
+# - A conflicted cherry-pick or rebase stop also leaves MERGE_MSG, holding the
+#   original commit's message, so a commit made there is exempt. Checking it
+#   would block replaying an older message that predates these rules without
+#   catching a new bad one.
+# - A summary that merely reads like a merge commit passes, so that amending an
+#   older merge commit is not blocked. A commit is a merge by its parents, not by
+#   its message, and a hand-typed summary of that shape is not a merge hiding.
+state=0
+blank=0
+cr=$(printf '\r')
+summary=""
+body=""
+raw=""
+scissors='------------------------ >8 ------------------------'
+while IFS= read -r line; do
+    line=${line%"$cr"}
+    case "$line" in
+        "# $scissors"* | "$scissors"*) break ;;
+    esac
+    if [ -z "$raw" ]; then
+        raw=$line
+    else
+        raw="$raw
+$line"
+    fi
+    case "$line" in
+        '#'*) continue ;;
+    esac
+    case "$state" in
+        0)
+            if [ -n "$line" ]; then
+                summary=$line
+                state=1
+            fi
+            ;;
+        1)
+            if [ -z "$line" ]; then
+                blank=1
+            else
+                body=$line
+                state=2
+            fi
+            ;;
+        *)
+            if [ -n "$line" ]; then
+                body="$body
+$line"
+            fi
+            ;;
+    esac
+done < "$file"
+
+# Everything Git wrote itself is exempt before the shape rules are reached.
+if [ "$merge" -eq 1 ]; then
+    exit 0
+fi
+
+# Git's own prefixes, matched whatever the case Git happens to write: 'revert',
+# 'reapply' (reverting a revert), 'fixup!', 'squash!' and 'amend!'
+# (--fixup=amend:).
+probe=$(printf '%s' "$summary" | tr '[:upper:]' '[:lower:]')
+case "$probe" in
+    'revert "'* | 'reapply "'* | 'fixup!'* | 'squash!'* | 'amend!'*) exit 0 ;;
+esac
+
+# A summary that starts with 'Merge' is accepted whatever Git left behind.
+case "$summary" in
+    'Merge '*) exit 0 ;;
+esac
+
+rule() {
+    echo "commit-msg: $1" >&2
+}
+
+# An empty message is Git's own abort, so the hook says no more than that. A
+# merge Git completes itself hands over an empty file before filling it in, and
+# that case exited above.
+if [ -z "$summary" ]; then
+    rule "no summary line: a commit message starts with a summary."
+    exit 1
+fi
+
+# Conventional Commits: <type>(<scope>): <summary>, or <type>!: <summary> for a
+# breaking change, with the types the guide lists.
+type=${summary%%[(:!]*}
+case "$type" in
+    feat | fix | refactor | chore | docs | perf | test) ;;
+    *)
+        rule "unknown type '${type}': the summary must be '<type>(<scope>): <summary>' with type one of feat, fix, refactor, chore, docs, perf or test."
+        exit 1
+        ;;
+esac
+
+rest=${summary#"$type"}
+# The bang that marks a breaking change sits before the scope or after it, so
+# it is stripped in both places.
+case "$rest" in
+    '!'*) rest=${rest#!} ;;
+esac
+
+case "$rest" in
+    '('*)
+        scope=${rest#\(}
+        case "$scope" in
+            *\)*) ;;
+            *)
+                rule "unclosed scope: write the scope as (name) before the colon, or drop the parentheses."
+                exit 1
+                ;;
+        esac
+        scope=${scope%%\)*}
+        rest=${rest#*\(}
+        rest=${rest#*\)}
+        if [ -z "$scope" ]; then
+            rule "empty scope: name the scope inside the parentheses, or drop the parentheses."
+            exit 1
+        fi
+        case "$rest" in
+            '!'*) rest=${rest#!} ;;
+        esac
+        ;;
+esac
+
+case "$rest" in
+    ':'*) rest=${rest#:} ;;
+    *)
+        rule "no colon after the type: write '<type>(<scope>): <summary>'."
+        exit 1
+        ;;
+esac
+
+case "$rest" in
+    ' '*) rest=${rest# } ;;
+    *)
+        rule "no space after the colon: write '<type>(<scope>): <summary>'."
+        exit 1
+        ;;
+esac
+
+# Counted in bytes, not characters: the guide is ASCII by style ('Nix Style'),
+# and `wc -c` needs no locale-dependent tool. A summary with an accent is
+# therefore measured a little strictly.
+n=$(printf '%s' "$summary" | wc -c | tr -dc '0-9')
+if [ "$n" -gt 72 ]; then
+    rule "summary is $n characters: keep it to 72."
+    exit 1
+fi
+
+case "$rest" in
+    *[.])
+        rule "summary ends in a period: drop the trailing period."
+        exit 1
+        ;;
+esac
+
+first=${rest%"${rest#[a-z]}"}
+case "$first" in
+    [a-z0-9]*) ;;
+    *)
+        rule "summary starts with '${first}': the summary must start lowercase after the prefix."
+        exit 1
+        ;;
+esac
+
+# The guide separates the summary from the body with a blank line, and every
+# commit explains why, so a body is required.
+if [ -z "$body" ]; then
+    rule "empty body: every commit carries a body after a blank line."
+    exit 1
+fi
+if [ "$blank" -eq 0 ]; then
+    rule "no blank line between the summary and the body."
+    exit 1
+fi
+
+# Attribution stays out of history, which means no AI or co-author trailer and
+# no attribution signature line. Checked over the message above the scissors cut,
+# comment lines included: a message given with -m or -F keeps its '#' lines in
+# the commit (Git's default cleanup there is `whitespace`, not `strip`), so
+# dropping them would let a trailer hide behind a comment and still land in
+# history. What sits under the scissors line is the staged diff, not the message,
+# which is what keeps a committed file that quotes a trailer from being read as
+# one.
+#
+# The email rule is the safety net for a trailer worded to slip past the name
+# list, and for the '<name> <address>' form the tools write: 'noreply', or an
+# angle-bracketed address with a dotted domain. A dotted domain is required so
+# that '"Authentication Service" <root@localhost>', the sender this repo's Matrix
+# service defaults to, is not read as an author.
+attribution='^[[:space:]]*#*[[:space:]]*(co[-_ ]autho[a-z]*|co[-_ ]developed|co[-_ ]built|assisted|generated|ai[-_ ][a-z0-9-]*|model|claude|copilot|gpt|aider|openai|anthropic)[a-z0-9_-]*[[:space:]]*[:;=][[:space:]]+[^[:space:]]'
+signature='generated (with|by) \['
+email='noreply|<[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}>'
+name_hit=$(printf '%s\n' "$raw" | grep -inE "$attribution|$signature" | sed -n '1p')
+email_hit=$(printf '%s\n' "$raw" | grep -inE "$email" | sed -n '1p')
+if [ -n "$name_hit" ]; then
+    n=${name_hit%%:*}
+    hit=${name_hit#*:}
+    hit=${hit#"${hit%%[![:space:]]*}"}
+    rule "line $n carries AI or co-author attribution: '${hit}'. commit messages carry none."
+    exit 1
+fi
+if [ -n "$email_hit" ]; then
+    n=${email_hit%%:*}
+    hit=${email_hit#*:}
+    hit=${hit#"${hit%%[![:space:]]*}"}
+    rule "line $n carries an authored email address, the other half of an attribution trailer: '${hit}'. commit messages carry none."
+    exit 1
+fi
+
+exit 0
