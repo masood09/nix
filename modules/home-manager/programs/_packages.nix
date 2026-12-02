@@ -32,6 +32,21 @@ in {
         statix
         stow
       ])
+      # Tools coding agents reach for. Anything rarer they get through
+      # `nix shell` instead (see the instructions in _pi.nix).
+      ++ lib.optionals homelabCfg.programs.ai_tools.enable (with pkgs; [
+        deadnix
+        dnsutils # dig
+        file
+        lsof
+        nix-diff
+        nvd
+        (python3.withPackages (ps: [ps.pyyaml ps.requests]))
+        shfmt
+        sqlite
+        tree
+        yq-go
+      ])
       ++ lib.optionals (role == "desktop" && pkgs.stdenv.isLinux) (with pkgs; [
         # Linux-only desktop GUI apps. Keep user-facing applications here so
         # they follow the desktop role rather than individual machine configs.
