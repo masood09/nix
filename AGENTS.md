@@ -26,7 +26,7 @@ Read before starting:
 - `modules/{nixos,home-manager,macos}/`: shared modules per platform; `modules/shared/`: option schemas used by NixOS and Darwin.
 - `modules/services/<service>/`: service modules. `nix/services/`: modules for services with no upstream module.
 - `nix/pkgs/<name>/`: custom packages, auto-discovered.
-- `lib/`: helpers, incl. the Registry files and `fleet.nix` (each host's builder and modules; the stamp-pinned set `just eval-diff` compares).
+- `lib/`: helpers, incl. the Registry files and `fleet.nix` (each host's builder and modules).
 - `docs/*.org`: runbooks and architecture.
 
 ## Priorities
@@ -41,10 +41,10 @@ Commands are in `justfile`. Run the narrowest check first:
 - Machine change: eval or build it (`nix build .#nixosConfigurations.<host>.config.system.build.toplevel`).
 - Service module: eval or build a host that enables it.
 - Shared module: `just preflight` plus one affected host; also ixian if it must work on unstable, `work-okta` if cross-platform.
-- Port, UID or GID change: `just eval-diff <host>` per host enabling the service (compares collected ports/ids and the whole system derivation).
+- Port, UID or GID change: `just eval-diff <host>` per host enabling the service (see `docs/agents/registry.md`).
 - Flake wiring: `just test`. Installer: `just build-iso`.
 
-`just preflight`: format check, lint, Registry tests, table and stale-listing checks; no auto-fix. `just test` (minutes): every NixOS host's toplevel evaluated so assertions run, fleet-wide Registry coverage and option check, the eval-diff stamp pin, sops, lock drift. Darwin not covered.
+`just preflight`: format check, lint, Registry tests, table and stale-listing checks; no auto-fix. `just test` (minutes): every NixOS host's toplevel evaluated so assertions run, fleet-wide Registry coverage and option check, sops, lock drift. Darwin not covered.
 
 `just hooks` enables the tracked hooks in `git-hooks/` (a clone carries the files, not the `core.hooksPath` setting). The pre-push hook runs `just preflight` — not `just test` — and preflight checks the working tree, not the commits being pushed, so commit what you mean to push for a result that matches; `git push --no-verify` bypasses it. The commit-msg hook enforces the message rules below and names the one that failed, passing the messages Git writes itself (merge, revert, reapply, fixup, squash); `git commit --no-verify` bypasses it.
 
