@@ -61,14 +61,31 @@
   # prettify the dashed catalog names. `input` and `reasoning` come from the
   # engine's own capabilities: Pi only attaches images for a model whose
   # input lists image, and only offers /thinking for reasoning models.
-  entry = label: backend: {
-    id = label;
-    name = lib.replaceStrings ["-"] [" "] label;
-    contextWindow = contextOf backend;
-    maxTokens = backend.maxOutputTokens;
-    reasoning = backend.supportsReasoning;
-    input = ["text"] ++ lib.optional backend.supportsVision "image";
-  };
+  entry = label: backend:
+    {
+      id = label;
+      name = lib.replaceStrings ["-"] [" "] label;
+      contextWindow = contextOf backend;
+      maxTokens = backend.maxOutputTokens;
+      reasoning = backend.supportsReasoning;
+      input = ["text"] ++ lib.optional backend.supportsVision "image";
+    }
+    # Without a budget of its own, a request is capped at the engine's default
+    # (1024 tokens, machines/ixian) whatever /thinking says. Strata reads this
+    # field; it is set here so other clients keep the engine's default.
+    // lib.optionalAttrs backend.supportsReasoning {
+      samplingParamsByThinkingLevel = {
+        low = {
+          reasoning_budget_tokens = 1024;
+        };
+        medium = {
+          reasoning_budget_tokens = 4096;
+        };
+        high = {
+          reasoning_budget_tokens = 16384;
+        };
+      };
+    };
 
   models =
     lib.mapAttrs (name: backend: entry name backend) backendOf
