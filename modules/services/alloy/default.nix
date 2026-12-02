@@ -6,6 +6,10 @@
   ...
 }: let
   alloyCfg = config.homelab.services.alloy;
+
+  # Alloy's own metrics port, which is also where its HTTP server listens. The
+  # account it runs as comes from the table too, via options.nix.
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "alloy";
 in {
   imports = [
     ./auto-upgrade-status.nix
@@ -88,9 +92,10 @@ in {
           };
 
           # The upstream module sets DynamicUser = true, which would allocate
-          # a transient UID at runtime.  We need a stable UID/GID (3000) that
-          # is consistent across reboots and matches the service registry, so
-          # override it in favour of the static user defined below.
+          # a transient UID at runtime. The account has to stay the same across
+          # reboots and match the Registry's alloy identity, so override it in
+          # favour of the static user defined below, whose numbers come from the
+          # table.
           serviceConfig = {
             DynamicUser = lib.mkForce false;
             User = "alloy";
@@ -128,7 +133,7 @@ in {
           source = ./prometheus-node-exporter.alloy;
         };
         "alloy/alloy-self.alloy" = {
-          source = ./alloy-self.alloy;
+          text = import ./alloy-self.nix {port = registry.entry.ports.metrics.number;};
         };
       };
     };

@@ -4,6 +4,8 @@
   lib,
   ...
 }: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "immich";
+
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
   options = {
@@ -24,17 +26,9 @@ in {
             description = "Domain name for the Immich web interface.";
           };
 
-          userId = lib.mkOption {
-            default = 3001;
-            type = lib.types.ints.u16;
-            description = "User ID of Immich user";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            default = 3001;
-            type = lib.types.ints.u16;
-            description = "Group ID of Immich group";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           zfs = zfsOpts {
             serviceName = "Immich";
@@ -45,6 +39,19 @@ in {
             };
             withRestic = true;
           };
+        };
+      };
+    };
+  };
+
+  # The numbers are defined whatever the service is doing on this host, so a host
+  # that disables Immich still says which account it would run as.
+  config = {
+    homelab = {
+      services = {
+        immich = {
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };

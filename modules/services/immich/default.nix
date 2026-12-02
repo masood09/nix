@@ -15,6 +15,11 @@
   resticEnabled = config.homelab.services.restic.enable;
   immichPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.immich;
 
+  # Identity immich's numbers: the web port the service serves and Caddy proxies,
+  # the two OpenTelemetry metrics ports the scrape reads, and the
+  # machine-learning port the server calls.
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "immich";
+
   persistenceHelpers = import ../../../lib/persistence-helpers.nix {inherit lib;};
   systemdHelpers = import ../../../lib/systemd-helpers.nix {inherit lib pkgs;};
   permSvc = systemdHelpers.mkPermissionService {
@@ -75,6 +80,23 @@ in {
 
         mediaLocation = immichCfg.dataDir;
 
+        # The web port is the Registry's, not nixpkgs's default: it is what
+        # Immich serves (`IMMICH_PORT`) and what the Caddy vhost below proxies.
+        port = registry.entry.ports.http.number;
+
+        # The server calls the machine-learning service on this port. nixpkgs
+        # writes both ends as literals with no port option, so a normal-priority
+        # definition would conflict as soon as the table differed: mkForce.
+        environment = {
+          IMMICH_MACHINE_LEARNING_URL = lib.mkForce "http://localhost:${toString registry.entry.ports.machineLearning.number}";
+        };
+
+        machine-learning = {
+          environment = {
+            IMMICH_PORT = lib.mkForce (toString registry.entry.ports.machineLearning.number);
+          };
+        };
+
         database = {
           enable = postgresqlEnabled;
           # nixos-26.05 removed database.enableVectors — pgvecto.rs is gone and
@@ -130,16 +152,16 @@ in {
       permSvc.systemd
       {
         services = {
-          # Enable Immich's OpenTelemetry Prometheus metrics. Ports are set
-          # explicitly (upstream defaults) so the scrape and registry stay in
-          # sync — API on 8081, microservices (jobs) on 8082, both served by the
-          # immich-server process. Localhost/loopback scrape only; not firewalled
-          # open. See modules/services/immich/alloy.nix.
+          # Enable Immich's OpenTelemetry Prometheus metrics. The ports are the
+          # Registry's `metrics` and `microservicesMetrics` numbers for identity
+          # immich, stated here so the listener and the scrape cannot drift apart
+          # — both served by the immich-server process. Localhost/loopback scrape
+          # only; not firewalled open. See modules/services/immich/alloy.nix.
           immich-server = {
             environment = {
               IMMICH_TELEMETRY_INCLUDE = "all";
-              IMMICH_API_METRICS_PORT = "8081";
-              IMMICH_MICROSERVICES_METRICS_PORT = "8082";
+              IMMICH_API_METRICS_PORT = toString registry.entry.ports.metrics.number;
+              IMMICH_MICROSERVICES_METRICS_PORT = toString registry.entry.ports.microservicesMetrics.number;
             };
           };
         };

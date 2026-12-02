@@ -1,5 +1,7 @@
 # Options — Alloy telemetry agent (Loki log shipping, systemd drop rules).
 {lib, ...}: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "alloy";
+
   dropRuleType = lib.types.submodule (_: {
     options = {
       name = lib.mkOption {
@@ -60,17 +62,12 @@ in {
             '';
           };
 
-          userId = lib.mkOption {
-            default = 3000;
-            type = lib.types.ints.u16;
-            description = "User ID of Alloy user";
-          };
+          # Alloy pins a static account (./default.nix overrides the upstream
+          # module's DynamicUser) so the number stays the same across reboots and
+          # on every host that runs the agent.
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            default = 3000;
-            type = lib.types.ints.u16;
-            description = "Group ID of Alloy group";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           loki = {
             systemd = {
@@ -91,6 +88,19 @@ in {
               };
             };
           };
+        };
+      };
+    };
+  };
+
+  # The numbers are defined whatever the agent is doing on this host, so a host
+  # that disables Alloy still says which account it would run as.
+  config = {
+    homelab = {
+      services = {
+        alloy = {
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };
