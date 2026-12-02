@@ -11,6 +11,11 @@
   postgresqlEnabled = config.homelab.services.postgresql.enable;
   postgresqlBackupEnabled = config.homelab.services.postgresql.backup.enable;
   alloyEnabled = config.homelab.services.alloy.enable;
+
+  # Authentik's listen ports. The server's own listeners are set in the host's
+  # sops environment file; what this module writes is the worker's pair, the
+  # Caddy upstream and the metrics scrape target.
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "authentik";
 in {
   imports = [
     ./alloy.nix
@@ -61,7 +66,7 @@ in {
           vhost = {
             useACMEHost = config.networking.domain;
             extraConfig = ''
-              reverse_proxy https://127.0.0.1:9443 {
+              reverse_proxy https://127.0.0.1:${toString registry.entry.ports.http.number} {
                 header_up Host {host}
                 transport http {
                   tls_insecure_skip_verify
@@ -90,8 +95,8 @@ in {
     systemd.services.authentik-worker.serviceConfig.EnvironmentFile = lib.mkForce [
       config.sops.secrets."authentik/.env".path
       (pkgs.writeText "authentik-worker-listeners.env" ''
-        AUTHENTIK_LISTEN__HTTP=127.0.0.1:9001
-        AUTHENTIK_LISTEN__METRICS=127.0.0.1:9301
+        AUTHENTIK_LISTEN__HTTP=127.0.0.1:${toString registry.entry.ports.workerHttp.number}
+        AUTHENTIK_LISTEN__METRICS=127.0.0.1:${toString registry.entry.ports.workerMetrics.number}
       '')
     ];
 

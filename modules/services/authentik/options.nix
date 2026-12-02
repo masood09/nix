@@ -3,7 +3,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "authentik";
+in {
   options = {
     homelab = {
       services = {
@@ -16,11 +18,7 @@
             description = "Domain name for the Authentik web interface.";
           };
 
-          metricsPort = lib.mkOption {
-            type = lib.types.port;
-            default = 9300;
-            description = "Port for Authentik metrics exporter.";
-          };
+          metricsPort = registry.option lib.types.port;
 
           ldapOutpost = {
             enable = lib.mkEnableOption ''
@@ -46,6 +44,19 @@
               onboarded onto forward-auth/proxy-mode SSO must be listed here.
             '';
           };
+        };
+      };
+    };
+  };
+
+  # Defined wherever the module is imported, enabled or not: the table is the
+  # only source of the number, and ./alloy.nix reads the option back as the
+  # scrape target.
+  config = {
+    homelab = {
+      services = {
+        authentik = {
+          metricsPort = registry.entry.ports.metrics.number;
         };
       };
     };
