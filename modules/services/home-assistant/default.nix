@@ -13,8 +13,8 @@
   caddyEnabled = config.services.caddy.enable;
 
   discoveryPorts = {
-    allowedTCPPorts = [21063]; # HomeKit
-    allowedUDPPorts = [5353]; # mDNS
+    allowedTCPPorts = [registry.entry.ports.homekit.number];
+    allowedUDPPorts = [registry.entry.ports.mdns.number];
   };
 
   # Starter configuration.yaml, written only when the file does not exist.
@@ -73,6 +73,8 @@
       datasetServiceName = "zfs-dataset-home-assistant";
     };
   };
+
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "home-assistant";
 in {
   imports = [
     ./options.nix

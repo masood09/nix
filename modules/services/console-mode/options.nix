@@ -4,7 +4,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "console-mode";
+in {
   options = {
     homelab = {
       services = {
@@ -86,17 +88,21 @@
             '';
           };
 
-          userId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3021;
-            description = "UID of the console-mode service user (see docs/service-registry.org).";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            type = lib.types.ints.u16;
-            default = 3021;
-            description = "GID of the console-mode service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the options have no default.
+  config = {
+    homelab = {
+      services = {
+        console-mode = {
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };

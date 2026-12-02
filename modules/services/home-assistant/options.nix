@@ -5,6 +5,7 @@
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "home-assistant";
 in {
   options = {
     homelab = {
@@ -24,16 +25,15 @@ in {
             description = "Directory mounted as the container's /config.";
           };
 
-          listenPort = lib.mkOption {
-            default = 8920;
-            type = lib.types.port;
-            description = "Loopback port Caddy proxies to. Home Assistant's own HTTP port must be set to match in its UI (Settings > System > Network > HTTP server); it cannot be set from YAML since 2026.8.";
-          };
+          # Home Assistant's own HTTP port must be set to match in its UI
+          # (Settings > System > Network > HTTP server); it cannot be set from
+          # YAML since 2026.8.
+          listenPort = registry.option lib.types.port;
 
           openFirewall = lib.mkOption {
             default = false;
             type = lib.types.bool;
-            description = "Whether to open the LAN discovery ports: mDNS (5353/udp) and HomeKit (21063/tcp).";
+            description = "Whether to open the LAN discovery ports: mDNS (udp) and HomeKit (tcp), at the numbers the Registry holds for the home-assistant identity.";
           };
 
           firewallInterfaces = lib.mkOption {
@@ -52,6 +52,17 @@ in {
             };
             withRestic = true;
           };
+        };
+      };
+    };
+  };
+
+  # Set even where the service is off: the option has no default.
+  config = {
+    homelab = {
+      services = {
+        home-assistant = {
+          listenPort = registry.entry.ports.http.number;
         };
       };
     };

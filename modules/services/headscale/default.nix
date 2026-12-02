@@ -26,6 +26,8 @@
       datasetServiceName = "zfs-dataset-headscale";
     };
   };
+
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "headscale";
 in {
   imports = [
     ./alloy.nix
@@ -57,6 +59,10 @@ in {
     services = {
       headscale = {
         inherit (headscaleCfg) enable;
+
+        # Upstream's own listen port, set from the Registry. The upstream option
+        # cannot be read-only, so a host could still move it.
+        port = registry.entry.ports.http.number;
 
         settings = {
           logtail = {

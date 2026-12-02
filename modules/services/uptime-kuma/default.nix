@@ -24,6 +24,8 @@
       datasetServiceName = "zfs-dataset-uptime-kuma";
     };
   };
+
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "uptime-kuma";
 in {
   imports = [
     ./options.nix
@@ -55,6 +57,11 @@ in {
 
         settings = {
           DATA_DIR = uptimeKumaCfg.dataDir;
+
+          # Upstream's default, restated from the Registry so the table decides
+          # it. Freeform settings cannot be read-only, so a host could still
+          # move it.
+          PORT = toString registry.entry.ports.http.number;
         };
       };
 
