@@ -138,6 +138,12 @@
           origin = "upstream";
           note = "LDAP outpost; opened on tailscale0 only (accesscontrolsystem)";
         };
+        ldapMetrics = {
+          number = 9302;
+          protocols = ["tcp"];
+          origin = "upstream";
+          note = "127.0.0.1 only; LDAP outpost metrics";
+        };
       };
     };
     avahi = {

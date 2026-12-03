@@ -12,9 +12,22 @@
   postgresqlBackupEnabled = config.homelab.services.postgresql.backup.enable;
   alloyEnabled = config.homelab.services.alloy.enable;
 
-  # Authentik's listen ports. The server's own listeners are set in the host's
-  # sops environment file; what this module writes is the worker's pair, the
-  # Caddy upstream and the metrics scrape target.
+  # Authentik's listen ports: the server's three listeners, the worker's pair,
+  # the LDAP outpost's metrics listener, the Caddy upstream and the metrics
+  # scrape target all come from identity authentik's entry.
+  #
+  # The server's own listeners are plain upstream options, so normal priority:
+  # authentik-nix declares options for the worker pair and for each outpost's
+  # metrics listener, but not for the server, which reads `listen.http`,
+  # `listen.https` and `listen.metrics` out of `services.authentik.settings`
+  # (freeform YAML rendered to /etc/authentik/config.yml). The read-only helper
+  # cannot cover them: it declares a `homelab.*` option this module owns, and
+  # `settings` is upstream's, holding authentik-nix's own definitions too (its
+  # `listen.trusted_proxy_cidrs` when that nginx is on).
+  #
+  # Reverting these three hands the listeners back to authentik's defaults,
+  # which bind every interface (`[::]:9000`, `[::]:9443`, `[::]:9300` in its
+  # default.yml) and leave the firewall as the only thing keeping them loopback.
   registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "authentik";
 in {
   imports = [
@@ -38,12 +51,37 @@ in {
         settings = {
           disable_startup_analytics = true;
           avatars = "initials";
+
+          # The names cross over: authentik's plain `listen.http` is the health
+          # listener the table calls `health`, and `listen.https` is the
+          # application the table calls `http`.
+          #
+          # Loopback, matching the table's notes. authentik reads its environment
+          # *after* the config file, so an `AUTHENTIK_LISTEN__*` line in the
+          # host's environment file outranks these: the file must carry no line
+          # restating 9000, 9443 or 9300.
+          #
+          # One-element lists, as authentik's own default.yml writes them. Its
+          # config loader parses these keys as lists and splits a scalar only for
+          # the `AUTHENTIK_LISTEN__*` environment names, so a bare string here
+          # would fail to deserialize.
+          listen = {
+            http = ["127.0.0.1:${toString registry.entry.ports.health.number}"];
+            https = ["127.0.0.1:${toString registry.entry.ports.http.number}"];
+            metrics = ["127.0.0.1:${toString registry.entry.ports.metrics.number}"];
+          };
         };
       };
 
       authentik-ldap = lib.mkIf authentikCfg.ldapOutpost.enable {
         enable = true;
         environmentFile = config.sops.secrets."authentik/ldap-outpost.env".path;
+
+        # The outpost's own metrics listener. Its LDAP listener is the table's
+        # `ldap` row, which no option exposes: authentik's default.yml puts it
+        # on the wire, and the outpost has to answer on the tailnet interface,
+        # so only the metrics side is pinned here.
+        listenMetrics = "127.0.0.1:${toString registry.entry.ports.ldapMetrics.number}";
       };
 
       caddy = lib.mkIf caddyEnabled {
@@ -88,10 +126,13 @@ in {
       };
     };
 
-    # The shared environment file contains the server listener values. Since
-    # authentik 2026.8, systemd's EnvironmentFile overrides authentik-nix's
-    # dedicated worker ports, causing the worker to occupy 9000/9300 before
-    # the server starts and leaving the server in an address-in-use loop.
+    # The worker's pair still needs its own EnvironmentFile, listed after the
+    # host's secret file. authentik-nix writes the worker's ports as unit
+    # Environment=, and since authentik 2026.8 a systemd EnvironmentFile
+    # outranks those, so a worker picking the server's 9000/9300 out of the
+    # environment file occupies them before the server starts and leaves the
+    # server in an address-in-use loop. The last file listed wins whatever the
+    # secret file holds; the server's own listeners go through `settings` above.
     systemd.services.authentik-worker.serviceConfig.EnvironmentFile = lib.mkForce [
       config.sops.secrets."authentik/.env".path
       (pkgs.writeText "authentik-worker-listeners.env" ''
