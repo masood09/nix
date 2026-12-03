@@ -26,6 +26,8 @@
     };
   };
   registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "karakeep";
+  # Karakeep's search backend is its own identity: identity meilisearch's API port.
+  meilisearchRegistry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "meilisearch";
 in {
   imports = [
     ./options.nix
@@ -102,6 +104,8 @@ in {
       };
 
       meilisearch = {
+        listenPort = meilisearchRegistry.entry.ports.api.number;
+
         settings = {
           no_analytics = true;
         };
