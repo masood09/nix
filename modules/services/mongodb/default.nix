@@ -35,6 +35,10 @@
   registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "mongodb";
   mongoPort = toString registry.entry.ports.mongodb.number;
 
+  # Identity mongodb-exporter's metrics port: the exporter unit and the Alloy
+  # scrape of it read the same row.
+  exporterRegistry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "mongodb-exporter";
+
   # Exporter launcher that keeps the mongo credential out of the Nix store and
   # process arguments: read the root password at runtime and pass the connection
   # string via MONGODB_URI (which percona mongodb_exporter reads), rather than the
@@ -93,6 +97,7 @@ in {
           mongodb = lib.mkIf alloyEnabled {
             enable = true;
             listenAddress = "127.0.0.1";
+            port = exporterRegistry.entry.ports.metrics.number;
           };
         };
       };

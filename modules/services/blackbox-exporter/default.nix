@@ -14,6 +14,9 @@
 }: let
   cfg = config.homelab.services.blackbox-exporter;
 
+  # Identity blackbox-exporter's metrics port, shared with ./alloy.nix's scrape.
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "blackbox-exporter";
+
   blackboxConfig = (pkgs.formats.yaml {}).generate "blackbox-exporter.yml" {
     modules = {
       http_2xx = {
@@ -56,6 +59,7 @@ in {
           blackbox = {
             enable = true;
             listenAddress = "127.0.0.1";
+            port = registry.entry.ports.metrics.number;
             configFile = blackboxConfig;
           };
         };
