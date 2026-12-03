@@ -3,7 +3,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "garage";
+in {
   options = {
     homelab = {
       services = {
@@ -40,17 +42,9 @@
             description = "Directory for Garage object data storage.";
           };
 
-          userId = lib.mkOption {
-            default = 3006;
-            type = lib.types.ints.u16;
-            description = "UID for the Garage service user.";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            default = 3006;
-            type = lib.types.ints.u16;
-            description = "GID for the Garage service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
           rpc = {
             listenAddress = lib.mkOption {
@@ -59,16 +53,17 @@
               description = "Address for the Garage RPC server to bind to.";
             };
 
-            port = lib.mkOption {
-              type = lib.types.port;
-              default = 3901;
-              description = "Port for the Garage RPC server.";
-            };
+            port = registry.option lib.types.port;
 
+            # Not Registry-backed: it names the address to advertise as well as the
+            # port, so it holds a string rather than the single Number a
+            # Registry-backed option carries. Its port is therefore read from the
+            # table's rpc Allocation instead of written out, so it cannot drift from
+            # the port the module binds.
             publicAddress = lib.mkOption {
               type = lib.types.str;
-              default = "127.0.0.1:3901";
-              description = "Public address advertised to other Garage nodes.";
+              default = "127.0.0.1:${toString registry.entry.ports.rpc.number}";
+              description = "Public address advertised to other Garage nodes, on the port identity garage's rpc Allocation holds (lib/registry.nix).";
             };
           };
 
@@ -79,11 +74,7 @@
               description = "Address for the S3 API server to bind to.";
             };
 
-            port = lib.mkOption {
-              type = lib.types.port;
-              default = 3900;
-              description = "Port for the S3 API server.";
-            };
+            port = registry.option lib.types.port;
 
             region = lib.mkOption {
               type = lib.types.str;
@@ -98,11 +89,9 @@
               default = "127.0.0.1";
               description = "Address for the Garage admin API to bind to.";
             };
-            port = lib.mkOption {
-              type = lib.types.port;
-              default = 3903;
-              description = "Port for the Garage admin API.";
-            };
+            # Also serves /metrics, which is why ./alloy.nix scrapes it and the
+            # table holds no separate metrics Allocation for Garage.
+            port = registry.option lib.types.port;
           };
 
           # Core garage config
@@ -146,6 +135,23 @@
               description = "ZFS properties for data dataset (large objects).";
             };
           };
+        };
+      };
+    };
+  };
+
+  # Defined wherever the module is imported, enabled or not: the Registry-backed
+  # options have no default, and lib/registry-option-check.nix judges the options of
+  # a disabled service too.
+  config = {
+    homelab = {
+      services = {
+        garage = {
+          s3.port = registry.entry.ports.s3.number;
+          rpc.port = registry.entry.ports.rpc.number;
+          admin.port = registry.entry.ports.admin.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };
