@@ -1,5 +1,7 @@
 # Homelab options — monitoring server (Uptime Kuma).
-{
+let
+  table = import ../../lib/registry.nix;
+in {
   config = {
     homelab = {
       purpose = "Monitoring & Service Health (Uptime Kuma)";
@@ -80,9 +82,10 @@
           # Velocity's forced-hosts map only recognizes forever., so that's
           # the actual player-facing address. Bare tcp_connect can't tell a
           # per-backend crash from a proxy crash (both hit the same Velocity
-          # listener), but at least confirms the public proxy port is reachable.
+          # listener), but at least confirms the public proxy port is reachable,
+          # which is identity minecraft's `velocity` entry in lib/registry.nix.
           tcpTargets = [
-            "forever.minecraft.mantannest.com:25565"
+            "forever.minecraft.mantannest.com:${toString table.identities.minecraft.ports.velocity.number}"
           ];
         };
 

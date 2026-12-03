@@ -1,6 +1,8 @@
 # Homelab options — ThinkPad T490 laptop with Niri desktop, bluetooth, fingerprint, gaming.
 # Dual-user machine: zainahmed (desktop, no sudo) + masoodahmed (sudo/SSH admin, no desktop).
-{lib, ...}: {
+{lib, ...}: let
+  table = import ../../lib/registry.nix;
+in {
   config = {
     # Passwordless sudo for wheel — masoodahmed administers via SSH (server-style).
     # zainahmed is not in wheel, so this has no effect on the desktop user.
@@ -96,8 +98,11 @@
       # Desktop-only user — no sudo. Retains networkmanager, audio, input,
       # video groups for full desktop functionality (WiFi, sound, brightness,
       # fingerprint). Admin tasks are handled by masoodahmed (see _users.nix).
+      # Identity zainahmed's uid from lib/registry.nix: human UIDs are unique
+      # fleet-wide, and changing one needs the chown runbook in
+      # machines/ixian/install.org.
       primaryUser = {
-        userId = 1001;
+        userId = table.identities.zainahmed.uid.number;
         userName = "zainahmed";
         wheel = false;
       };
