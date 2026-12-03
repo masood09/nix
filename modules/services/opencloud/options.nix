@@ -3,7 +3,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "opencloud";
+in {
   options = {
     homelab = {
       services = {
@@ -34,23 +36,11 @@
             description = "Log verbosity level for OpenCloud.";
           };
 
-          userId = lib.mkOption {
-            default = 3008;
-            type = lib.types.ints.u16;
-            description = "UID for the OpenCloud service user.";
-          };
+          userId = registry.option lib.types.ints.u16;
 
-          groupId = lib.mkOption {
-            default = 3008;
-            type = lib.types.ints.u16;
-            description = "GID for the OpenCloud service group.";
-          };
+          groupId = registry.option lib.types.ints.u16;
 
-          port = lib.mkOption {
-            type = lib.types.port;
-            default = 8905;
-            description = "Port for the OpenCloud HTTP server.";
-          };
+          port = registry.option lib.types.port;
 
           oidc = {
             clientId = lib.mkOption {
@@ -67,27 +57,20 @@
           };
 
           collabora = {
-            port = lib.mkOption {
-              type = lib.types.port;
-              default = 8906;
-              description = "Port for the Collabora Online document editor.";
-            };
+            # The Allocation is the port the host publishes; Collabora listens on 9980
+            # inside the container, which the table's note records instead of numbering
+            # as an Allocation of its own.
+            port = registry.option lib.types.port;
           };
 
           wopi = {
-            port = lib.mkOption {
-              type = lib.types.port;
-              default = 8907;
-              description = "Port for the WOPI (Web Application Open Platform Interface) server.";
-            };
+            port = registry.option lib.types.port;
           };
 
           metrics = {
-            port = lib.mkOption {
-              type = lib.types.port;
-              default = 8908;
-              description = "Port for the OpenCloud metrics endpoint.";
-            };
+            # The opencloud container's own debug address (9205) on a second published
+            # port, so the table holds no separate process for it.
+            port = registry.option lib.types.port;
           };
 
           zfs = {
@@ -213,6 +196,24 @@
               };
             };
           };
+        };
+      };
+    };
+  };
+
+  # Defined wherever the module is imported, enabled or not: the Registry-backed
+  # options have no default, and lib/registry-option-check.nix judges the options of
+  # a disabled service too.
+  config = {
+    homelab = {
+      services = {
+        opencloud = {
+          port = registry.entry.ports.http.number;
+          collabora.port = registry.entry.ports.collabora.number;
+          wopi.port = registry.entry.ports.wopi.number;
+          metrics.port = registry.entry.ports.metrics.number;
+          userId = registry.entry.uid.number;
+          groupId = registry.gid;
         };
       };
     };
