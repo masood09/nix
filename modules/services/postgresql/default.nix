@@ -10,6 +10,13 @@
   postgresqlCfg = homelabCfg.services.postgresql;
   backupCfg = postgresqlCfg.backup;
   persistenceHelpers = import ../../../lib/persistence-helpers.nix {inherit lib;};
+
+  # Identity postgresql's listen port and identity postgres-exporter's metrics
+  # port. Both are upstream defaults today, but the table is the authority: the
+  # firewall line, the exporter unit and every service that reaches the
+  # database through services.postgresql.settings.port move with the row.
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "postgresql";
+  exporterRegistry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "postgres-exporter";
 in {
   imports = [
     ./alloy.nix
@@ -73,6 +80,10 @@ in {
       postgresql = {
         inherit (postgresqlCfg) enable enableTCPIP package dataDir;
 
+        settings = {
+          port = registry.entry.ports.postgresql.number;
+        };
+
         authentication = lib.mkDefault ''
           # TYPE  DATABASE        USER            ADDRESS                 METHOD
 
@@ -100,6 +111,7 @@ in {
           postgres = {
             enable = true;
             listenAddress = "127.0.0.1";
+            port = exporterRegistry.entry.ports.metrics.number;
             runAsLocalSuperUser = true;
           };
         };

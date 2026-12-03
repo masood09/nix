@@ -11,6 +11,9 @@
   anyManagedDatasets = (lib.attrNames (lib.filterAttrs (_: v: v.enable or false) homelabCfg.zfs.datasets)) != [];
 
   enableZFS = (homelabCfg.isRootZFS or false) || anyManagedDatasets;
+
+  # Identity zfs-exporter's metrics port, shared with ./alloy.nix's scrape.
+  exporterRegistry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "zfs-exporter";
 in {
   imports = [
     ./alloy.nix
@@ -52,6 +55,7 @@ in {
           zfs = lib.mkIf homelabCfg.services.alloy.enable {
             enable = true;
             listenAddress = "127.0.0.1";
+            port = exporterRegistry.entry.ports.metrics.number;
           };
         };
       };

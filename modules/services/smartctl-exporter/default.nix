@@ -10,6 +10,9 @@
   ...
 }: let
   cfg = config.homelab.services.smartctl-exporter;
+
+  # Identity smartctl-exporter's metrics port, shared with ./alloy.nix's scrape.
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "smartctl-exporter";
 in {
   imports = [
     ./alloy.nix
@@ -35,6 +38,7 @@ in {
           smartctl = {
             enable = true;
             listenAddress = "127.0.0.1";
+            port = registry.entry.ports.metrics.number;
           };
         };
       };

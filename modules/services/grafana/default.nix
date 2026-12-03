@@ -17,6 +17,12 @@
 
   customDashboards = import ./dashboards {inherit lib pkgs;};
 
+  # Identity grafana's HTTP listener. The upstream option is written at normal
+  # priority (not a read-only Registry option) so a host could still override
+  # it; the Caddy vhost and ./alloy.nix both read the option back, so they move
+  # with the table.
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "grafana";
+
   persistenceHelpers = import ../../../lib/persistence-helpers.nix {inherit lib;};
   systemdHelpers = import ../../../lib/systemd-helpers.nix {inherit lib pkgs;};
   permSvc = systemdHelpers.mkPermissionService {
@@ -262,6 +268,7 @@ in {
           };
 
           server = {
+            http_port = registry.entry.ports.http.number;
             enforce_domain = true;
             enable_gzip = true;
             domain = grafanaCfg.webDomain;

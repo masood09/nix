@@ -12,6 +12,10 @@
 
   prometheusDataDir = "/var/lib/${config.services.prometheus.stateDir}";
 
+  # Identity prometheus's HTTP listener, which the Caddy vhost below and every
+  # Alloy remote_write target read back from the upstream option.
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "prometheus";
+
   persistenceHelpers = import ../../../lib/persistence-helpers.nix {inherit lib;};
   systemdHelpers = import ../../../lib/systemd-helpers.nix {inherit lib pkgs;};
   permSvc = systemdHelpers.mkPermissionService {
@@ -60,6 +64,7 @@ in {
 
         enable = true;
         listenAddress = "127.0.0.1";
+        port = registry.entry.ports.http.number;
         webExternalUrl = "https://${cfg.webDomain}";
 
         extraFlags = [
