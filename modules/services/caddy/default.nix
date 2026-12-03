@@ -10,6 +10,12 @@
   caddyEnabled = homelabCfg.services.caddy.enable;
   acmeCfg = homelabCfg.services.acme;
   persistenceHelpers = import ../../../lib/persistence-helpers.nix {inherit lib;};
+
+  # Identity caddy's listener numbers: the two ports every vhost lands on, and
+  # the admin API, which also serves /metrics and is ./alloy.nix's scrape
+  # target. There is no `services.caddy.admin` option in nixpkgs, so the admin
+  # address goes into the Caddyfile's global options at normal priority.
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "caddy";
 in {
   imports = [
     ./alloy.nix
@@ -21,9 +27,15 @@ in {
       caddy = {
         enable = true;
 
+        httpPort = registry.entry.ports.redirect.number;
+        httpsPort = registry.entry.ports.tls.number;
+
         # Global options:
-        #  - `metrics` exposes Prometheus metrics on the admin API endpoint
-        #    (127.0.0.1:2019/metrics); `per_host` adds a host label so request
+        #  - `admin` names the admin API listener, so the port identity caddy's
+        #    `admin` row allocates is written once here rather than left to
+        #    Caddy's built-in default.
+        #  - `metrics` exposes Prometheus metrics on that admin endpoint
+        #    (/metrics); `per_host` adds a host label so request
         #    rate / status classes / latency break down per virtualHost. Scraped
         #    by ./alloy.nix.
         #  - The `access_journal` named logger tees every site's access log to
@@ -34,6 +46,8 @@ in {
         #    same http.log.access.* entries without touching the 18 per-vhost
         #    definitions or their file loggers.
         globalConfig = ''
+          admin localhost:${toString registry.entry.ports.admin.number}
+
           metrics {
             per_host
           }
