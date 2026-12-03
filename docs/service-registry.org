@@ -201,7 +201,7 @@ Next free: *8900*
 - Name: =port-8080=
 - Identities: headscale, sabnzbd
 - Reason: Both are on 8080, on different hosts. Headscale's move to its reserved 8917 is separate work.
-- Tracking: https://github.com/masood09/nix/issues/160
+- Tracking: https://github.com/masood09/nix/issues/208
 
 ** Dropped pin: navidrome UID
 

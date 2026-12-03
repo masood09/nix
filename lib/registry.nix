@@ -1130,7 +1130,7 @@
       number = 8080;
       identities = ["headscale" "sabnzbd"];
       reason = "Both are on 8080, on different hosts. Headscale's move to its reserved 8917 is separate work.";
-      tracking = "https://github.com/masood09/nix/issues/160";
+      tracking = "https://github.com/masood09/nix/issues/208";
     };
     port-5353 = {
       kind = "collision";
