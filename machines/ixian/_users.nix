@@ -1,6 +1,7 @@
 # Console gaming account, plus the homelab.desktop.gaming.user binding that names it.
 {config, ...}: let
   gamingUser = config.homelab.desktop.gaming.user;
+  table = import ../../lib/registry.nix;
 in {
   config = {
     # Deliberately not homelab.primaryUser: on ixian the primary user is the
@@ -18,12 +19,14 @@ in {
       users = {
         ${gamingUser} = {
           isNormalUser = true;
-          # Human UIDs are unique fleet-wide, like service UIDs: 1001 belongs to
-          # zainahmed on sonic, so this console account takes the next free one
-          # (see docs/service-registry.org). NixOS rewrites /etc/passwd but never
-          # re-owns the already-persisted home directory, so a change here needs
-          # the chown runbook in machines/ixian/install.org.
-          uid = 1002;
+          # Identity keys are usernames for a human, so this console account's
+          # uid comes from identity voyageonwheels' entry in lib/registry.nix.
+          # Human UIDs are unique fleet-wide — 1001 is zainahmed on sonic — and a
+          # console account missing from the table is a new identity to add there.
+          # NixOS rewrites /etc/passwd but never re-owns the already-persisted
+          # home, so a change here needs the chown runbook in
+          # machines/ixian/install.org.
+          uid = table.identities.${gamingUser}.uid.number;
           description = gamingUser;
 
           extraGroups = [

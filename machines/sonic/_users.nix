@@ -1,13 +1,18 @@
 # Admin user for remote management — sudo (wheel) + SSH access, no desktop.
 # masoodahmed's home is not persisted (tmpfs root wipes it on reboot);
 # this account exists solely for SSH-in administration.
-{config, ...}: {
+{config, ...}: let
+  table = import ../../lib/registry.nix;
+in {
   config = {
     users = {
       users = {
         masoodahmed = {
           isNormalUser = true;
-          uid = 1000;
+          # Identity masoodahmed's uid from lib/registry.nix — "Admin on every
+          # machine", so this number matches every other host. Changing a human
+          # UID needs the chown runbook in machines/ixian/install.org.
+          uid = table.identities.masoodahmed.uid.number;
           description = "masoodahmed";
 
           extraGroups = [

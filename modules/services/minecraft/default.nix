@@ -14,8 +14,6 @@
 
   minecraftPackages = inputs.nix-minecraft.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   dataDir = "/srv/minecraft";
-  publicPort = 25565;
-  foreverServerPort = 25567;
 
   serverNames = [
     "velocity"
@@ -28,7 +26,7 @@
   serverProperties = {
     forever = {
       server-ip = "127.0.0.1";
-      server-port = foreverServerPort;
+      server-port = cfg.foreverPort;
       gamemode = "survival";
       difficulty = "easy";
       motd = "Forever Minecraft Server";
@@ -50,7 +48,7 @@
 
   velocityConfig = {
     config-version = "2.7";
-    bind = "0.0.0.0:${toString publicPort}";
+    bind = "0.0.0.0:${toString cfg.velocityPort}";
     motd = "Masood's Minecraft Server";
     show-max-players = 20;
     online-mode = false;
@@ -62,7 +60,7 @@
     enable-player-address-logging = true;
 
     servers = {
-      forever = "127.0.0.1:${toString foreverServerPort}";
+      forever = "127.0.0.1:${toString cfg.foreverPort}";
       try = ["forever"];
     };
 
@@ -203,13 +201,13 @@ in {
     users = {
       users = {
         minecraft = {
-          uid = 3014;
+          uid = cfg.userId;
         };
       };
 
       groups = {
         minecraft = {
-          gid = 3014;
+          gid = cfg.groupId;
         };
       };
     };
@@ -249,7 +247,7 @@ in {
     networking = {
       firewall = lib.mkIf cfg.openFirewall {
         allowedTCPPorts = [
-          publicPort
+          cfg.velocityPort
         ];
       };
     };

@@ -9,6 +9,10 @@
   ...
 }: let
   isDesktop = config.homelab.role == "desktop";
+  # Identity masoodahmed owns the UID the fleet's default primary user gets. The
+  # option stays a plain one rather than Registry-backed: a host whose primary
+  # user is someone else defines its own, and sonic sets identity zainahmed's.
+  table = import ../../lib/registry.nix;
 in {
   imports = [
     ../shared/options.nix
@@ -50,7 +54,7 @@ in {
       # the shared schema must not declare it.
       primaryUser = {
         userId = lib.mkOption {
-          default = 1000;
+          default = table.identities.masoodahmed.uid.number;
           type = lib.types.int;
           description = ''
             User ID of the user

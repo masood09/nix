@@ -31,20 +31,24 @@
 
   macCredential = "ixian-mac:${config.sops.secrets."wol/ixian-mac".path}";
   wol30 = ["network-addresses-wol30.service"];
+  registry = (import ../../lib/registry-option.nix {inherit lib;}).forIdentity "wake-proxy";
 in {
   options = {
     homelab = {
       wakeProxy = {
-        port = lib.mkOption {
-          type = lib.types.port;
-          default = 8926;
-          description = "Loopback port of the ixian wake proxy (lib/registry.nix).";
-        };
+        port = registry.option lib.types.port;
       };
     };
   };
 
   config = {
+    # The port is identity wake-proxy's, whatever the service is doing here.
+    homelab = {
+      wakeProxy = {
+        port = registry.entry.ports.api.number;
+      };
+    };
+
     systemd = {
       services = {
         wake-ixian = {
