@@ -146,7 +146,7 @@
           number = 5353;
           protocols = ["udp"];
           origin = "upstream";
-          note = "mDNS on usul, for printer discovery";
+          note = "mDNS on usul, for printer discovery; nixpkgs' Avahi hardcodes 5353 in its firewall rule, so no option can read this row";
         };
       };
     };
@@ -722,7 +722,7 @@
           number = 9100;
           protocols = ["tcp"];
           origin = "upstream";
-          note = "Upstream default (via Alloy)";
+          note = "Reserved, nothing binds it: Alloy collects node metrics with its own `prometheus.exporter.unix` component, which serves no HTTP endpoint, and no host enables nixpkgs' node exporter. The row is the number a future node exporter must take";
         };
       };
     };
