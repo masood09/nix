@@ -22,6 +22,7 @@
       datasetServiceName = "zfs-dataset-tailscale";
     };
   };
+  registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "tailscale";
 in {
   imports = [
     ./options.nix
@@ -48,6 +49,10 @@ in {
 
         authKeyFile = config.sops.secrets."tailscale/preauth-key".path;
         disableUpstreamLogging = true;
+
+        # Identity tailscale's WireGuard listener, which the upstream module
+        # also opens in the firewall.
+        port = registry.entry.ports.wireguard.number;
 
         extraUpFlags =
           [
