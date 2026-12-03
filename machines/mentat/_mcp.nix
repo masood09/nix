@@ -93,6 +93,15 @@
   # any subset. Grouping servers into a shared bundle is a local override here
   # (obs = ["grafana" "nixos"]; the gateway serves /mcp/grafana,nixos).
   bundles = lib.mapAttrs (name: _: [name]) litellmCfg.mcpServers;
+
+  # Each server is its own Registry identity, so the option and the number it
+  # holds come from one identity name and cannot disagree.
+  registry = import ../../lib/registry-option.nix {inherit lib;};
+  mcpGrafanaRegistry = registry.forIdentity "mcp-grafana";
+  mcpNixosRegistry = registry.forIdentity "mcp-nixos";
+  mcpHomeAssistantRegistry = registry.forIdentity "mcp-homeassistant";
+  mcpSearxngRegistry = registry.forIdentity "mcp-searxng";
+
   # heartbeat's address on mentat's own subnet (the server VLAN): the only
   # private destination mcp-searxng may reach. MagicDNS would resolve
   # SearXNG's domain to heartbeat's tailnet address, which stays blocked, so
@@ -130,35 +139,19 @@ in {
     homelab = {
       mcp = {
         grafana = {
-          port = lib.mkOption {
-            type = lib.types.port;
-            default = 8927;
-            description = "Loopback port of the Grafana MCP server (lib/registry.nix).";
-          };
+          port = mcpGrafanaRegistry.option lib.types.port;
         };
 
         nixos = {
-          port = lib.mkOption {
-            type = lib.types.port;
-            default = 8928;
-            description = "Loopback port of the NixOS MCP server (lib/registry.nix).";
-          };
+          port = mcpNixosRegistry.option lib.types.port;
         };
 
         homeassistant = {
-          port = lib.mkOption {
-            type = lib.types.port;
-            default = 8929;
-            description = "Loopback port of the Home Assistant MCP server (lib/registry.nix).";
-          };
+          port = mcpHomeAssistantRegistry.option lib.types.port;
         };
 
         searxng = {
-          port = lib.mkOption {
-            type = lib.types.port;
-            default = 8931;
-            description = "Loopback port of the SearXNG MCP server (lib/registry.nix).";
-          };
+          port = mcpSearxngRegistry.option lib.types.port;
         };
 
         # Named groups of servers, offered to clients one connection per
@@ -181,6 +174,27 @@ in {
   };
 
   config = {
+    # Loopback ports, one per server, from each server's own identity.
+    homelab = {
+      mcp = {
+        grafana = {
+          port = mcpGrafanaRegistry.entry.ports.api.number;
+        };
+
+        nixos = {
+          port = mcpNixosRegistry.entry.ports.api.number;
+        };
+
+        homeassistant = {
+          port = mcpHomeAssistantRegistry.entry.ports.api.number;
+        };
+
+        searxng = {
+          port = mcpSearxngRegistry.entry.ports.api.number;
+        };
+      };
+    };
+
     assertions = [
       {
         assertion = lib.all (b: lib.all (s: litellmCfg.mcpServers ? ${s}) b) (lib.attrValues bundles);
