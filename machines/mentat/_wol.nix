@@ -38,7 +38,7 @@ in {
         port = lib.mkOption {
           type = lib.types.port;
           default = 8926;
-          description = "Loopback port of the ixian wake proxy (docs/service-registry.org).";
+          description = "Loopback port of the ixian wake proxy (lib/registry.nix).";
         };
       };
     };

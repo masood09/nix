@@ -133,7 +133,7 @@ in {
           port = lib.mkOption {
             type = lib.types.port;
             default = 8927;
-            description = "Loopback port of the Grafana MCP server (docs/service-registry.org).";
+            description = "Loopback port of the Grafana MCP server (lib/registry.nix).";
           };
         };
 
@@ -141,7 +141,7 @@ in {
           port = lib.mkOption {
             type = lib.types.port;
             default = 8928;
-            description = "Loopback port of the NixOS MCP server (docs/service-registry.org).";
+            description = "Loopback port of the NixOS MCP server (lib/registry.nix).";
           };
         };
 
@@ -149,7 +149,7 @@ in {
           port = lib.mkOption {
             type = lib.types.port;
             default = 8929;
-            description = "Loopback port of the Home Assistant MCP server (docs/service-registry.org).";
+            description = "Loopback port of the Home Assistant MCP server (lib/registry.nix).";
           };
         };
 
@@ -157,7 +157,7 @@ in {
           port = lib.mkOption {
             type = lib.types.port;
             default = 8931;
-            description = "Loopback port of the SearXNG MCP server (docs/service-registry.org).";
+            description = "Loopback port of the SearXNG MCP server (lib/registry.nix).";
           };
         };
 
