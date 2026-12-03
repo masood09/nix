@@ -1,6 +1,7 @@
 # Sops secret declarations — paths, owners, and restart triggers for this machine.
 {config, ...}: let
   ph = config.sops.placeholder;
+  table = import ../../lib/registry.nix;
 in {
   config = {
     sops = {
@@ -76,7 +77,7 @@ in {
           content = ''
             LITELLM_MASTER_KEY=${ph."litellm/master-key"}
             LITELLM_SALT_KEY=${ph."litellm/salt-key"}
-            DATABASE_URL=postgresql://litellm:${ph."litellm/db-password"}@heartbeat.dns.headscale.mantannest.com:5432/litellm
+            DATABASE_URL=postgresql://litellm:${ph."litellm/db-password"}@heartbeat.dns.headscale.mantannest.com:${toString table.identities.postgresql.ports.postgresql.number}/litellm
             BACKEND_KEY=${ph."llm/backend-key"}
             GENERIC_CLIENT_SECRET=${ph."litellm/authentik-client-secret"}
             GITHUB_MCP_TOKEN=${ph."github/mcp-token"}

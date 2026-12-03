@@ -6,6 +6,7 @@
 }: let
   caddyEnabled = config.services.caddy.enable;
   matrixCfg = config.homelab.services.matrix;
+  table = import ../../lib/registry.nix;
 
   clientConfig = {
     "m.homeserver".base_url = "https://${matrixCfg.rootDomain}";
@@ -76,7 +77,7 @@ in {
           "keep.${config.networking.domain}" = {
             useACMEHost = config.networking.domain;
             extraConfig = ''
-              reverse_proxy http://100.64.0.21:8904
+              reverse_proxy http://100.64.0.21:${toString table.identities.karakeep.ports.http.number}
             '';
           };
         };

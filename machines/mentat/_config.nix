@@ -3,7 +3,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  table = import ../../lib/registry.nix;
+in {
   config = {
     homelab = {
       purpose = "Secondary DNS (DNS Filtering) & LiteLLM gateway";
@@ -85,7 +87,7 @@
               };
             };
             heartbeat = {
-              apiBase = "http://heartbeat.dns.headscale.mantannest.com:8921/v1";
+              apiBase = "http://heartbeat.dns.headscale.mantannest.com:${toString table.identities.llama-cpp.ports.api.number}/v1";
               models = [
                 "gemma-4-e4b"
                 "gemma-4-e4b-uncensored"
@@ -113,7 +115,7 @@
             # llama-cpp) is what clients see; LiteLLM tracks context per
             # backend, not per model.
             heartbeat-agent = {
-              apiBase = "http://heartbeat.dns.headscale.mantannest.com:8921/v1";
+              apiBase = "http://heartbeat.dns.headscale.mantannest.com:${toString table.identities.llama-cpp.ports.api.number}/v1";
               models = ["lfm3-1-7b"];
               # LFM3-1.7B has no projector in llama-cpp.models, so this backend
               # keeps supportsVision false, and its template's default thinking

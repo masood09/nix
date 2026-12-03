@@ -32,6 +32,7 @@
   macCredential = "ixian-mac:${config.sops.secrets."wol/ixian-mac".path}";
   wol30 = ["network-addresses-wol30.service"];
   registry = (import ../../lib/registry-option.nix {inherit lib;}).forIdentity "wake-proxy";
+  table = import ../../lib/registry.nix;
 in {
   options = {
     homelab = {
@@ -91,7 +92,7 @@ in {
                 "--upstream-host"
                 "ixian.dns.headscale.${config.networking.domain}"
                 "--upstream-port"
-                "8922"
+                (toString table.identities.model-router.ports.api.number)
               ]
               # Answered without waking ixian when LiteLLM (every 5 min) or a
               # client asks for the model list while ixian sleeps.
