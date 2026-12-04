@@ -8,6 +8,7 @@
     ./actual
     ./alloy
     ./arr
+    ./attic
     ./aurral
     ./authentik
     ./babybuddy

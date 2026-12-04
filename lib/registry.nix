@@ -85,6 +85,21 @@
         note = "Grafana telemetry agent (logs/metrics shipping)";
       };
     };
+    attic = {
+      ports = {
+        http = {
+          number = 8900;
+          protocols = ["tcp"];
+          origin = "assigned";
+          note = "guild; 127.0.0.1 only, behind Caddy (cache.<domain>)";
+        };
+      };
+      uid = {
+        number = 3025;
+        origin = "assigned";
+        note = "Attic binary cache (guild)";
+      };
+    };
     aurral = {
       ports = {
         http = {

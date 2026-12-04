@@ -1,0 +1,72 @@
+#+TITLE: Setting up the Attic cache
+#+OPTIONS: toc:nil
+
+Once per new server, including after its disk was lost. Replace =<domain>= with
+the fleet's domain.
+
+* 1. Add the token key
+
+Attic signs upload tokens with this key, and the host does not build without it.
+Generate it, then add the output as
+=attic: token-key:= in the host's secrets:
+
+#+begin_src sh
+openssl genrsa -traditional 4096 | base64 -w0
+sops machines/guild/secrets.sops.yaml
+#+end_src
+
+Changing the key later cancels every token.
+
+* 2. Add the DNS records
+
+=cache.<domain>= has to resolve to guild in two places, and not in public DNS:
+
+- on the tailnet: Headscale's extra records, with guild's tailnet address
+- on the home network: the LAN's DNS, with guild's LAN address
+
+* 3. Create the cache
+
+Deploy guild. Then, on guild, make a token that is valid for an hour:
+
+#+begin_src sh
+sudo atticd-atticadm make-token --sub setup --validity '1 hour' \
+  --create-cache fleet --configure-cache fleet --pull fleet --push fleet
+#+end_src
+
+On any machine that reaches the cache, with that token:
+
+#+begin_src sh
+nix shell nixpkgs#attic-client
+attic login guild https://cache.<domain> <token>
+attic cache create fleet --public
+attic cache info fleet
+#+end_src
+
+=--public= allows downloads without a token. The last command shows the public
+key that hosts need in order to trust the cache. A new cache has a new key.
+
+* 4. Check it
+
+Upload a package that =cache.nixos.org= doesn't have:
+
+#+begin_src sh
+date > cache-test
+path=$(nix-store --add cache-test)
+attic push fleet "$path"
+echo "$path"
+#+end_src
+
+Download it on another machine on the tailnet, and on one on the home network.
+Use the path printed above and the public key from step 3:
+
+#+begin_src sh
+nix copy --from https://cache.<domain>/fleet --to /tmp/cache-test \
+  --option trusted-public-keys '<public key>' <path>
+#+end_src
+
+Uploads without a token have to fail:
+
+#+begin_src sh
+attic login anonymous https://cache.<domain>
+attic push anonymous:fleet "$path"
+#+end_src

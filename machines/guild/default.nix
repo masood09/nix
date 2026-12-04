@@ -1,5 +1,5 @@
-# guild — Lenovo ThinkCentre M920 (i5-8500, 64 GB): the fleet's future CI/CD
-# and binary-cache server, and a host for a Hermes agent under its own user.
+# guild — Lenovo ThinkCentre M920 (i5-8500, 64 GB): the fleet's binary-cache
+# server, with CI/CD to come, and a host for a Hermes agent under its own user.
 # Encrypted single-disk ZFS root (the server layout, as on mentat) plus two
 # encrypted single-disk data pools, cipool and agentpool (disko/default.nix).
 {

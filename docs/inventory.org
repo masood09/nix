@@ -521,7 +521,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 
 *** guild
 
-- *Purpose:* CI/CD & Binary Cache Server (services to come); future Hermes agent host
+- *Purpose:* Binary Cache Server (CI/CD to come); future Hermes agent host
 - *Storage:* Single-disk encrypted ZFS root on 128 GB SATA (=rpool=,
   impermanence); two encrypted single-disk data pools keyed from sops:
   =cipool= (1 TB NVMe, CI builds and binary cache) and =agentpool= (1 TB
@@ -531,8 +531,12 @@ Defined in =nix/pkgs/= and auto-discovered.
 
 | Service           | Notes                                     |
 |-------------------+-------------------------------------------|
+| ACME              | Wildcard cert on a ZFS dataset; fixed DNS propagation wait (VLAN DNS redirect) |
 | Alloy             | Logs and metrics to heartbeat             |
-| Backup            | Disabled (no state yet)                   |
+| Attic             | Binary cache at =cache.mantannest.com= (tailnet + LAN DNS only); 500G on =cipool=, packages deleted three months after their first upload or last download; setup: =modules/services/attic/setup.org= |
+| Backup            | Disabled (cached packages can be rebuilt) |
+| Caddy             | Serves the cache                          |
+| PostgreSQL        | Attic's database, on =cipool=             |
 | smartctl-exporter | SMART health for the three SSDs           |
 | Tailscale         | Joins the tailnet                         |
 
