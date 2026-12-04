@@ -30,6 +30,10 @@ in {
       role = "desktop";
       purpose = "Sonic Laptop (NixOS Desktop)";
 
+      guildCache = {
+        enable = true;
+      };
+
       # Storage stack: LUKS-encrypted ext4 (LVM) + systemd-boot + Plymouth.
       # Setting isRootZFS = false (with role = "desktop" and isEncryptedRoot = true)
       # cascades through shared modules to enable: systemd-boot + systemd initrd

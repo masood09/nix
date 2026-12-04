@@ -2,7 +2,7 @@
 
 Why each flake input and image pin is set up this way. `flake.nix`/`flake.lock` say what is pinned; this says what breaks if it changes.
 
-**Binary-cache rule**: an input with its own binary cache (cachix, `cache.numtide.com`, any other) gets no `inputs.nixpkgs.follows` and is consumed via its own `packages`, not an overlay. Substituters and keys: `modules/nixos/default.nix`.
+**Binary-cache rule**: an input with its own binary cache (cachix, `cache.numtide.com`, any other) gets no `inputs.nixpkgs.follows` and is consumed via its own `packages`, not an overlay. Substituters and keys: `modules/nixos/default.nix`, and `_guild-cache.nix` beside it for guild's own cache.
 
 - nixpkgs: `nixos-26.05`.
 - nixpkgs-unstable: `nixos-unstable`. Followed by jovian, builds ixian (`mkNixOSUnstableConfig`), and supplies the packages stable lags on: `actual-server`, `immich`, `karakeep`, `lidarr`, `open-webui`, `seerr`, `llama-cpp-vulkan`, `searxng`, `mcp-grafana`, `ha-mcp`, `mcp-searxng`, `attic-server`.

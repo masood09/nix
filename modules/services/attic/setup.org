@@ -43,7 +43,9 @@ attic cache info fleet
 #+end_src
 
 =--public= allows downloads without a token. The last command shows the public
-key that hosts need in order to trust the cache. A new cache has a new key.
+key that hosts need in order to trust the cache. A new cache has a new key: replace the
+old one in =modules/nixos/_guild-cache.nix=, =lib/ci-hosts-check.nix= and
+=.github/workflows/ci.yml=.
 
 * 4. Check it
 
