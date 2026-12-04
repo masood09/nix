@@ -110,9 +110,10 @@ Application services this repo assigns a port to
 | 8929 | mcp-homeassistant | api         | tcp      | assigned            | mentat; 127.0.0.1 only; behind LiteLLM's MCP gateway as homeassistant (read-only) and homeassistant_admin (machines/mentat/_mcp.nix) |
 | 8930 | searxng           | http        | tcp      | assigned            | heartbeat; 127.0.0.1 only; behind Caddy, served to the server and home VLANs and the tailnet only (modules/services/searxng)         |
 | 8931 | mcp-searxng       | api         | tcp      | assigned            | mentat; 127.0.0.1 only; behind LiteLLM's MCP gateway, web search and URL reading (machines/mentat/_mcp.nix)                          |
+| 8932 | tailscale         | peerRelay   | udp      | assigned            | commrelay; carries CI's connections to guild                                                                                         |
 | 8989 | sonarr            | http        | tcp      | upstream (in Block) |                                                                                                                                      |
 
-Next free: *8932*
+Next free: *8933*
 
 ** Outside every Block
 

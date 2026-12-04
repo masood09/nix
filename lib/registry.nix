@@ -1065,6 +1065,12 @@
     };
     tailscale = {
       ports = {
+        peerRelay = {
+          number = 8932;
+          protocols = ["udp"];
+          origin = "assigned";
+          note = "commrelay; carries CI's connections to guild";
+        };
         wireguard = {
           number = 41641;
           protocols = ["udp"];

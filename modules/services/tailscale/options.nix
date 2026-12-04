@@ -1,4 +1,4 @@
-# Options — Tailscale VPN client (login server, port, ZFS).
+# Options — Tailscale VPN client (login server, ports, ZFS).
 {lib, ...}: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
@@ -32,6 +32,10 @@ in {
             picking a free port at every start, instead of the Registry's. For
             hosts behind the same router: sharing one port there can break direct
             connections to other networks'';
+
+          peerRelay = lib.mkEnableOption ''
+            relaying connections between other tailnet machines that can't
+            connect directly. Headscale's policy decides which may use it'';
 
           dataDir = lib.mkOption {
             type = lib.types.path;

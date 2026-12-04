@@ -23,6 +23,7 @@
     };
   };
   registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "tailscale";
+  relayPort = registry.entry.ports.peerRelay.number;
 in {
   imports = [
     ./options.nix
@@ -64,11 +65,19 @@ in {
             "--accept-routes"
           ];
 
-        # Up flags only apply at first login; `tailscale set` pins route
-        # acceptance on every start so already-joined nodes match the config.
+        # Up flags only apply at first login; `tailscale set` pins these on every
+        # start so already-joined nodes match the config. An empty port turns the
+        # relay off.
         extraSetFlags = [
           "--accept-routes=${lib.boolToString cfg.acceptRoutes}"
+          "--relay-server-port=${lib.optionalString cfg.peerRelay (toString relayPort)}"
         ];
+      };
+    };
+
+    networking = {
+      firewall = {
+        allowedUDPPorts = lib.optionals cfg.peerRelay [relayPort];
       };
     };
 

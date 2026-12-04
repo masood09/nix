@@ -560,7 +560,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | Backup    | Stops uptime-kuma                                             |
 | Caddy     | Matrix .well-known delegation + reverse proxies to heartbeat  |
 | Matrix    | LiveKit RTC only (Synapse runs on heartbeat), open firewall   |
-| Tailscale | ZFS state                                                     |
+| Tailscale | ZFS state; relay between CI's runners and guild                 |
 
 **** Programs
 

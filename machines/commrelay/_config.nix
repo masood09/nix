@@ -52,6 +52,7 @@
 
         tailscale = {
           enable = true;
+          peerRelay = true;
 
           zfs = {
             enable = true;
