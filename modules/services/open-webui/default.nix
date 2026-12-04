@@ -22,9 +22,11 @@
   cfg = homelabCfg.services.open-webui;
   caddyEnabled = config.services.caddy.enable;
 
-  # The pinned stable input ships 0.12.5; 0.13.x carries the OAuth and
-  # config-handling behavior this module is written against (verified on
-  # 0.13.3). Unlike actual/immich/karakeep this can't use
+  # 0.13.x carries the OAuth and config-handling behavior this module is
+  # written against (verified on 0.13.3). The override was pinned when the
+  # stable input shipped 0.12.5; 26.11 stable ships 0.13.3 against unstable's
+  # 0.13.4, so stable is worth a test. Unlike actual/immich/karakeep this
+  # can't use
   # `inputs.nixpkgs-unstable.legacyPackages`: that instance is built without
   # our nixpkgs.config, so its unfree check rejects open-webui. Import it
   # instead, allowing only this one package.

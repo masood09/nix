@@ -287,13 +287,6 @@
         aurral = {
           enable = true;
 
-          # Stepping stone for the Aurral 2.x → 3 upgrade nixpkgs 26.11 ships:
-          # 2.13 is the last 2.x line and runs the database migrations against
-          # the live 2.10 library, which 3.x refuses to do itself. Deploy this
-          # before the 26.11 bump, wait for the jobs to finish, then drop the
-          # override so the package follows nixpkgs again.
-          package = pkgs.aurral_213;
-
           oidc = {
             enable = true;
             adminUsers = ["me@ahmedmasood.com"];
@@ -567,7 +560,7 @@
       vpn = {
         enable = true;
         wgConfFile = config.sops.secrets."arr/vpn/nord-wireguard-config".path;
-        accessibleFrom = [
+        allowedIngress = [
           "10.0.20.0/24"
         ];
       };

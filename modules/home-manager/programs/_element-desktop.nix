@@ -29,7 +29,7 @@ in {
         # force libsecret there. macOS uses the stock package because Keychain
         # integration is native and does not need the Electron flag override.
         package =
-          if pkgs.stdenv.isLinux
+          if pkgs.stdenv.hostPlatform.isLinux
           then elementDesktopWithKeyring
           else pkgs.element-desktop;
 

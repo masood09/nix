@@ -82,14 +82,22 @@
 # Jellyfin NVENC transcode may fail to allocate. Accepted: transcoding on
 # heartbeat is rare.
 #
-# Package: llama-cpp-vulkan from nixpkgs-unstable (0.9.0), substituted from
-# cache.nixos.org; that is the build the models were tested on. Stable's 9190
-# could not load the previous model (MiniCPM5) and is untested with Gemma 4.
+# Package: llama-cpp-vulkan from nixpkgs-unstable (1.1.0), substituted from
+# cache.nixos.org; that is the build the models were tested on. The stable
+# build this ran on before (9190) could not load the previous model (MiniCPM5),
+# and 26.11 stable's 1.0.0 has not been tested with the current models, so this
+# override needs a test on a stable build, not just a version check.
 #
-# Upstream module API: this uses `modelsPreset` and `extraFlags` from the
-# pinned nixos-26.05 module. The newer module (nixpkgs-unstable) replaced both
-# with freeform `settings` (where `models-preset` is a path), so a nixpkgs bump
-# that brings it in means porting both.
+# Upstream module API: nixpkgs 26.11's `services.llama-cpp` takes freeform
+# `settings`, one entry per llama-server argument, and `models-preset` is a path
+# to the INI rather than a Nix attribute set — 26.05's `modelsPreset` and
+# `extraFlags` are both removed there. The INI written here is what 26.05
+# generated from the attribute set, byte for byte.
+#
+# `settings` renders alphabetically by key, not in the order they are written
+# here (the old flag list kept write order), and a false bool renders as no flag
+# at all rather than `--flag off`, so a flag that must be absent is left out of
+# the attribute set instead of set false.
 #
 # Backend: Vulkan. The legacy_580 NVIDIA ICD reports Vulkan 1.4 on Pascal,
 # above llama.cpp's 1.2 floor. Vulkan also enumerates heartbeat's Intel UHD
@@ -165,6 +173,10 @@
   cfg.models;
 
   hasVision = lib.any (m: m.mmproj != null) (lib.attrValues cfg.models);
+
+  # The preset file llama-server reads: 26.11's module passes
+  # `--models-preset <path>`, so the attribute set becomes an INI here.
+  modelsPresetFile = pkgs.writeText "llama-models.ini" (lib.generators.toINI {} modelsPreset);
 in {
   imports = [
     ./options.nix
@@ -216,54 +228,45 @@ in {
       llama-cpp = {
         enable = true;
         package = llamaPackage;
-        inherit modelsPreset;
-        host = cfg.listenAddress;
-        port = cfg.listenPort;
 
-        # Model instances inherit these flags from the router.
-        extraFlags =
-          [
-            # One model resident at a time: two do not fit the 4 GiB card.
-            "--models-max"
-            "1"
+        # One entry per llama-server argument, as upstream's freeform `settings`
+        # takes them. Values are strings so the flags read as they did when this
+        # module assembled them by hand (floats would render as 1.000000).
+        #
+        # --ctx-size and --cache-type-k/v must NOT appear here: the router's
+        # command line overrides every preset section, so the per-model values
+        # have no other carrier.
+        settings =
+          {
+            models-preset = "${modelsPresetFile}";
+            host = cfg.listenAddress;
+            port = cfg.listenPort;
 
-            # One slot, so the whole context belongs to one request.
-            # (--ctx-size and --cache-type-k/v must NOT be added here: the
-            # router's command line would override every preset section's
-            # per-model values. They live in modelsPreset.)
-            "--parallel"
-            "1"
-
+            # Model instances inherit these flags from the router.
+            models-max = "1"; # One model resident at a time: two do not fit the 4 GiB card.
+            parallel = "1"; # One slot, so the whole context belongs to one request.
             # Weights and KV cache on the P1000 (not the iGPU).
-            "--device"
-            cfg.device
-            "--n-gpu-layers"
-            "99"
-            "--flash-attn"
-            "on"
+            inherit (cfg) device;
+            n-gpu-layers = "99";
+            flash-attn = "on";
 
-            "--jinja"
-            "--chat-template-kwargs"
-            (builtins.toJSON {enable_thinking = false;})
+            jinja = true;
+            chat-template-kwargs = builtins.toJSON {enable_thinking = false;};
 
             # Google's recommended sampling for Gemma 4.
-            "--temp"
-            "1.0"
-            "--top-p"
-            "0.95"
-            "--top-k"
-            "64"
-          ]
-          ++ lib.optionals (cfg.apiKeyFile != null) [
-            "--api-key-file"
-            cfg.apiKeyFile
-          ]
-          # The projector does not fit on the P1000 next to the model (see
-          # mmprojOffload), so image encoding runs on the CPU.
-          ++ lib.optionals (hasVision && !cfg.mmprojOffload) [
-            "--no-mmproj-offload"
-          ]
-          ++ cfg.extraFlags;
+            temp = "1.0";
+            top-p = "0.95";
+            top-k = "64";
+          }
+          // lib.optionalAttrs (cfg.apiKeyFile != null) {
+            api-key-file = cfg.apiKeyFile;
+          }
+          // lib.optionalAttrs (hasVision && !cfg.mmprojOffload) {
+            # The projector does not fit on the P1000 next to the model (see
+            # mmprojOffload), so image encoding runs on the CPU.
+            no-mmproj-offload = true;
+          }
+          // cfg.extraSettings;
       };
     };
 

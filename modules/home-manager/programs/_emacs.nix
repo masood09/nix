@@ -18,7 +18,7 @@ in {
   home = {
     packages = lib.optionals emacsEnabled (
       # emacs-pgtk for native Wayland support (standard emacs is X11-only)
-      lib.optional pkgs.stdenv.isLinux pkgs.emacs-pgtk
+      lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.emacs-pgtk
       ++ (with pkgs; [
         # Build deps for :term vterm (native compilation)
         cmake

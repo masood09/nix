@@ -14,8 +14,9 @@
 #     guardrails reject queries that would scan too much (Loki: 24h and
 #     100 GiB, Prometheus: 8 days and 11,000 points per series, the upstream
 #     defaults). Usage reporting to Grafana Labs, on by default in 2.x, is off.
-#     The package comes from nixpkgs-unstable: nixos-26.05 has 0.14.0, which
-#     can't read the token from a file and has no guardrails.
+#     The package comes from nixpkgs-unstable: 26.05 stable had 0.14.0, which
+#     can't read the token from a file and has no guardrails. 26.11 stable
+#     matches unstable at 2.3.0, so the version reason is gone.
 #
 #   nixos: NixOS, Home Manager and nix-darwin option and package lookup,
 #     package version history (mcp-nixos). It holds no credentials; it
@@ -32,8 +33,8 @@
 #     dashboards and helpers and restore backups; grant it only to the keys
 #     that should change Home Assistant. Both act as one admin HA user, whose
 #     token reaches the service through an env file (ha-mcp reads it only from
-#     the environment). The settings web UI is off. From nixpkgs-unstable
-#     (stable lags at 7.x).
+#     the environment). The settings web UI is off. From nixpkgs-unstable,
+#     which 26.11 stable now matches at 9.1.0.
 #
 #   github: GitHub, read-only (GitHub's hosted MCP server, not a service
 #     here). Its HTTP mode takes the token on every request, so it would pass
@@ -51,7 +52,7 @@
 #     loopback, private, tailnet and link-local addresses (and redirects to
 #     them) itself, and systemd drops the service's traffic to every private
 #     network except heartbeat, which it searches through. From
-#     nixpkgs-unstable (stable lacks it).
+#     nixpkgs-unstable, which 26.11 stable now matches at 2.12.0.
 #
 # Loopback has no other gate: anything on mentat could call a server
 # directly, which is acceptable while mentat runs only DNS, LiteLLM and the

@@ -30,12 +30,13 @@
     || config.homelab.services.alloy.flakeCommitTimestamp != stamp.homelab.services.alloy.flakeCommitTimestamp.content)
   present;
 
-  # The derivations llama-server's preset refers to: the model files.
+  # The derivations llama-server's preset refers to: the model files, which
+  # reach the INI's context through the paths interpolated into its sections.
   modelFiles = config:
-    lib.attrNames (builtins.getContext (builtins.toJSON config.services.llama-cpp.modelsPreset));
+    lib.attrNames (builtins.getContext (toString config.services.llama-cpp.settings.models-preset));
 
-  # Only hosts running the service: reading `modelsPreset` on ixian throws, because
-  # its newer upstream module removed the option.
+  # Only hosts running the service: a host without it has no preset at all, and
+  # reading one would report "no model files" rather than "not applicable".
   serving = lib.filter (name: hosts.${name}.config.homelab.services.llama-cpp.enable) present;
   unseen = lib.filter (name: modelFiles hosts.${name}.config == []) serving;
   withModels = lib.filter (name:

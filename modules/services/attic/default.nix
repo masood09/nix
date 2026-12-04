@@ -45,7 +45,8 @@ in {
         inherit (cfg) environmentFile;
 
         enable = true;
-        # Stable's is from September 2025.
+        # Pinned when stable's was from September 2025. 26.11 stable matches
+        # unstable (0-unstable-2026-07-06), so this override can go.
         package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.attic-server;
 
         settings = {

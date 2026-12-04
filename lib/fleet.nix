@@ -31,9 +31,16 @@
     inputs.nixflix.nixosModules.default
     inputs.impermanence.nixosModules.impermanence
     # nixos-26.05 ships a native services.headplane module that collides with
-    # the flake module below. Disable the native module so only the flake
-    # module declares services.headplane.
-    {disabledModules = ["services/networking/headplane.nix"];}
+    # the flake module below, and nixos-26.11 adds a native
+    # services.matrix-authentication-service module that collides with the
+    # custom one in nix/services. Disable the native modules so only the flake
+    # and custom modules declare those option namespaces.
+    {
+      disabledModules = [
+        "services/networking/headplane.nix"
+        "services/matrix/matrix-authentication-service.nix"
+      ];
+    }
     inputs.headplane.nixosModules.headplane
     inputs.model-router.nixosModules.default
     inputs.stylix.nixosModules.stylix
@@ -66,16 +73,12 @@
   # Desktop-only modules. Kept out of sharedNixOSModules because the
   # niri-flake NixOS module unconditionally injects its HM module (with
   # a default niri package) into home-manager.sharedModules, and the
-  # noctalia and zen-browser flake wrappers unconditionally pull
-  # heavyweight desktop-shell/browser packages into every closure even
-  # when the program is never enabled.
+  # zen-browser flake wrapper unconditionally pulls its browser package
+  # into every closure even when the program is never enabled.
   desktopNixOSModules = [
     inputs.niri.nixosModules.niri
     {
-      home-manager.sharedModules = [
-        inputs.noctalia.homeModules.default
-        inputs.zen-browser.homeModules.beta
-      ];
+      home-manager.sharedModules = [inputs.zen-browser.homeModules.beta];
     }
   ];
 
@@ -97,18 +100,12 @@
       specialArgs = {inherit inputs outputs;};
       modules =
         sharedNixOSModules
-        ++ [
-          # nixos-unstable ships native modules that collide with the custom
-          # ones in nix/services; keep the custom modules authoritative, as
-          # with headplane above.
-          {disabledModules = ["services/matrix/matrix-authentication-service.nix"];}
-        ]
         ++ modules;
     };
 
   # NixOS configuration builder for desktops. Extends mkNixOSConfig
-  # with niri, noctalia, and zen-browser flake modules that are too
-  # heavy for servers.
+  # with niri and the zen-browser flake module that are too heavy for
+  # servers.
   mkNixOSDesktopConfig = modules:
     nixpkgs.lib.nixosSystem {
       specialArgs = {inherit inputs outputs;};

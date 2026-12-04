@@ -10,8 +10,10 @@
 #
 # Engines: SearXNG scrapes result pages, which the engines keep changing and
 # blocking, so it comes from nixpkgs-unstable, whose snapshot carries the
-# newer engine fixes (stable's May 2026 one met CAPTCHAs from DuckDuckGo and
-# Startpage and a suspension from Brave on its first searches). Google, Bing
+# newer engine fixes (26.05 stable's May 2026 snapshot met CAPTCHAs from
+# DuckDuckGo and Startpage and a suspension from Brave on its first searches;
+# 26.11 stable carries the same 2026-10-25 snapshot, so only the lag is gone).
+# Google, Bing
 # and Mojeek, off by default, are on next to the defaults (Brave,
 # DuckDuckGo, Wikipedia, …), so a search still gets results while one engine
 # blocks. With use_default_settings, these entries merge into the default

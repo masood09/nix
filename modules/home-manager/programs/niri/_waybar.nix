@@ -13,7 +13,7 @@
   pkgs,
   ...
 }: let
-  niriEnabled = (homelabCfg.desktop.niri.enable or false) && pkgs.stdenv.isLinux;
+  niriEnabled = (homelabCfg.desktop.niri.enable or false) && pkgs.stdenv.hostPlatform.isLinux;
   # true when a desktop shell replaces shell-owned desktop UI; this module only
   # cares because Waybar itself is one of the shell-owned components
   shellEnabled = (homelabCfg.desktop.shell or "none") != "none";

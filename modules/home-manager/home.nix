@@ -19,7 +19,7 @@ in {
   # Servers have no D-Bus session, so dconf writes (e.g. Stylix GTK/cursor
   # themes) fail with "ca.desrt.dconf was not provided by any .service files".
   # Darwin has no dconf at all, so disable there too.
-  dconf = lib.mkIf pkgs.stdenv.isLinux {
+  dconf = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     enable = lib.mkDefault (homelabCfg.role == "desktop");
   };
 
@@ -30,7 +30,7 @@ in {
   # Launch Services, not the freedesktop MIME database).
   xdg = {
     mime = {
-      enable = lib.mkDefault (pkgs.stdenv.isLinux && homelabCfg.role == "desktop");
+      enable = lib.mkDefault (pkgs.stdenv.hostPlatform.isLinux && homelabCfg.role == "desktop");
     };
   };
 
@@ -48,14 +48,14 @@ in {
 
     # Home directory differs between Linux (/home/) and macOS (/Users/)
     homeDirectory = lib.mkMerge [
-      (lib.mkIf pkgs.stdenv.isLinux "/home/${homelabCfg.primaryUser.userName}")
-      (lib.mkIf pkgs.stdenv.isDarwin "/Users/${homelabCfg.primaryUser.userName}")
+      (lib.mkIf pkgs.stdenv.hostPlatform.isLinux "/home/${homelabCfg.primaryUser.userName}")
+      (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin "/Users/${homelabCfg.primaryUser.userName}")
     ];
 
     stateVersion = "25.11";
 
     # macOS needs explicit SOPS key path (NixOS machines use the system age key)
-    sessionVariables = lib.mkIf pkgs.stdenv.isDarwin {
+    sessionVariables = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
       SOPS_AGE_KEY_FILE = "$HOME/.config/sops/age/keys.txt";
     };
   };
@@ -70,7 +70,7 @@ in {
   xdg = {
     # Fontconfig is freedesktop-only — macOS uses Core Text, so this file is
     # dead config there. Gate by isLinux to keep the Darwin home clean.
-    configFile = lib.mkIf (stylixEnabled && pkgs.stdenv.isLinux) {
+    configFile = lib.mkIf (stylixEnabled && pkgs.stdenv.hostPlatform.isLinux) {
       "fontconfig/conf.d/60-nerd-font-override.conf" = {
         text = ''
           <?xml version="1.0"?>
@@ -101,10 +101,10 @@ in {
     };
 
     userDirs = {
-      enable = pkgs.stdenv.isLinux && homelabCfg.role == "desktop";
+      enable = pkgs.stdenv.hostPlatform.isLinux && homelabCfg.role == "desktop";
       createDirectories = true;
-      # Adopt the nixos-26.05 default (flips to false once home.stateVersion
-      # >= 26.05); don't export XDG_*_DIR session variables.
+      # Home Manager defaults this to false only from home.stateVersion 26.05,
+      # and the fleet stays on 25.11, so pin it: no XDG_*_DIR session variables.
       setSessionVariables = false;
     };
   };

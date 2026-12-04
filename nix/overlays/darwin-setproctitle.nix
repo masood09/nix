@@ -4,7 +4,7 @@ final: prev: {
     setproctitle = pyPrev.setproctitle.overridePythonAttrs (old: {
       disabledTests =
         (old.disabledTests or [])
-        ++ final.lib.optionals final.stdenv.isDarwin [
+        ++ final.lib.optionals final.stdenv.hostPlatform.isDarwin [
           "test_fork_segfault"
           "test_thread_fork_segfault"
         ];

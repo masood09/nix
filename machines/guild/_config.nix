@@ -91,7 +91,7 @@
           # can't check Cloudflare's nameservers from here. Wait a fixed time.
           ${config.networking.domain} = {
             extraLegoFlags = [
-              "--dns.propagation-wait=60s"
+              "--dns.propagation.wait=60s"
             ];
           };
         };

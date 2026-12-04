@@ -101,6 +101,15 @@ in {
               };
           };
 
+        # Stylix 26.11 still themes OpenCode through `tui`, which is OpenCode 1's
+        # client file: OpenCode 2 reads `cli.json` and treats `tui.json` as a
+        # one-time migration source, so Home Manager warns that `tui` is ignored.
+        # Forcing it empty keeps Home Manager from writing a file the program
+        # never reads. Stylix's `themes.stylix` file stays, so the palette is
+        # still there to select; Home Manager 26.11 renames nothing here, it just
+        # points at `programs.opencode.cli`, which is the user's own file.
+        tui = lib.mkForce {};
+
         # The output limits come from the gateway's backends. For Qwen it is
         # 32768: it thinks, so reasoning counts against the cap, and at 4096
         # compacting a ~225K session spent the budget before finishing the

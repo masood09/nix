@@ -43,7 +43,7 @@
             ctx-size key. Null means homelab.services.llama-cpp.contextSize.
             The router's own command line overrides every section, so models
             that share the card at different contexts each pin their own in
-            their section (never in extraFlags).
+            their section (never in settings).
           '';
         };
 
@@ -222,10 +222,20 @@ in {
             '';
           };
 
-          extraFlags = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = [];
-            description = "Extra llama-server arguments, appended after the module's own (model instances inherit them).";
+          extraSettings = lib.mkOption {
+            type = lib.types.attrsOf (lib.types.oneOf [
+              lib.types.str
+              lib.types.int
+              lib.types.bool
+              lib.types.path
+            ]);
+            default = {};
+            description = ''
+              Extra llama-server arguments, merged into the ones this module
+              sets (model instances inherit them). Keys are llama-server
+              arguments without their leading dashes, as upstream's
+              services.llama-cpp.settings takes them.
+            '';
           };
         };
       };

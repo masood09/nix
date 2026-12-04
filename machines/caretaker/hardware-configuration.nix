@@ -31,7 +31,6 @@
         devices = {
           "cryptroot" = {
             device = "/dev/nvme0n1p2";
-            preLVM = true;
           };
         };
       };

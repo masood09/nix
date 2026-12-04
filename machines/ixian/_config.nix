@@ -13,8 +13,9 @@ in {
   config = {
     environment = {
       systemPackages = with pkgs; [
-        # AMD GPU/VRAM/process telemetry for Strata and gaming sessions.
-        nvtopPackages.amd
+        # GPU/VRAM/process telemetry for Strata and gaming sessions. nixpkgs
+        # folded nvtopPackages.<vendor> into one nvtop that supports every family.
+        nvtop
         amdgpu_top
       ];
 

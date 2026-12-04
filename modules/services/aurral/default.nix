@@ -91,7 +91,10 @@ in {
             };
             environment = {
               AURRAL_DATA_DIR = cfg.dataDir;
-              DOWNLOAD_FOLDER = "${cfg.mediaDir}/downloads/aurral";
+              # Aurral 3 renamed its own folder DOWNLOAD_FOLDER → LIBRARY_FOLDER.
+              # The old name still works but warns, and upstream intends to drop the
+              # fallback, so the path itself stays where Aurral 2 put its library.
+              LIBRARY_FOLDER = "${cfg.mediaDir}/downloads/aurral";
               FILE_BROWSE_ROOTS = cfg.mediaDir;
               PORT = toString cfg.listenPort;
               TRUST_PROXY = cfg.listenAddress;

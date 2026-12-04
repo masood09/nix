@@ -68,7 +68,17 @@ in {
         defaults = {
           email = "letsencrypt@${config.networking.domain}";
           dnsProvider = "cloudflare";
-          dnsPropagationCheck = true;
+
+          # nixpkgs 26.11 split lego's dnsPropagationCheck into
+          # dnsAuthoritativePropagationCheck (the zone's own nameservers, on by
+          # default) and dnsRecursivePropagationCheck (local resolvers, off by
+          # default: querying them caches the TXT record that is not there yet
+          # negatively). Off is still what the fleet wants, written explicitly so
+          # an upstream default change can't turn it on by itself. dnsResolver
+          # feeds lego's CNAME resolving, apex determination and the checks.
+          # Hosts passing extraLegoFlags with --dns.propagation.wait skip both
+          # checks and wait a fixed time instead.
+          dnsRecursivePropagationCheck = false;
           dnsResolver = "1.1.1.1:53";
           credentialFiles = {
             "CLOUDFLARE_DNS_API_TOKEN_FILE" = homelabCfg.services.acme.cloudflareAPIKeyPath;

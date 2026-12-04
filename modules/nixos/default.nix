@@ -122,14 +122,12 @@ in {
           "https://nix-community.cachix.org"
           "https://niri-epireyn.cachix.org" # epireyn/niri-flake
           "https://cache.numtide.com" # numtide/llm-agents.nix (daily updates)
-          "https://noctalia.cachix.org" # noctalia-dev/noctalia
         ];
 
         trusted-public-keys = [
           "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
           "niri-epireyn.cachix.org-1:tlVyFN7CtsDT+ZcLPS+ekFWeT1X6X4OqvWqbBMyIzFA="
           "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-          "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
         ];
       };
     };
