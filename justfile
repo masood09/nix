@@ -55,6 +55,10 @@ test:
 vm-test:
     {{ nix }} build --no-link --print-build-logs '.#checks.x86_64-linux.attic'
 
+# Show how CI is going: `just ci`, or `just ci main` for another branch, or a run's ID
+ci run='':
+    @./scripts/ci-status.sh {{ run }}
+
 up:
     {{ nix }} flake update
 
