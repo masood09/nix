@@ -50,6 +50,11 @@ registry:
 test:
     ./test-flake.sh
 
+# Start services in VMs and use them. x86_64 Linux with KVM only, and too slow for
+# preflight.
+vm-test:
+    {{ nix }} build --no-link --print-build-logs '.#checks.x86_64-linux.attic'
+
 up:
     {{ nix }} flake update
 

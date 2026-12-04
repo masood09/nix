@@ -266,6 +266,11 @@
           inherit (outputs) ciHosts;
           hosts = removeAttrs outputs.nixosConfigurations ["nixiso"];
         };
+
+        # Starts Attic in a VM and uses it, run by `just vm-test`.
+        attic = import ./modules/services/attic/test.nix {
+          inherit inputs pkgs;
+        };
       });
 
     # Custom packages defined in nix/pkgs/ (auto-discovered)
