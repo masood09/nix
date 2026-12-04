@@ -60,7 +60,10 @@
 #
 # Thinking: the Gemmas' template thinks when llama.cpp's Jinja path enables
 # it, so `enable_thinking: false` goes to the template, and answers start
-# straight away (one test answer: 84 tokens instead of 351). LFM3's template
+# straight away (one test answer: 84 tokens instead of 351). llama.cpp 1.1.0
+# accepts this kwarg with a deprecation warning towards --reasoning on /
+# --reasoning off, and these numbers came through the kwarg, so the switch needs
+# a re-measure (see docs/agents/tech-debt.md). LFM3's template
 # thinks on by default instead, and llama.cpp splits that into
 # `reasoning_content`, so answers arrive even with no flag set — but an
 # unlimited thinking budget can exhaust a small max_tokens before any visible
@@ -127,11 +130,29 @@
   inputs,
   lib,
   pkgs,
+  utils,
   ...
 }: let
   cfg = config.homelab.services.llama-cpp;
 
   llamaPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.llama-cpp-vulkan;
+
+  # systemd splits an ExecStart line itself, and a quote it has to protect there
+  # is dropped before the argument reaches the program: `--chat-template-kwargs
+  # {"enable_thinking":false}` arrives as {enable_thinking:false}, which
+  # llama-server rejects (parse error at line 1 column 2, exit 1, and the unit
+  # restarts forever). nixpkgs' llama-cpp module writes `settings` values into
+  # that line verbatim; 26.05's module quoted them with `utils.escapeSystemdExecArgs`
+  # and the rewrite onto `settings` lost it. So the values that systemd would
+  # alter are quoted here, and the ones it would not are left alone, which keeps
+  # a plain store path a plain store path (its Nix context is what ci-hosts-check
+  # reads to prove the model files reach a host).
+  systemdSafe = value: builtins.match "[A-Za-z0-9._/:+,=-]+" value != null;
+
+  escapeSetting = value:
+    if lib.isString value && !systemdSafe value
+    then utils.escapeSystemdExecArg value
+    else value;
 
   fetchGguf = f:
     if cfg.placeholderModels
@@ -236,7 +257,7 @@ in {
         # --ctx-size and --cache-type-k/v must NOT appear here: the router's
         # command line overrides every preset section, so the per-model values
         # have no other carrier.
-        settings =
+        settings = lib.mapAttrs (_: escapeSetting) (
           {
             models-preset = "${modelsPresetFile}";
             host = cfg.listenAddress;
@@ -266,7 +287,8 @@ in {
             # mmprojOffload), so image encoding runs on the CPU.
             no-mmproj-offload = true;
           }
-          // cfg.extraSettings;
+          // cfg.extraSettings
+        );
       };
     };
 
