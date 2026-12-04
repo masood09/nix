@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
     {
       "matchDepNames": ["docker.io/collabora/code"],
@@ -25,7 +26,7 @@
     },
     {
       "customType": "regex",
-      "description": "Flake inputs pinned to a GitHub release tag (today only headplane). update-flake-pins.yml re-locks flake.lock on the PR branch.",
+      "description": "Flake inputs pinned to a GitHub release tag (today only headplane). renovate-fixups.yml re-locks flake.lock on the PR branch.",
       "managerFilePatterns": ["/(^|/)flake\\.nix$/"],
       "matchStrings": [
         "url\\s*=\\s*\"github:(?<depName>[^/\"]+/[^/\"]+)/(?<currentValue>v\\d+\\.\\d+\\.\\d+)\";"
