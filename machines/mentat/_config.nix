@@ -9,6 +9,10 @@ in {
   config = {
     homelab = {
       purpose = "Secondary DNS (DNS Filtering) & LiteLLM gateway";
+
+      guildCache = {
+        enable = true;
+      };
       isRootZFS = true;
       isEncryptedRoot = true;
       impermanence = true;

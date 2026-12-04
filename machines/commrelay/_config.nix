@@ -3,6 +3,10 @@
   config = {
     homelab = {
       purpose = "Secure, federated real-time messaging and identity-aware communication hub (Matrix Synapse).";
+
+      guildCache = {
+        enable = true;
+      };
       isRootZFS = true;
       isEncryptedRoot = true;
       impermanence = true;

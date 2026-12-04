@@ -2,7 +2,7 @@
 # NixOS host is there, each carries the fixed revision stamp, and none refers to
 # llama-cpp's model files. Each failure would otherwise only show as a host CI
 # skips, a fleet that changes on every commit, or gigabytes of downloads. It also judges
-# whether the hosts meant to use guild's binary cache are set up for it. Only
+# whether every NixOS host is set up to download from guild's binary cache. Only
 # option values are read, so nothing is built and no host's system derivation is
 # forced. A model reaching a host other than through llama-server's preset is not
 # seen here.
@@ -42,11 +42,15 @@
     lib.intersectLists (modelFiles hosts.${name}.config) (modelFiles ciHosts.${name}.config) != [])
   serving;
 
-  # The hosts that download from guild's binary cache. Written out here rather than
-  # read from the hosts, so that one losing a setting is noticed. Without `fallback` a
-  # download that fails partway stops the build, and without the short timeout a host
-  # waits over a minute for guild when it is off.
-  cacheUsers = ["ixian" "sonic" "usul" "watchfulsystem"];
+  # Every NixOS host downloads from guild's binary cache, guild itself included: #220
+  # decided the whole fleet joins, the cache server and the Headscale host both among
+  # them. Read from the fleet rather than written out, so a new host is checked before
+  # it is deployed rather than silently left without the cache. The names come from
+  # `hosts`, but the settings checked below are the ones a host actually ends up with, so
+  # a host that loses one is still noticed. Without `fallback` a download that fails
+  # partway stops the build, and without the short timeout a host waits over a minute for
+  # guild when it is off.
+  cacheUsers = lib.attrNames hosts;
   withoutCache = lib.filter (name: let
     inherit (hosts.${name}.config.nix) settings;
   in
@@ -64,7 +68,7 @@
     ++ problem unpinned "does not carry the fixed revision stamp in ciHosts, so every commit could change it."
     ++ problem unseen "no model files found in the deployed host's preset, so this check cannot tell whether ciHosts leaves them out."
     ++ problem withModels "needs llama-cpp's model files in ciHosts, so CI would download them."
-    ++ problem withoutCache "is meant to use guild's binary cache, but lacks its address, its key, `fallback` or the 5-second `connect-timeout`.";
+    ++ problem withoutCache "must download from guild's binary cache, but lacks its address, its key, `fallback` or the 5-second `connect-timeout`.";
 in
   if problems == []
   then pkgs.runCommandLocal "ci-hosts" {} "touch $out"
