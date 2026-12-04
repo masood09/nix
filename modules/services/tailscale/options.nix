@@ -1,4 +1,4 @@
-# Options — Tailscale VPN client (login server, ZFS).
+# Options — Tailscale VPN client (login server, port, ZFS).
 {lib, ...}: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
 in {
@@ -27,6 +27,11 @@ in {
               reach a remote subnet through a subnet router.
             '';
           };
+
+          randomPort = lib.mkEnableOption ''
+            picking a free port at every start, instead of the Registry's. For
+            hosts behind the same router: sharing one port there can break direct
+            connections to other networks'';
 
           dataDir = lib.mkOption {
             type = lib.types.path;

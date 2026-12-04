@@ -1069,7 +1069,7 @@
           number = 41641;
           protocols = ["udp"];
           origin = "upstream";
-          note = "Every Tailscale host";
+          note = "Tailscale hosts, except those that pick a random port (randomPort)";
         };
       };
     };

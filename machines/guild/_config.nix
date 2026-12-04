@@ -75,6 +75,7 @@
 
         tailscale = {
           enable = true;
+          randomPort = true;
         };
       };
     };
