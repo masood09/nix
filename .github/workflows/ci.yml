@@ -45,6 +45,73 @@ jobs:
         timeout-minutes: 50
         run: nix shell --inputs-from . nixpkgs#just nixpkgs#statix --command just ${{ matrix.recipe }}
 
+  # Reads the hosts from the flake, so that a new one is built without a change here.
+  hosts:
+    name: List hosts
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    outputs:
+      hosts: ${{ steps.list.outputs.hosts }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+
+      - name: List hosts
+        id: list
+        timeout-minutes: 10
+        run: |
+          hosts=$(nix eval --json .#ciHosts --apply 'hosts:
+            map (host: {
+              inherit host;
+              inherit (hosts.${host}.config.nixpkgs.hostPlatform) system;
+            }) (builtins.attrNames hosts)')
+          echo "hosts=$hosts" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.host }}
+    needs: hosts
+    # Renovate can't update image names inside an expression: change these by hand.
+    runs-on: ${{ matrix.system == 'aarch64-linux' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.hosts.outputs.hosts) }}
+    env:
+      HOST: ${{ matrix.host }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+
+      - name: Show disk use before the build
+        run: df --human-readable /nix/store
+
+      # Some inputs are prebuilt only in their own binary caches. The host's settings
+      # list those; without them the runner would compile niri and others.
+      - name: Build ${{ matrix.host }}
+        timeout-minutes: 340
+        run: |
+          NIX_CONFIG=$(nix eval --raw ".#ciHosts.$HOST.config.nix.settings" --apply 'settings: "
+            extra-substituters = ${toString settings.substituters}
+            extra-trusted-public-keys = ${toString settings.trusted-public-keys}
+          "')
+          export NIX_CONFIG
+          nix build --no-link ".#ciHosts.$HOST.config.system.build.toplevel"
+
+      - name: Show disk use after the build
+        if: always()
+        run: df --human-readable /nix/store
+
   # The single check a merge rule can require. It needs every other job, and runs
   # even when one fails: GitHub counts a skipped required check as passed.
   result:
@@ -52,6 +119,8 @@ jobs:
     if: always()
     needs:
       - checks
+      - hosts
+      - build
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
