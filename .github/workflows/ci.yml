@@ -7,7 +7,7 @@ on:
     branches:
       - main
 
-# No secrets, so the checks also work on pull requests from forks.
+# Pull requests get no secrets, so the checks also work on those from forks.
 permissions:
   contents: read
 
@@ -78,6 +78,8 @@ jobs:
     # Renovate can't update image names inside an expression: change these by hand.
     runs-on: ${{ matrix.system == 'aarch64-linux' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     timeout-minutes: 350
+    # Holds the secrets for the upload. Only main can use it.
+    environment: ${{ github.ref == 'refs/heads/main' && 'main' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -99,18 +101,54 @@ jobs:
       # Some inputs are prebuilt only in their own binary caches. The host's settings
       # list those; without them the runner would compile niri and others.
       - name: Build ${{ matrix.host }}
-        timeout-minutes: 340
+        timeout-minutes: 120
         run: |
           NIX_CONFIG=$(nix eval --raw ".#ciHosts.$HOST.config.nix.settings" --apply 'settings: "
             extra-substituters = ${toString settings.substituters}
             extra-trusted-public-keys = ${toString settings.trusted-public-keys}
           "')
           export NIX_CONFIG
-          nix build --no-link ".#ciHosts.$HOST.config.system.build.toplevel"
+          nix build ".#ciHosts.$HOST.config.system.build.toplevel"
 
       - name: Show disk use after the build
         if: always()
         run: df --human-readable /nix/store
+
+      # The rest runs only on main. Its logs are public: never print an address.
+      - name: Join the tailnet
+        id: tailnet
+        if: github.ref == 'refs/heads/main'
+        timeout-minutes: 5
+        env:
+          TAILNET_KEY: ${{ secrets.TAILNET_KEY }}
+        run: |
+          tailscale=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#tailscale)/bin
+          echo "$tailscale" >> "$GITHUB_PATH"
+          sudo systemd-run --quiet --unit=tailscaled "$tailscale/tailscaled" --state=mem: --no-logs-no-support
+          # Headplane can remove a runner while it is joining, so try again.
+          join() {
+            sudo "$tailscale/tailscale" up --login-server=https://headscale.mantannest.com \
+              --auth-key="$TAILNET_KEY" --force-reauth --hostname="ci-$HOST" --accept-dns=false --timeout=1m
+          }
+          join || join || join
+          address=$("$tailscale/tailscale" ip -4 guild)
+          echo "::add-mask::$address"
+          echo "$address cache.mantannest.com" | sudo tee --append /etc/hosts > /dev/null
+
+      - name: Upload to guild
+        if: github.ref == 'refs/heads/main'
+        timeout-minutes: 210
+        env:
+          ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
+        run: |
+          attic=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#attic-client)/bin/attic
+          "$attic" login guild https://cache.mantannest.com "$ATTIC_TOKEN"
+          "$attic" push fleet result
+
+      - name: Leave the tailnet
+        if: always() && steps.tailnet.outcome != 'skipped'
+        timeout-minutes: 5
+        run: sudo "$(command -v tailscale)" logout
 
   # The single check a merge rule can require. It needs every other job, and runs
   # even when one fails: GitHub counts a skipped required check as passed.
