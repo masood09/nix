@@ -16,7 +16,7 @@ jobs:
   discord:
     name: Post to Discord
     if: contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     # Only main can use this environment, which holds the webhook.
     environment: main
