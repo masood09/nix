@@ -15,9 +15,9 @@
 #    squash commits, a conflicted cherry-pick, a `commit -a -e --verbose` message
 #    file, and a trailer written as a comment line.
 #
-# Not a flake check and not CI: it needs a Git binary and a scratch repo, and the
-# repo's decision (issues #149 and #160) is to add no CI. `just preflight` lints
-# Nix only, so this hook and the pre-push hook are checked by hand.
+# Not a flake check and not CI: it needs a Git binary and a scratch repo. CI runs
+# `just preflight` and `just test`, and neither covers the hooks, so this hook and
+# the pre-push hook are checked by hand.
 
 # shellcheck disable=SC1007
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
