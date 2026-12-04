@@ -91,11 +91,24 @@ else
 fi
 echo ""
 
-# 7. SOPS secrets validation (check that *.sops.yaml files are SOPS-encrypted)
+# 7. The hosts for CI to build: every NixOS host is there with its revision fixed,
+# and none needs llama-cpp's model files.
+echo "7️⃣  Checking the hosts for CI to build..."
+if output=$(nix --extra-experimental-features nix-command --extra-experimental-features flakes eval --raw .#checks.x86_64-linux.ci-hosts.drvPath 2>&1); then
+    echo "✅ ciHosts holds every host, with its revision fixed and without llama-cpp's model files"
+else
+    echo "❌ CI hosts check failed"
+    report=$(printf '%s\n' "$output" | awk '/CI hosts:/{seen=1} seen')
+    printf '%s\n' "${report:-$(printf '%s\n' "$output" | tail -n 20)}"
+    ERRORS=$((ERRORS + 1))
+fi
+echo ""
+
+# 8. SOPS secrets validation (check that *.sops.yaml files are SOPS-encrypted)
 # Failures here are fatal: a *.sops.yaml missing its `sops:` block or `ENC[`
 # values means plaintext credentials are about to be committed. An unreadable
 # file is fatal too — the check could not be performed, which is not a pass.
-echo "7️⃣  Validating SOPS secrets..."
+echo "8️⃣  Validating SOPS secrets..."
 SOPS_ERRORS=0
 while IFS= read -r -d '' sops_file; do
   if [ ! -r "$sops_file" ]; then
@@ -126,7 +139,7 @@ else
 fi
 echo ""
 
-echo "8️⃣  Verifying flake.lock is unchanged..."
+echo "9️⃣  Verifying flake.lock is unchanged..."
 if git diff --name-only --exit-code flake.lock > /dev/null; then
   echo "✅ flake.lock unchanged"
 else
