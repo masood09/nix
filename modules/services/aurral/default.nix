@@ -81,7 +81,7 @@ in {
                 if [ "${lib.boolToString cfg.oidc.enable}" = true ]; then
                   export OIDC_CLIENT_SECRET="$(cat ${lib.escapeShellArg oidcClientSecret})"
                 fi
-                exec ${pkgs.aurral}/bin/aurral
+                exec ${cfg.package}/bin/aurral
               '';
               Restart = "on-failure";
               User = "aurral";
