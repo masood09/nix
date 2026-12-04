@@ -7,7 +7,7 @@ on:
     branches:
       - main
 
-# Pull requests get no secrets, so the checks also work on those from forks.
+# Pull requests from forks get no secrets, and the checks work without them.
 permissions:
   contents: read
 
@@ -78,7 +78,7 @@ jobs:
     # Renovate can't update image names inside an expression: change these by hand.
     runs-on: ${{ matrix.system == 'aarch64-linux' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     timeout-minutes: 350
-    # Holds the secrets for the upload. Only main can use it.
+    # Holds the secrets for uploading to guild. Only main can use it.
     environment: ${{ github.ref == 'refs/heads/main' && 'main' || '' }}
     strategy:
       fail-fast: false
@@ -95,33 +95,18 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@v32
 
-      - name: Show disk use before the build
-        run: df --human-readable /nix/store
-
-      # Some inputs are prebuilt only in their own binary caches. The host's settings
-      # list those; without them the runner would compile niri and others.
-      - name: Build ${{ matrix.host }}
-        timeout-minutes: 120
-        run: |
-          NIX_CONFIG=$(nix eval --raw ".#ciHosts.$HOST.config.nix.settings" --apply 'settings: "
-            extra-substituters = ${toString settings.substituters}
-            extra-trusted-public-keys = ${toString settings.trusted-public-keys}
-          "')
-          export NIX_CONFIG
-          nix build ".#ciHosts.$HOST.config.system.build.toplevel"
-
-      - name: Show disk use after the build
-        if: always()
-        run: df --human-readable /nix/store
-
-      # The rest runs only on main. Its logs are public: never print an address.
+      # Without the tailnet, the host is built without guild's cache. Pull requests
+      # from forks always are: they get no key. The log is public: never print an
+      # address.
       - name: Join the tailnet
         id: tailnet
-        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
         timeout-minutes: 5
         env:
+          # On main, the environment's key replaces the one for pull requests.
           TAILNET_KEY: ${{ secrets.TAILNET_KEY }}
         run: |
+          test -n "$TAILNET_KEY"
           tailscale=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#tailscale)/bin
           echo "$tailscale" >> "$GITHUB_PATH"
           sudo systemd-run --quiet --unit=tailscaled "$tailscale/tailscaled" --state=mem: --no-logs-no-support
@@ -135,18 +120,65 @@ jobs:
           echo "::add-mask::$address"
           echo "$address cache.mantannest.com" | sudo tee --append /etc/hosts > /dev/null
 
+      - name: Look for ${{ matrix.host }} in guild's cache
+        id: cache
+        if: steps.tailnet.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          path=$(nix eval --raw ".#ciHosts.$HOST.config.system.build.toplevel.outPath")
+          if nix path-info --store https://cache.mantannest.com/fleet "$path"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The public caches come first, to spare the home connection.
+      - name: Add guild's cache to Nix
+        if: steps.tailnet.outcome == 'success'
+        run: |
+          sudo tee --append /etc/nix/nix.conf > /dev/null <<'END'
+          extra-substituters = https://cache.mantannest.com/fleet?priority=50
+          extra-trusted-public-keys = fleet:Fn9YWgw7hLj17+2KiTnaGp8yfu5LVWHvcJ+z6hub4nc=
+          connect-timeout = 5
+          fallback = true
+          END
+
+      - name: Show disk use before the build
+        run: df --human-readable /nix/store
+
+      # Some inputs are prebuilt only in their own binary caches. The host's settings
+      # list those; without them the runner would compile niri and others.
+      - name: Build ${{ matrix.host }}
+        if: steps.cache.outputs.found != 'true'
+        timeout-minutes: 200
+        run: |
+          NIX_CONFIG=$(nix eval --raw ".#ciHosts.$HOST.config.nix.settings" --apply 'settings: "
+            extra-substituters = ${toString settings.substituters}
+            extra-trusted-public-keys = ${toString settings.trusted-public-keys}
+          "')
+          export NIX_CONFIG
+          nix build ".#ciHosts.$HOST.config.system.build.toplevel"
+
+      - name: Show disk use after the build
+        if: always()
+        run: df --human-readable /nix/store
+
       - name: Upload to guild
-        if: github.ref == 'refs/heads/main'
-        timeout-minutes: 210
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.found != 'true'
+        timeout-minutes: 100
         env:
           ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
         run: |
           attic=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#attic-client)/bin/attic
           "$attic" login guild https://cache.mantannest.com "$ATTIC_TOKEN"
+          # The system itself goes last: once it is in the cache, later runs skip the host.
+          # It refers to itself, so leave it out of the first upload.
+          nix-store --query --references result | grep --invert-match --fixed-strings "$(readlink result)" |
+            xargs "$attic" push fleet
           "$attic" push fleet result
 
       - name: Leave the tailnet
-        if: always() && steps.tailnet.outcome != 'skipped'
+        if: always()
+        continue-on-error: true
         timeout-minutes: 5
         run: sudo "$(command -v tailscale)" logout
 
