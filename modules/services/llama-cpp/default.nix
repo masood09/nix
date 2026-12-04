@@ -125,7 +125,10 @@
 
   llamaPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.llama-cpp-vulkan;
 
-  fetchGguf = f: "${pkgs.fetchurl {inherit (f) name url hash;}}";
+  fetchGguf = f:
+    if cfg.placeholderModels
+    then "${pkgs.writeText f.name "placeholder\n"}"
+    else "${pkgs.fetchurl {inherit (f) name url hash;}}";
 
   # One preset section per model; the section name is the API model id. Preset
   # keys are llama-server arguments without their leading dashes, so a model

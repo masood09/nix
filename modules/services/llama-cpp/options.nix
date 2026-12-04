@@ -157,6 +157,16 @@ in {
             '';
           };
 
+          placeholderModels = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = ''
+              Put small placeholder files in place of the models and projectors,
+              so the host builds without downloading them. Only for flake.nix's
+              `ciHosts`: llama-server cannot load a placeholder.
+            '';
+          };
+
           defaultModel = lib.mkOption {
             type = lib.types.str;
             default = "gemma-4-e4b";

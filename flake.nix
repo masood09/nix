@@ -257,6 +257,14 @@
           hosts = removeAttrs outputs.nixosConfigurations ["nixiso"];
           pinned = removeAttrs outputs.pinnedHosts ["nixiso"];
         };
+
+        # The hosts for CI to build, run by `just test`: all there, revision
+        # fixed, without llama-cpp's model files.
+        ci-hosts = import ./lib/ci-hosts-check.nix {
+          inherit pkgs;
+          inherit (outputs) ciHosts;
+          hosts = removeAttrs outputs.nixosConfigurations ["nixiso"];
+        };
       });
 
     # Custom packages defined in nix/pkgs/ (auto-discovered)
@@ -287,5 +295,14 @@
     # stable host and on ixian, which hash identically across a docs-only commit
     # once these two values are fixed.
     pinnedHosts = pinnedFleet;
+
+    # The NixOS hosts for CI to build, not to deploy: `pinnedHosts`, so that the
+    # revision alone changes no host, with placeholders for llama-cpp's models, so
+    # that heartbeat builds without downloading them.
+    ciHosts = nixpkgs.lib.mapAttrs (_: host:
+      host.extendModules {
+        modules = [{homelab = {services = {llama-cpp = {placeholderModels = true;};};};}];
+      })
+    (removeAttrs pinnedFleet ["nixiso"]);
   };
 }
