@@ -201,7 +201,7 @@ in {
           # validates from the public internet.
           ${config.networking.domain} = {
             extraLegoFlags = [
-              "--dns.propagation-wait=60s"
+              "--dns.propagation.wait=60s"
             ];
           };
         };

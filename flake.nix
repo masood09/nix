@@ -3,8 +3,10 @@
   description = "Masood's NixOS Configuration";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
-    # Unstable channel — used by inputs that require latest nixpkgs (e.g. noctalia)
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
+    # Unstable channel — used by inputs that require the latest nixpkgs (niri
+    # carries its own, Jovian follows this one) and by the nixpkgs-unstable
+    # package overrides for services that stable lags.
     nixpkgs-unstable = {
       url = "github:nixos/nixpkgs/nixos-unstable";
     };
@@ -25,25 +27,26 @@
 
     # User environment
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # epireyn's fork of niri-flake keeps the module current and ships a cachix
-    # cache (niri-epireyn.cachix.org) that covers nixos-26.05. No nixpkgs
-    # `follows` — niri builds against the fork's own nixpkgs so it resolves from
-    # that cache instead of compiling from source (sodiboo's cache only covers
-    # unstable/25.05, so following our 26.05 nixpkgs missed the cache entirely).
+    # cache (niri-epireyn.cachix.org) built against the fork's own nixpkgs. No
+    # nixpkgs `follows` — niri builds against the fork's own nixpkgs so it
+    # resolves from that cache instead of compiling from source (sodiboo's cache
+    # only covers unstable/25.05, so following our stable channel missed the
+    # cache entirely).
     niri = {
       url = "github:epireyn/niri-flake";
     };
     stylix = {
-      url = "github:nix-community/stylix/release-26.05";
+      url = "github:nix-community/stylix/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # macOS
     nix-darwin = {
-      url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-homebrew = {
@@ -139,13 +142,9 @@
       url = "github:mattpocock/skills";
       flake = false;
     };
-    # Noctalia desktop shell (v5). The `cachix` branch plus NO nixpkgs
-    # `follows` lets us pull prebuilt binaries from noctalia.cachix.org
-    # instead of compiling locally; the trade-off is a separate nixpkgs
-    # pinned in flake.lock. (v4 lives on the `legacy-v4` branch.)
-    noctalia = {
-      url = "github:noctalia-dev/noctalia/cachix";
-    };
+    # Noctalia desktop shell (v5) ships in nixpkgs 26.11, which carries both a
+    # NixOS `programs.noctalia` module and a Home Manager module, so no flake
+    # input is pinned.
     # Official Bambu Studio AppImage package; used by usul's desktop module.
     bambu-studio = {
       url = "github:TestkaJakub/bambu-studio-nix";

@@ -1,7 +1,7 @@
-# Noctalia desktop shell (home-manager side, v5) — enables the HM module and
-# declares its settings. The noctalia HM module is included via
-# mkNixOSDesktopConfig (not in the shared home.nix); this file activates and
-# configures it when desktop.shell == "noctalia".
+# Noctalia desktop shell (home-manager side, v5) — activates the Home Manager
+# module and declares its settings. `programs.noctalia` is a Home Manager module
+# in its own right from 26.11, so it is not wired through mkNixOSDesktopConfig;
+# this file configures it when desktop.shell == "noctalia".
 #
 # v5 is a ground-up rewrite of v4: the namespace is `programs.noctalia` (was
 # `noctalia-shell`), config is `~/.config/noctalia/config.toml` (was
@@ -19,10 +19,12 @@
 # (`noctalia config export full`); config is also validated at build time
 # (validateConfig). Unknown keys only warn; only a wrong value type fails.
 #
-# Theming: Stylix 26.05 has no v5 target, so we bridge the Stylix base16 palette
-# into a Noctalia v5 *custom palette* (mirroring Stylix's own v4 noctalia-shell
-# mapping) and select it via `theme.source = "custom"`, keeping the shell's
-# colors identical to the desktop-wide Stylix palette.
+# Theming: Stylix 26.11 gained a Noctalia target (stylix.targets.noctalia, on
+# whenever Stylix and the shell are both enabled), so the palette, theme
+# mode/source, shell font, popups/desktop opacities and the default wallpaper
+# are written by Stylix, not here. Restating any of them collides with the
+# target, which is an evaluation error, so what is left below is the parts the
+# target does not touch.
 {
   config,
   homelabCfg,
@@ -31,68 +33,32 @@
   pkgs,
   ...
 }: let
-  # Guard against machines where the noctalia HM module is not imported
-  # (servers, macOS). The flake wrapper is only included via
-  # mkNixOSDesktopConfig, so the option namespace is absent elsewhere.
+  # Guard against machines where the shell has no place: the option namespace
+  # exists wherever Home Manager runs, macOS included, but the shell is Linux
+  # only (Home Manager asserts that).
   hasNoctaliaOption = options.programs ? noctalia;
-  shellIsNoctalia = hasNoctaliaOption && ((homelabCfg.desktop.shell or "none") == "noctalia") && pkgs.stdenv.isLinux;
+  shellIsNoctalia = hasNoctaliaOption && ((homelabCfg.desktop.shell or "none") == "noctalia") && pkgs.stdenv.hostPlatform.isLinux;
   # Only render the Bluetooth bar widget on machines that actually expose
   # Bluetooth in the machine-level hardware profile; desktops without an
   # adapter should not show a dead control.
   bluetoothEnabled = homelabCfg.hardware.bluetooth.enable or false;
 
   stylixEnabled = config.stylix.enable or false;
-  # Stylix base16 -> Noctalia palette roles. Mapping mirrors Stylix's v4
-  # noctalia-shell target (modules/noctalia-shell/hm.nix upstream), so v5 lands
-  # the exact colors the desktop had under v4. Lazily evaluated; only forced on
-  # Stylix-enabled desktops (guarded by stylixEnabled below).
-  stylixPalette = with config.lib.stylix.colors.withHashtag; {
-    mPrimary = base0D;
-    mOnPrimary = base00;
-    mSecondary = base0E;
-    mOnSecondary = base00;
-    mTertiary = base0C;
-    mOnTertiary = base00;
-    mError = base08;
-    mOnError = base00;
-    mSurface = base00;
-    mOnSurface = base05;
-    mHover = base0C;
-    mOnHover = base00;
-    mSurfaceVariant = base01;
-    mOnSurfaceVariant = base04;
-    mOutline = base03;
-    mShadow = base00;
-  };
 in {
   config = lib.mkIf shellIsNoctalia (lib.optionalAttrs hasNoctaliaOption {
     programs = {
       noctalia = {
         enable = true;
 
-        # Custom palette bridged from Stylix. Writes ~/.config/noctalia/palettes/
-        # stylix.json, selected by settings.theme below.
-        customPalettes = lib.optionalAttrs stylixEnabled {
-          stylix = {
-            dark = stylixPalette;
-          };
-        };
-
         settings = {
-          # Follow the Stylix palette via a custom palette; fall back to a
-          # built-in scheme on any (hypothetical) non-Stylix desktop.
-          theme =
-            if stylixEnabled
-            then {
-              mode = "dark";
-              source = "custom";
-              custom_palette = "stylix";
-            }
-            else {
-              mode = "dark";
-              source = "builtin";
-              builtin = "Gruvbox";
-            };
+          # Stylix writes theme.source, theme.custom_palette, theme.mode and the
+          # custom palette itself. Only a machine that turns Stylix off needs a
+          # theme named here.
+          theme = lib.optionalAttrs (!stylixEnabled) {
+            mode = "dark";
+            source = "builtin";
+            builtin = "Gruvbox";
+          };
 
           shell = {
             clipboard_enabled = true;
@@ -117,6 +83,8 @@ in {
           bar = {
             main = {
               position = "top";
+              # Stylix's target themes the dock, notifications and the OSD, not
+              # the bar, so the bar's own opacity stays here.
               background_opacity = 0.6;
               radius = 12;
               thickness = 40;
@@ -182,10 +150,10 @@ in {
             };
           };
 
-          # On-screen display (volume/brightness) centred at the bottom.
+          # On-screen display (volume/brightness) centred at the bottom. Its
+          # opacity comes from stylix.opacity.popups via the Stylix target.
           osd = {
             position = "bottom_center";
-            background_opacity = 0.6;
             offset_y = 40;
           };
 
@@ -229,11 +197,9 @@ in {
             };
           };
 
-          # NB: the active wallpaper is runtime state set via `noctalia msg
-          # wallpaper-set`, not a config.toml key — so it is enforced
-          # declaratively by the `noctalia-wallpaper` user service in
-          # ./default.nix (which re-applies the Stylix image on each login),
-          # not here.
+          # NB: the wallpaper is not written here either. Stylix's target sets
+          # `wallpaper.default.path` to the Stylix image, which is what enforces
+          # it declaratively.
         };
       };
     };

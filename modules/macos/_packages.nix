@@ -36,10 +36,23 @@ in {
       "sketchybar"
       "kanata"
     ];
+    # Homebrew 6.0 turns on HOMEBREW_REQUIRE_TAP_TRUST, so `brew bundle` refuses
+    # formulae and casks from a tap that its Brewfile entry doesn't trust — and a
+    # plain-name entry (e.g. the `sketchybar` brew below) takes its trust from the
+    # tap that provides it. Official taps are always trusted.
     taps = [
-      "d12frosted/emacs-plus"
-      "FelixKratz/formulae"
-      "nikitabobko/tap"
+      {
+        name = "d12frosted/emacs-plus";
+        trusted = true;
+      }
+      {
+        name = "FelixKratz/formulae";
+        trusted = true;
+      }
+      {
+        name = "nikitabobko/tap";
+        trusted = true;
+      }
     ];
     casks = [
       "nikitabobko/tap/aerospace"

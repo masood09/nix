@@ -46,7 +46,7 @@
   # any unconditional write to that subtree fails during module evaluation even
   # if the config is wrapped in `mkIf false`.
   hasNiriOption = options.programs ? niri;
-  niriEnabled = hasNiriOption && (homelabCfg.desktop.niri.enable or false) && pkgs.stdenv.isLinux;
+  niriEnabled = hasNiriOption && (homelabCfg.desktop.niri.enable or false) && pkgs.stdenv.hostPlatform.isLinux;
   # true when a desktop shell (e.g. Noctalia) replaces shell-owned desktop UI
   # such as the bar, notifications, lock screen, wallpaper, and idle timeouts.
   # swayidle stays unconditional — the shell replaces timeout policy but every
@@ -65,8 +65,9 @@
     then "${config.programs.niri.package}/bin/niri"
     else null;
   # Use the Home Manager package path directly so user services don't depend on
-  # PATH or /run/current-system. Guarded: the noctalia HM module is only
-  # included via mkNixOSDesktopConfig, so the option is absent on servers.
+  # PATH or /run/current-system. `programs.noctalia.package` is nullable, so it
+  # only carries a value where the shell is enabled; these uses are all gated on
+  # shellIsNoctalia.
   hasNoctaliaOption = options.programs ? noctalia;
   noctaliaBin =
     if hasNoctaliaOption
@@ -303,37 +304,6 @@ in {
                 ExecStart = "${pkgs.swayidle}/bin/swayidle -w before-sleep '${noctaliaBin} msg session lock'";
                 Restart = "on-failure";
                 RestartSec = 1;
-              };
-
-              Install = {
-                WantedBy = ["graphical-session.target"];
-              };
-            };
-          }
-          // lib.optionalAttrs (shellIsNoctalia && wallpaper != null) {
-            # The Noctalia wallpaper is runtime state (set via `noctalia msg
-            # wallpaper-set`), not a config.toml key, so enforce it declaratively:
-            # re-apply the Stylix image on each login. Noctalia is spawned by niri
-            # (not a systemd unit), so poll its IPC until it is up. Idempotent.
-            noctalia-wallpaper = {
-              Unit = {
-                Description = "Apply the Noctalia wallpaper (Stylix image)";
-                PartOf = ["graphical-session.target"];
-                After = ["graphical-session.target"];
-              };
-
-              Service = {
-                Type = "oneshot";
-                RemainAfterExit = true;
-                ExecStart = pkgs.writeShellScript "noctalia-set-wallpaper" ''
-                  for _ in $(seq 1 60); do
-                    if ${noctaliaBin} msg wallpaper-set ${wallpaper} 2>/dev/null; then
-                      exit 0
-                    fi
-                    sleep 1
-                  done
-                  exit 0
-                '';
               };
 
               Install = {
