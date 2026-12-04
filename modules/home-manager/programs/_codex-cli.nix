@@ -91,7 +91,7 @@ in {
 
       # bubblewrap is the Linux-only sandbox runtime Codex shells out to;
       # Darwin uses Apple's sandbox-exec instead, so skip it there.
-      packages = lib.optionals pkgs.stdenv.isLinux [
+      packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
         pkgs.bubblewrap
       ];
     };

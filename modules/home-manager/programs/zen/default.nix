@@ -55,7 +55,7 @@
     # from Spotlight, Finder, or the Dock.  Register a LaunchAgent that runs
     # `launchctl setenv MOZ_LEGACY_PROFILES 1` at login so the variable is
     # exported into the GUI environment for every subsequently-spawned app.
-    launchd = lib.mkIf pkgs.stdenv.isDarwin {
+    launchd = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
       agents = {
         moz-legacy-profiles = {
           inherit (homelabCfg.programs.zen) enable;

@@ -560,7 +560,7 @@
       vpn = {
         enable = true;
         wgConfFile = config.sops.secrets."arr/vpn/nord-wireguard-config".path;
-        accessibleFrom = [
+        allowedIngress = [
           "10.0.20.0/24"
         ];
       };

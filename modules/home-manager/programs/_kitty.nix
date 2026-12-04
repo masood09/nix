@@ -35,7 +35,7 @@ in {
         # Kept as `mkDefault` so any machine can still override locally via
         # `programs.kitty.settings.font_size` without touching this module.
         font_size = lib.mkDefault (
-          if pkgs.stdenv.isDarwin
+          if pkgs.stdenv.hostPlatform.isDarwin
           then 16
           else 12
         );

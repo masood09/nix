@@ -47,7 +47,7 @@ in {
         tree
         yq-go
       ])
-      ++ lib.optionals (role == "desktop" && pkgs.stdenv.isLinux) (with pkgs; [
+      ++ lib.optionals (role == "desktop" && pkgs.stdenv.hostPlatform.isLinux) (with pkgs; [
         # Linux-only desktop GUI apps. Keep user-facing applications here so
         # they follow the desktop role rather than individual machine configs.
         # Bitwarden's matching system-auth policy still lives in the NixOS
@@ -67,7 +67,7 @@ in {
         zip
       ])
       # macOS-specific (coreutils for GNU compat, nixos-rebuild for remote deploys)
-      ++ lib.optionals (role == "desktop" && pkgs.stdenv.isDarwin) (with pkgs; [
+      ++ lib.optionals (role == "desktop" && pkgs.stdenv.hostPlatform.isDarwin) (with pkgs; [
         coreutils
         coreutils-prefixed
         fontconfig # fc-list/fc-cache for Doom Emacs font discovery (doom doctor)

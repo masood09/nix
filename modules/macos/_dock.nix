@@ -15,7 +15,7 @@ in {
       dock = {
         enable = lib.mkOption {
           description = "Enable dock";
-          default = stdenv.isDarwin;
+          default = stdenv.hostPlatform.isDarwin;
         };
 
         entries = lib.mkOption {
