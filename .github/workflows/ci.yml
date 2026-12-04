@@ -170,10 +170,11 @@ jobs:
         run: |
           attic=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#attic-client)/bin/attic
           "$attic" login guild https://cache.mantannest.com "$ATTIC_TOKEN"
-          # Parallel uploads are much faster through commrelay, which takes a while to connect.
-          # Without it they go through a public relay.
+          # A runner starts out on a slow public relay (DERP). Wait for a direct connection
+          # or commrelay, which take a while. Without either, the upload is only slower.
           for _ in {1..30}; do
-            sudo "$(command -v tailscale)" ping --c=1 --until-direct=false guild | grep --only-matching 'via peer-relay' && break
+            sudo "$(command -v tailscale)" ping --c=1 --until-direct=false guild |
+              grep 'pong from' | grep --quiet --invert-match 'via DERP' && break
             sleep 1
           done
           # The system itself goes last: once it is in the cache, later runs skip the host.
