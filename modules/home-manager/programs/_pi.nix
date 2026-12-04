@@ -118,6 +118,15 @@ in {
             For a command that is not installed, run it with
             `nix shell nixpkgs#<package> -c <command>` instead of installing it
             or working around its absence.
+
+            In zsh, name variables anything but `path` or `status`, which the
+            shell uses itself.
+
+            After an interrupted command, check what it changed before
+            reporting it.
+
+            Use the edit tool for multi-line changes. It fails when the text
+            isn't found, and `sed` doesn't.
           '';
 
           ".pi/agent/models.json" = lib.mkIf (cfg.litellm.apiKeyFile != null) {
