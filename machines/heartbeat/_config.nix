@@ -534,6 +534,7 @@
 
         tailscale = {
           enable = true;
+          randomPort = true;
 
           zfs = {
             enable = true;

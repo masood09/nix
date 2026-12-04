@@ -50,9 +50,11 @@ in {
         authKeyFile = config.sops.secrets."tailscale/preauth-key".path;
         disableUpstreamLogging = true;
 
-        # Identity tailscale's WireGuard listener, which the upstream module
-        # also opens in the firewall.
-        port = registry.entry.ports.wireguard.number;
+        # 0 lets tailscaled pick a free port.
+        port =
+          if cfg.randomPort
+          then 0
+          else registry.entry.ports.wireguard.number;
 
         extraUpFlags =
           [
