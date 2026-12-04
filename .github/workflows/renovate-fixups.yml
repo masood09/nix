@@ -1,0 +1,143 @@
+---
+name: Renovate fix-ups
+
+# Renovate can't run Nix, so some of its updates arrive without the files
+# generated from them. This adds those files to its branch.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs upstream code: restoring MailArchiver's packages evaluates its project
+  # files outside the Nix sandbox. Never give this job a secret or a token that can write.
+  generate:
+    name: Generate files
+    # Skips the app's own push, which would otherwise start this again.
+    if: >-
+      github.event.pull_request.user.login == 'renovate[bot]' &&
+      (github.event.sender.login == 'renovate[bot]' || github.event.sender.type == 'User') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (startsWith(github.head_ref, 'renovate/s1t5-mail-archiver-') ||
+      startsWith(github.head_ref, 'renovate/scrambletoolsllc-prev-') ||
+      startsWith(github.head_ref, 'renovate/tale-headplane-'))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+
+      # The install step always writes the job's token there.
+      - name: Remove the token from nix.conf
+        run: sudo sed -i '/^access-tokens/d' /etc/nix/nix.conf
+
+      - name: Update MailArchiver dependencies
+        if: startsWith(github.head_ref, 'renovate/s1t5-mail-archiver-')
+        run: ./scripts/update-mailarchiver-deps.sh
+
+      - name: Update Prev hashes
+        if: startsWith(github.head_ref, 'renovate/scrambletoolsllc-prev-')
+        run: ./scripts/update-prev-hashes.sh
+
+      # Looking up the tag uses GitHub's API, which limits runners without a token.
+      - name: Re-lock headplane
+        if: startsWith(github.head_ref, 'renovate/tale-headplane-')
+        env:
+          NIX_CONFIG: access-tokens = github.com=${{ github.token }}
+        run: nix flake update headplane
+
+      # Always all four, so that the artifact keeps the repo's folders.
+      - name: Upload files
+        uses: actions/upload-artifact@v7
+        with:
+          name: fixups
+          path: |
+            flake.lock
+            nix/pkgs/mailarchiver/default.nix
+            nix/pkgs/mailarchiver/deps.json
+            nix/pkgs/prev/default.nix
+          if-no-files-found: error
+          retention-days: 1
+
+  # Can write to the repo, so it must not run anything from the artifact. Upstream
+  # code may have shaped those files: read the diff before merging.
+  push:
+    name: Push files
+    needs: generate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Download files
+        uses: actions/download-artifact@v8
+        with:
+          name: fixups
+          path: ${{ runner.temp }}/fixups
+
+      # Renovate would stop updating a branch with someone else's commit on it, so
+      # gitIgnoredAuthors in renovate.json has to list this email address.
+      - name: Commit the expected files
+        id: commit
+        env:
+          FIXUPS: ${{ runner.temp }}/fixups
+        run: |
+          case "$GITHUB_HEAD_REF" in
+            renovate/s1t5-mail-archiver-*)
+              files=(nix/pkgs/mailarchiver/default.nix nix/pkgs/mailarchiver/deps.json) ;;
+            renovate/scrambletoolsllc-prev-*)
+              files=(nix/pkgs/prev/default.nix) ;;
+            renovate/tale-headplane-*)
+              files=(flake.lock) ;;
+            *)
+              echo "No files are expected on this branch." >&2
+              exit 1 ;;
+          esac
+
+          for file in "${files[@]}"; do
+            # A link could point at a file outside the artifact.
+            if [[ -L "$FIXUPS/$file" || ! -f "$FIXUPS/$file" ]]; then
+              echo "$file is not a regular file." >&2
+              exit 1
+            fi
+            cp "$FIXUPS/$file" "$file"
+          done
+
+          if git diff --quiet; then
+            echo "The generated files are already current."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --all \
+            --message "chore(deps): update generated files" \
+            --message "Renovate changed the version but can't run Nix. Without these files the new version doesn't build."
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # A push with the built-in token would leave CI waiting for approval.
+      - name: Create the app's token
+        id: app
+        if: steps.commit.outputs.changed == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Push
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          TOKEN: ${{ steps.app.outputs.token }}
+        run: git push "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/$GITHUB_HEAD_REF"
