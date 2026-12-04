@@ -1,8 +1,8 @@
 # Coding Standards
 
-Rules for reviewing a change, read by the code review. Deliberately not pointed
-to from `AGENTS.md`: reviewing standards cost context in every task, and an
-agent writing code needs the style and validation rules there instead.
+Rules for reviewing a change, read at review time only: reviewing standards cost
+context in every task, and an agent writing code needs the style and validation
+rules in `AGENTS.md` instead.
 
 ## Check every claim about behaviour
 

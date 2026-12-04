@@ -23,12 +23,13 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     strategy:
-      # One failing recipe must not hide the other's result.
+      # One failing recipe must not hide the others' results.
       fail-fast: false
       matrix:
         recipe:
           - preflight
           - test
+          - vm-test
     steps:
       - name: Checkout
         uses: actions/checkout@v7

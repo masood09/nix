@@ -19,6 +19,7 @@ Read before starting:
 - **Tech debt**: updating a flake input; changing a pinned image or version, a `nixpkgs-unstable` package, a Homebrew cask or tap, or a compatibility workaround → `docs/agents/tech-debt.md`. Every upstream workaround with a removal condition gets an entry there naming it, added and removed with the workaround. Plain `flake.lock` pins, cache-preserving input choices and deliberate non-free printer plugins don't count.
 - **Stylix**: Stylix settings or targets, or anything that could pull GUI packages into a server closure → `docs/agents/stylix.md`.
 - **Darwin**: packages on `work-okta`, Homebrew → `docs/agents/darwin.md`.
+- **CI**: changing a workflow, guild's binary cache, its keys, or who can reach it → `docs/agents/ci.md`.
 
 ## Layout
 
@@ -43,14 +44,17 @@ Commands are in `justfile`. Run the narrowest check first:
 - Shared module: `just preflight` plus one affected host; also ixian if it must work on unstable, `work-okta` if cross-platform.
 - Port, UID or GID change: `just eval-diff <host>` per host enabling the service (see `docs/agents/registry.md`).
 - Flake wiring: `just test`. Installer: `just build-iso`.
+- Attic or the PostgreSQL module: `just vm-test` (a minute; starts Attic in a VM and uses it).
 
-`just preflight`: format check, lint, Registry tests, table and stale-listing checks; no auto-fix. `just test` (minutes): every NixOS host's toplevel evaluated so assertions run, fleet-wide Registry coverage and option check, sops, lock drift. Darwin not covered.
+`just ci`: how the latest CI run is going.
+
+`just preflight`: format check, lint (Nix and workflows), Registry tests, table and stale-listing checks; no auto-fix. `just test` (minutes): every NixOS host's toplevel evaluated so assertions run, fleet-wide Registry coverage and option check, sops, lock drift. Darwin not covered.
 
 `just hooks` enables the tracked hooks in `git-hooks/` (a clone carries the files, not the `core.hooksPath` setting). The pre-push hook runs `just preflight` — not `just test` — and preflight checks the working tree, not the commits being pushed, so commit what you mean to push for a result that matches; `git push --no-verify` bypasses it. The commit-msg hook enforces the message rules below and names the one that failed, passing the messages Git writes itself (merge, revert, reapply, fixup, squash); `git commit --no-verify` bypasses it.
 
 ### Deploying Is The User's
 
-`just deploy`, `just machine=<name> deploy`, `darwin-rebuild switch` and `nixos-rebuild switch` are run by the user, who watches output and picks when to apply. Stop at `just preflight` and hand back; deploy only when asked in that turn.
+`just deploy`, `just machine=<name> deploy`, `darwin-rebuild switch` and `nixos-rebuild switch` are run by the user, who watches output and picks when to apply. Deploy only when asked in that turn.
 
 ## Commits
 
@@ -74,7 +78,11 @@ size means that size, and a silent downgrade would hide the switch.
 
 ### Approval
 
-After validating, propose the split and summary lines and ask; once approved, stage and commit yourself. Approval covers only what was asked: a change request isn't commit approval, and later changes need fresh approval. Pushing needs its own.
+On a feature branch, commit, push and open the pull request yourself once checks pass and the change is reviewed. On `main`, propose the split and summary lines, and ask before committing and again before pushing. Merging is the user's.
+
+## Reviews
+
+Review a change under 50 lines yourself, in one pass, against `CODING_STANDARDS.md` and the ticket; generated files don't count. A larger one gets the code-review skill's two agents, with `git diff main` as the diff, so that uncommitted work is included. An agent harness without subagents makes two passes instead: the standards, then the ticket.
 
 ## Machines
 

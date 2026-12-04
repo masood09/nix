@@ -50,6 +50,15 @@ registry:
 test:
     ./test-flake.sh
 
+# Start services in VMs and use them. x86_64 Linux with KVM only, and too slow for
+# preflight.
+vm-test:
+    {{ nix }} build --no-link --print-build-logs '.#checks.x86_64-linux.attic'
+
+# Show how CI is going: `just ci`, or `just ci main` for another branch, or a run's ID
+ci run='':
+    @./scripts/ci-status.sh {{ run }}
+
 up:
     {{ nix }} flake update
 
@@ -60,6 +69,7 @@ eval-diff host base='main':
 
 lint:
     statix check .
+    {{ nix }} run --inputs-from . nixpkgs#actionlint
 
 fmt:
     {{ nix }} fmt .
