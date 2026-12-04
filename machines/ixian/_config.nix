@@ -52,6 +52,10 @@ in {
     homelab = {
       role = "htpc";
       purpose = "Gamescope Steam Gaming and AI Inference PC";
+
+      guildCache = {
+        enable = true;
+      };
       isRootZFS = false;
       isEncryptedRoot = true;
       impermanence = true;

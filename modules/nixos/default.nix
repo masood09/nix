@@ -22,6 +22,7 @@ in {
     ./_boot.nix
     ./_disks.nix
     ./_gc.nix
+    ./_guild-cache.nix
     ./_impermanence.nix
     ./_networking.nix
     ./_nixpkgs.nix

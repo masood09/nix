@@ -30,6 +30,10 @@
     homelab = {
       role = "desktop";
       purpose = "Primary Laptop (NixOS Desktop)";
+
+      guildCache = {
+        enable = true;
+      };
       isRootZFS = false;
       isEncryptedRoot = true;
       impermanence = true;

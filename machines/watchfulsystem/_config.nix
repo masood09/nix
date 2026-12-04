@@ -5,6 +5,10 @@ in {
   config = {
     homelab = {
       purpose = "Monitoring & Service Health (Uptime Kuma)";
+
+      guildCache = {
+        enable = true;
+      };
       isRootZFS = true;
       isEncryptedRoot = true;
       impermanence = true;
