@@ -2,6 +2,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
@@ -12,6 +13,8 @@ in {
       services = {
         aurral = {
           enable = lib.mkEnableOption "Aurral music discovery and playlist manager.";
+
+          package = lib.mkPackageOption pkgs "aurral" {};
 
           dataDir = lib.mkOption {
             type = lib.types.path;
