@@ -1,0 +1,41 @@
+---
+name: CI alert
+
+# Runs from main's copy of this file, even for a pull request from a fork, so it
+# can use the webhook. Never check out or run the pull request's code here.
+on:
+  workflow_run:
+    workflows:
+      - CI
+    types:
+      - completed
+
+permissions: {}
+
+jobs:
+  discord:
+    name: Post to Discord
+    if: contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Only main can use this environment, which holds the webhook.
+    environment: main
+    steps:
+      # Anyone can choose a branch name. It stays out of the script's text, and
+      # goes in the footer because Discord shows that as plain text.
+      - name: Post the failed run
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WARNING_WEBHOOK }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          jq --null-input '{
+            allowed_mentions: {parse: []},
+            embeds: [{
+              title: "CI failed",
+              url: env.RUN_URL,
+              footer: {text: "\(env.EVENT): \(env.REPO) \(env.BRANCH)"}
+            }]
+          }' | curl --fail-with-body --silent --show-error --retry 3 --json @- "$WEBHOOK"

@@ -39,7 +39,10 @@ jobs:
         uses: cachix/install-nix-action@v32
 
       # The runner has neither just nor statix; take both from the locked nixpkgs.
+      # The limit is below the job's because GitHub reports a job that runs out of
+      # time as cancelled, which posts no alert. A step that does so has failed.
       - name: Run just ${{ matrix.recipe }}
+        timeout-minutes: 50
         run: nix shell --inputs-from . nixpkgs#just nixpkgs#statix --command just ${{ matrix.recipe }}
 
   # The single check a merge rule can require. It needs every other job, and runs
