@@ -3,6 +3,10 @@
   config = {
     homelab = {
       purpose = "Core Network Services (DNS Filtering + UPS Monitoring)";
+
+      guildCache = {
+        enable = true;
+      };
       isRootZFS = false;
       isEncryptedRoot = true;
       impermanence = true;

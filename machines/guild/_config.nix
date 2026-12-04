@@ -5,6 +5,10 @@
     homelab = {
       role = "server";
       purpose = "CI/CD & Binary Cache Server";
+
+      guildCache = {
+        enable = true;
+      };
       isRootZFS = true;
       isEncryptedRoot = true;
       impermanence = true;

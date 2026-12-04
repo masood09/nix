@@ -259,8 +259,8 @@
         };
 
         # The hosts for CI to build, run by `just test`: all there, revision
-        # fixed, without llama-cpp's model files. Also whether the hosts meant to use
-        # guild's binary cache are set up for it.
+        # fixed, without llama-cpp's model files. Also whether every NixOS host is set up
+        # to download from guild's binary cache.
         ci-hosts = import ./lib/ci-hosts-check.nix {
           inherit pkgs;
           inherit (outputs) ciHosts;

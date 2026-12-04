@@ -5,6 +5,10 @@ in {
   config = {
     homelab = {
       purpose = "Identity & Access Control (SSO / Authentik)";
+
+      guildCache = {
+        enable = true;
+      };
       isRootZFS = true;
       isEncryptedRoot = true;
       impermanence = true;

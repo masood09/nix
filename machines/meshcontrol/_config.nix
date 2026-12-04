@@ -3,6 +3,10 @@
   config = {
     homelab = {
       purpose = "Mesh Networking Control Plane (Headscale)";
+
+      guildCache = {
+        enable = true;
+      };
       isRootZFS = true;
       isEncryptedRoot = true;
       impermanence = true;

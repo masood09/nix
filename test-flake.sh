@@ -92,10 +92,10 @@ fi
 echo ""
 
 # 7. The hosts for CI to build: every NixOS host is there with its revision fixed,
-# and none needs llama-cpp's model files. Also the hosts meant to use guild's cache.
+# and none needs llama-cpp's model files. Also every host using guild's cache.
 echo "7️⃣  Checking the hosts for CI to build..."
 if output=$(nix --extra-experimental-features nix-command --extra-experimental-features flakes eval --raw .#checks.x86_64-linux.ci-hosts.drvPath 2>&1); then
-    echo "✅ ciHosts holds every host, with its revision fixed and without llama-cpp's model files; the hosts meant to use guild's cache are set up for it"
+    echo "✅ ciHosts holds every host, with its revision fixed and without llama-cpp's model files; every NixOS host is set up to use guild's cache"
 else
     echo "❌ CI hosts check failed"
     report=$(printf '%s\n' "$output" | awk '/CI hosts:/{seen=1} seen')

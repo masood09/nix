@@ -33,6 +33,10 @@
 
     homelab = {
       purpose = "Primary Homelab Core (NAS + Shared Services)";
+
+      guildCache = {
+        enable = true;
+      };
       isRootZFS = true;
       isEncryptedRoot = true;
       impermanence = true;
