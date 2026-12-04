@@ -29,7 +29,7 @@ machines/                          Per-machine configurations
   watchfulsystem/                    NixOS server (monitoring, uptime)
   caretaker/                         NixOS server (DNS, Tailscale)
   mentat/                            NixOS server (secondary DNS, LiteLLM gateway)
-  guild/                             NixOS server (CI/CD + binary cache, Hermes host; services to come)
+  guild/                             NixOS server (binary cache; CI/CD and Hermes host to come)
   usul/                              NixOS desktop (primary laptop)
   sonic/                             NixOS desktop (laptop)
   work-okta/                         macOS (work)
