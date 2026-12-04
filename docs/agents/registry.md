@@ -42,3 +42,8 @@ Run `just eval-diff <host>` for each host enabling the service. It compares the 
 - Exit 2: couldn't compare, including a base revision older than the pin.
 
 Nothing is built or deployed. It compares evaluated values, not source: a comment-only edit changes no derivation, but a file copied into the closure (script, unit, config) is a value and shows up. `just test` checks the pin itself (`lib/revision-stamp-check.nix`): pinned hosts carry one stamp and none keeps its own revision, since an unpinned comparison reports every host different at every revision.
+
+Expected noise, on a nixpkgs channel bump especially:
+
+- The collected users and groups are read from `config.users.users` / `config.users.groups`, which is the option tree rather than what activation creates. A nixpkgs module that declares a user it only enables later shows up as an addition on every host: 26.11's rpcbind module adds `rpc` (uid 271, nogroup) even with `services.rpcbind.enable = false`, and `users-groups` filters it out at activation.
+- The system derivation always differs, because the host's version string is part of the derivation name (`...-nixos-system-mentat-26.05....drv` against `...-26.11....drv`). A channel bump is therefore exit 1 even when the config is identical.
