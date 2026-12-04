@@ -22,9 +22,10 @@
   seerrPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.seerr;
   # Lidarr 3.1.6 changed the delay-profile API from enableUsenet/usenetDelay
   # fields to a per-protocol `items` list, and nixflix writes the new shape.
-  # Stable nixpkgs ships 3.1.0, which rejects it ("Either Usenet or Torrent
-  # should be enabled"), so lidarr-delayprofiles failed on every deploy. Take
-  # Lidarr from unstable until stable reaches 3.1.6.
+  # 26.05 stable shipped 3.1.0, which rejects it ("Either Usenet or Torrent
+  # should be enabled"), so lidarr-delayprofiles failed on every deploy.
+  # 26.11 stable ships 3.1.6.5079, so this override can go once the delay
+  # profiles are re-checked on a stable build.
   lidarrPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.lidarr;
 
   # Nixflix exposes Lidarr's host, media-management, metadata, and quality

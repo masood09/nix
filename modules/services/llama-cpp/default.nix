@@ -82,9 +82,11 @@
 # Jellyfin NVENC transcode may fail to allocate. Accepted: transcoding on
 # heartbeat is rare.
 #
-# Package: llama-cpp-vulkan from nixpkgs-unstable (0.9.0), substituted from
-# cache.nixos.org; that is the build the models were tested on. Stable's 9190
-# could not load the previous model (MiniCPM5) and is untested with Gemma 4.
+# Package: llama-cpp-vulkan from nixpkgs-unstable (1.1.0), substituted from
+# cache.nixos.org; that is the build the models were tested on. The stable
+# build this ran on before (9190) could not load the previous model (MiniCPM5),
+# and 26.11 stable's 1.0.0 has not been tested with the current models, so this
+# override needs a test on a stable build, not just a version check.
 #
 # Upstream module API: nixpkgs 26.11's `services.llama-cpp` takes freeform
 # `settings`, one entry per llama-server argument, and `models-preset` is a path
