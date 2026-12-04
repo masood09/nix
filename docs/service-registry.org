@@ -51,8 +51,9 @@ Service users; the UID always equals the GID
 | 3022 |     | llama-cpp    | assigned | llama.cpp router (heartbeat)                                                      |
 | 3023 |     | open-webui   | assigned | Open WebUI chat front end (heartbeat)                                             |
 | 3024 |     | questarr     | assigned | Video game manager (heartbeat, Podman)                                            |
+| 3025 |     | attic        | assigned | Attic binary cache (guild)                                                        |
 
-Next free: *3025*
+Next free: *3026*
 
 ** Outside every Block
 
@@ -77,6 +78,7 @@ Application services this repo assigns a port to
 
 | Port | Identity          | Role        | Protocol | Origin              | Notes                                                                                                                                |
 |------+-------------------+-------------+----------+---------------------+--------------------------------------------------------------------------------------------------------------------------------------|
+| 8900 | attic             | http        | tcp      | assigned            | guild; 127.0.0.1 only, behind Caddy (cache.<domain>)                                                                                 |
 | 8901 | ittools           | http        | tcp      | assigned            | Podman container                                                                                                                     |
 | 8902 | jobscraper        | http        | tcp      | assigned            | Podman container                                                                                                                     |
 | 8903 | babybuddy         | http        | tcp      | assigned            | Podman container                                                                                                                     |
@@ -110,7 +112,7 @@ Application services this repo assigns a port to
 | 8931 | mcp-searxng       | api         | tcp      | assigned            | mentat; 127.0.0.1 only; behind LiteLLM's MCP gateway, web search and URL reading (machines/mentat/_mcp.nix)                          |
 | 8989 | sonarr            | http        | tcp      | upstream (in Block) |                                                                                                                                      |
 
-Next free: *8900*
+Next free: *8932*
 
 ** Outside every Block
 

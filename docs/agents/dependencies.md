@@ -5,7 +5,7 @@ Why each flake input and image pin is set up this way. `flake.nix`/`flake.lock` 
 **Binary-cache rule**: an input with its own binary cache (cachix, `cache.numtide.com`, any other) gets no `inputs.nixpkgs.follows` and is consumed via its own `packages`, not an overlay. Substituters and keys: `modules/nixos/default.nix`.
 
 - nixpkgs: `nixos-26.05`.
-- nixpkgs-unstable: `nixos-unstable`. Followed by jovian, builds ixian (`mkNixOSUnstableConfig`), and supplies the packages stable lags on: `actual-server`, `immich`, `karakeep`, `lidarr`, `open-webui`, `seerr`, `llama-cpp-vulkan`, `searxng`, `mcp-grafana`, `ha-mcp`, `mcp-searxng`.
+- nixpkgs-unstable: `nixos-unstable`. Followed by jovian, builds ixian (`mkNixOSUnstableConfig`), and supplies the packages stable lags on: `actual-server`, `immich`, `karakeep`, `lidarr`, `open-webui`, `seerr`, `llama-cpp-vulkan`, `searxng`, `mcp-grafana`, `ha-mcp`, `mcp-searxng`, `attic-server`.
 - home-manager `release-26.05`; nix-darwin `nix-darwin-26.05`; stylix `release-26.05`.
 - niri: `epireyn/niri-flake` (fork of `sodiboo/niri-flake`; declarative config + Stylix). In `mkNixOSDesktopConfig` only, keeping niri out of server closures. No `follows`: it must build on the fork's nixpkgs to hit `niri-epireyn.cachix.org` (covers 26.05).
 - noctalia: `noctalia-dev/noctalia`, `cachix` branch (v5 shell; v4 on `legacy-v4`). HM module added in `mkNixOSDesktopConfig` via `home-manager.sharedModules`, not shared `home.nix`, since the wrapper always pulls the shell into the closure. No `follows`; builds come from `noctalia.cachix.org`.
