@@ -1,0 +1,11 @@
+# Settings for actionlint, run by `just lint`.
+paths:
+  .github/workflows/*.yml:
+    ignore:
+      # Its list of runner images is behind GitHub's.
+      - 'label ".+" is unknown'
+      # The workflows pass Nix code in single quotes.
+      - 'SC2016'
+      # Its copy of this action's inputs is older than the action.
+      - 'missing input "app-id" .* "actions/create-github-app-token@'
+      - 'input "client-id" is not defined in action "actions/create-github-app-token@'

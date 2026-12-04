@@ -65,6 +65,7 @@ eval-diff host base='main':
 
 lint:
     statix check .
+    {{ nix }} run --inputs-from . nixpkgs#actionlint
 
 fmt:
     {{ nix }} fmt .
