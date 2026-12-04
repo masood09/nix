@@ -51,9 +51,9 @@ Upload a package that =cache.nixos.org= doesn't have:
 
 #+begin_src sh
 date > cache-test
-path=$(nix-store --add cache-test)
-attic push fleet "$path"
-echo "$path"
+store_path=$(nix-store --add cache-test)
+attic push fleet "$store_path"
+echo "$store_path"
 #+end_src
 
 Download it on another machine on the tailnet, and on one on the home network.
@@ -68,5 +68,5 @@ Uploads without a token have to fail:
 
 #+begin_src sh
 attic login anonymous https://cache.<domain>
-attic push anonymous:fleet "$path"
+attic push anonymous:fleet "$store_path"
 #+end_src
