@@ -12,6 +12,15 @@
   wopiWebDomain = "wopi.${cfg.webDomain}";
   collaboraWebDomain = "collabora.${cfg.webDomain}";
 
+  # Podman's own stop timeout is 10s (containers.conf), so `podman stop` in the
+  # unit's ExecStop SIGKILLs the container well inside systemd's 120s allowance.
+  # A SIGKILL while the embedded NATS JetStream is writing corrupts its state
+  # (opencloud-eu/opencloud#2282), which is the likely cause of the September
+  # crash loop. Both containers here talk to that JetStream, so give them the
+  # full 120s to shut down, and let systemd outlast podman rather than kill the
+  # unit at the same moment podman would.
+  podmanStopTimeout = 120;
+
   waitForCollabora = pkgs.writeShellScript "wait-for-podman-opencloud-collabora" ''
     set -euo pipefail
     url="http://127.0.0.1:${toString cfg.collabora.port}/hosting/discovery"
@@ -112,6 +121,7 @@ in {
             extraOptions = [
               "--network-alias=opencloud"
               "--network=opencloud_opencloud-net"
+              "--stop-timeout=${toString podmanStopTimeout}"
             ];
           };
 
@@ -164,6 +174,7 @@ in {
             extraOptions = [
               "--network-alias=wopi"
               "--network=opencloud_opencloud-net"
+              "--stop-timeout=${toString podmanStopTimeout}"
             ];
           };
 
@@ -282,6 +293,12 @@ in {
         };
 
         "podman-opencloud-opencloud" = {
+          serviceConfig = {
+            # mkForce: the oci-containers module already sets 120s here, the
+            # same as podman's, so this has to outrank it.
+            TimeoutStopSec = lib.mkForce (podmanStopTimeout + 30);
+          };
+
           after = [
             "podman-network-opencloud_opencloud-net.service"
             "zfs-dataset-opencloud-root.service"
@@ -324,6 +341,7 @@ in {
         "podman-opencloud-wopi" = {
           serviceConfig = {
             ExecStartPre = [waitForCollabora];
+            TimeoutStopSec = lib.mkForce (podmanStopTimeout + 30);
           };
 
           after = [
