@@ -1,6 +1,6 @@
 #!/bin/sh
 # Pre-push hook: run `just preflight` (format check, lint, Registry table
-# check) before anything leaves this clone.
+# check, privacy check) before anything leaves this clone.
 #
 # A clone carries the hook files but not the core.hooksPath setting, so this
 # has to be enabled once per clone with `just hooks`, which points

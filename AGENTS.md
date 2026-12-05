@@ -20,6 +20,7 @@ Read before starting:
 - **Stylix**: Stylix settings or targets, or anything that could pull GUI packages into a server closure → `docs/agents/stylix.md`.
 - **Darwin**: packages on `work-okta`, Homebrew → `docs/agents/darwin.md`.
 - **CI**: changing a workflow, guild's binary cache, its keys, or who can reach it → `docs/agents/ci.md`.
+- **Public hygiene**: anything written into GitHub (issue or PR body, comment, log excerpt, inventory) or an address or identity added to a tracked file → `docs/agents/issue-tracker.md` (Public hygiene).
 
 ## Layout
 
@@ -48,7 +49,7 @@ Commands are in `justfile`. Run the narrowest check first:
 
 `just ci`: how the latest CI run is going.
 
-`just preflight`: format check, lint (Nix and workflows), Registry tests, table and stale-listing checks; no auto-fix. `just test` (minutes): every NixOS host's toplevel evaluated so assertions run, fleet-wide Registry coverage and option check, sops, lock drift. Darwin not covered.
+`just preflight`: format check, lint (Nix and workflows), Registry tests, table and stale-listing checks, privacy check; no auto-fix. `just test` (minutes): every NixOS host's toplevel evaluated so assertions run, fleet-wide Registry coverage and option check, sops, lock drift. Darwin not covered.
 
 `just hooks` enables the tracked hooks in `git-hooks/` (a clone carries the files, not the `core.hooksPath` setting). The pre-push hook runs `just preflight` — not `just test` — and preflight checks the working tree, not the commits being pushed, so commit what you mean to push for a result that matches; `git push --no-verify` bypasses it. The commit-msg hook enforces the message rules below and names the one that failed, passing the messages Git writes itself (merge, revert, reapply, fixup, squash); `git commit --no-verify` bypasses it.
 

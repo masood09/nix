@@ -31,6 +31,7 @@ preflight:
     @echo "Running pre-flight checks..."
     @{{ nix }} fmt -- --check .
     @just lint
+    @./scripts/verify-privacy.sh
     @{{ nix }} build --no-link '.#checks.{{ system }}.registry-table'
 
 # What each tracked hook checks, and how to bypass one, is written in the hook
