@@ -77,9 +77,16 @@
           enable = true;
         };
 
+        # ZFS root gets no impermanence bind-mounts: without its own
+        # dataset the node key is lost at every boot and guild rejoins as
+        # a new node with a new tailnet IP.
         tailscale = {
           enable = true;
           randomPort = true;
+
+          zfs = {
+            enable = true;
+          };
         };
       };
     };
