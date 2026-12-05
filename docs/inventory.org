@@ -724,7 +724,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | bitwarden-desktop      | Password manager                   |
 | element-desktop        | Matrix chat client                 |
 | fish                   | Interactive shell                  |
-| git                    | Zain Ahmed / zain@ahmedmasood.com  |
+| git                    | zainahmed's git identity           |
 | jellyfin-media-player  | Jellyfin desktop client            |
 | kitty                  | Terminal emulator                  |
 | neovim                 | Editor                             |
