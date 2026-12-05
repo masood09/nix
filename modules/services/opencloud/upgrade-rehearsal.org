@@ -1,0 +1,423 @@
+#+TITLE: Rehearsing an OpenCloud Upgrade on ZFS Clones
+#+AUTHOR: Masood Ahmed
+#+OPTIONS: toc:nil num:nil
+
+How to prove an OpenCloud version jump against heartbeat's live data without
+touching it: snapshot the OpenCloud datasets while the service is stopped,
+clone the snapshots into a scratch mount tree, and run the new image by hand
+against the clones. Rehearsed on 2026-12-05 for =4.0.10 -> 7.2.6= (issue #263
+stage 1, rehearsed in #267). The only production actions are one stop and one
+set of snapshots.
+
+Verdict of the 4.0.10 -> 7.2.6 rehearsal: production can follow these steps.
+NATS accepted the 4.x JetStream store, the id cache rebuilt, the Space
+membership migration ran and finished, and every stop was graceful.
+
+* Coverage
+
+Rehearsed:
+
+- NATS JetStream store from 4.0.10 under 7.2.6
+- posix id cache warm-up (=storage-users=)
+- jsoncs3 share manager and its =import_space_members= migration
+- bleve search index (=opencloud search index --all-spaces=)
+- graceful shutdown of the rehearsal container
+
+Not rehearsed:
+
+- WOPI and Collabora: their images do not change in this jump, so only the
+  =opencloud= container was started
+- =csp.yaml= and =proxy.yaml= were carried over unchanged and 7.2.6 started
+  with them, but =init --diff= only compares =opencloud.yaml=, so nothing
+  checks whether 7.x would want a change in those two files
+- The Authentik IdP side: no signed-in request was made
+- Signed-in WebDAV/OCS requests: the rehearsal has no user password, so file
+  listing was checked at the storage layer instead
+- OpenSearch: this deployment indexes with bleve under
+  =/var/lib/opencloud/search=, there is no OpenSearch backend
+
+* 1. Record the baseline
+
+Everything below is compared against this baseline, so capture it before
+stopping anything.
+
+** Datasets and their properties
+
+| Dataset                                       | Mountpoint                     | recordsize | compression | Used   |
+|-----------------------------------------------+--------------------------------+------------+-------------+--------|
+| =fpool/fast/services/opencloud=               | =/var/lib/opencloud=           | 128K       | zstd        | 10.8M  |
+| =fpool/fast/services/opencloud/storage=       | =/var/lib/opencloud/storage=   | 128K       | zstd        | 360K   |
+| =fpool/fast/services/opencloud-etc=           | =/var/lib/opencloud/etc=       | 16K        | zstd        | 460K   |
+| =fpool/fast/services/opencloud-idm=           | =/var/lib/opencloud/idm=       | 16K        | zstd        | 356K   |
+| =fpool/fast/services/opencloud-nats=          | =/var/lib/opencloud/nats=      | 16K        | zstd        | 50.4M  |
+| =fpool/fast/services/opencloud-search=        | =/var/lib/opencloud/search=    | 32K        | zstd        | 6.61M  |
+| =fpool/fast/services/opencloud-storage-meta=  | =/var/lib/opencloud/storage/metadata= | 16K | zstd      | 25.4M  |
+| =fpool/fast/services/opencloud-storage-ocm=   | =/var/lib/opencloud/storage/ocm= | 16K      | zstd        | 280K   |
+| =dpool/tank/services/opencloud-storage-user=  | =/var/lib/opencloud/storage/users= | 1M     | lz4         | 14.4G  |
+
+#+begin_src bash
+sudo zfs list -o name,mountpoint,used,recordsize,compression,xattr \
+  | grep -i opencloud
+#+end_src
+
+** Spaces and members
+
+Personal Spaces are the only Spaces; membership is the owner alone, recorded
+as =user.oc.space.*= xattrs on the Space root, which is the user's directory
+under =storage/users/users/<user-id>=. There are no project Spaces, so no
+group or multi-member Space to write down.
+
+| Space         | Space id                                 | Alias             | Member (user id)                         | treesize      |
+|---------------+------------------------------------------+-------------------+------------------------------------------+---------------+
+| Masood Ahmed  | =e627b44c-10af-4aa1-9f77-3ce7b9034e15=   | =personal/masood=  | =75476106-0998-4a1d-bd6f-87dd6abfe7b5=   | 14664375660   |
+| Tanvir Masood | =a1079e0e-6384-4c92-aab7-0f63172a399c=   | =personal/tanvir=  | =c002b9dd-c0f7-4059-8462-d4109b1ce42c=   | 9665293       |
+
+System Spaces in =storage/metadata/spaces=: =js/oncs3-share-manager-metadata=,
+=js/oncs3-public-share-manager-metadata=, =js/oncs3-appauth-data=, and the
+space-manager index nodes =f1/bdd61a-da7c-49fc-8203-0558109d1b4f= and
+=f2/bdd61a-da7c-49fc-8203-0558109d1b4f=.
+
+#+begin_src bash
+# Space id, name, alias, type and treesize of every personal Space.
+# getfattr prints attribute values as hex; the sed/printf pair decodes them.
+for d in /var/lib/opencloud/storage/users/users/*; do
+  echo "== ${d##*/}"
+  getfattr -d -e hex -m '^user\.oc\.(space\.id|space\.name|space\.alias|space\.type|treesize)' "$d" 2>/dev/null |
+  while read -r line; do
+    case "$line" in user.oc.*)
+      k=${line%%=*}; v=${line#*=}
+      case "$v" in 0x*) printf '%-22s %s\n' "$k" "$(printf '%b' "$(printf '%s' "${v#0x}" | sed 's/../\\x&/g')")";; *) printf '%-22s %s\n' "$k" "$v";; esac
+    esac
+  done
+done
+
+# Sizes that must be identical after the upgrade
+for d in /var/lib/opencloud/storage/users/users/*; do
+  echo "${d##*/} files=$(find "$d" -type f | wc -l) \
+tree=$(getfattr -n user.oc.treesize --only-values "$d")"
+done
+#+end_src
+
+** Shares
+
+The jsoncs3 share manager keeps its records as JSON blobs in
+=storage/metadata/spaces/js/oncs3-share-manager-metadata/blobs=. Baseline: 48
+blobs holding 12 share records (=Shares= and the matching =UserShares= index
+entries), 12 distinct resources.
+
+- Every shared resource lives in Tanvir Masood's Space
+  (=a1079e0e-6384-4c92-aab7-0f63172a399c=)
+- Owner and creator of all 12 shares: =c002b9dd-c0f7-4059-8462-d4109b1ce42c=
+- Grantee of all 12 shares: user =75476106-0998-4a1d-bd6f-87dd6abfe7b5=
+- Permissions on every share: get_path, stat, list_container, list_recycle,
+  restore_recycle_item, initiate_file_download, initiate_file_upload, get_quota
+- No public link shares, no group shares, no federation (=ocm= store is empty)
+
+#+begin_src bash
+S=/var/lib/opencloud/storage/metadata/spaces/js/oncs3-share-manager-metadata
+find $S/blobs -type f | wc -l
+grep -rhoE '"opaque_id":"[0-9a-f-]{36}:[0-9a-f-]{36}:[0-9a-f-]{36}"' $S/blobs | sort -u | wc -l
+#+end_src
+
+** Accounts and NATS streams
+
+IDM accounts: =masood= (me@ahmedmasood.com), =tanvir= (tnvr11@gmail.com),
+=admin= (admin@example.org), group =admins=, service accounts =37bc0182-=
+(system user), =9a433a90-= (service account shared by the services),
+=ff204254-= (admin user).
+
+NATS JetStream streams at baseline: =KV_activitylog=, =KV_eventhistory=,
+=KV_graph=, =KV_ids-storage-users=, =KV_postprocessing=, =KV_proxy=,
+=main-queue=.
+
+#+begin_src bash
+ls /var/lib/opencloud/nats/jetstream/\$G/streams
+#+end_src
+
+* 2. Stop OpenCloud and confirm it exited on its own
+
+#+begin_src bash
+sudo systemctl stop podman-compose-opencloud-root.target
+sudo podman ps | grep opencloud || echo "OpenCloud stopped"
+#+end_src
+
+The containers must log a graceful shutdown and the unit must deactivate
+without being killed. Each container service allows 2min30s and the container
+itself 120s (#264); a SIGKILL here means the snapshot captures a mid-write
+store:
+
+#+begin_src bash
+journalctl --since "5 minutes ago" \
+  | grep -iE 'opencloud.*(graceful shutdown|SIGKILL|Killing|timed out)'
+#+end_src
+
+Expected: =graceful shutdown done= per service and =Deactivated successfully=
+for the target.
+
+* 3. Snapshot the 9 datasets
+
+#+begin_src bash
+TAG=rehearse-oc726
+for ds in fpool/fast/services/opencloud fpool/fast/services/opencloud-etc \
+          fpool/fast/services/opencloud-idm fpool/fast/services/opencloud-nats \
+          fpool/fast/services/opencloud-search \
+          fpool/fast/services/opencloud-storage-meta \
+          fpool/fast/services/opencloud-storage-ocm \
+          dpool/tank/services/opencloud-storage-user; do
+  sudo zfs snapshot -r "${ds}@${TAG}"
+done
+sudo zfs list -t snapshot -s creation | grep "$TAG"
+#+end_src
+
+=-r= is what picks up the child =opencloud/storage=, giving 9 snapshots.
+
+* 4. Start production again
+
+#+begin_src bash
+sudo systemctl start podman-compose-opencloud-root.target
+sudo podman ps --format '{{.Names}} {{.Status}}' | grep opencloud
+#+end_src
+
+Production keeps running 4.0.10 for the rest of the rehearsal. Verify at the
+end that none of its containers restarted:
+
+#+begin_src bash
+for c in opencloud-opencloud opencloud-wopi opencloud-collabora; do
+  sudo podman inspect "$c" --format '{{.Name}} {{.Created}} {{.State.StartedAt}}'
+done
+sudo podman exec opencloud-opencloud opencloud version
+#+end_src
+
+* 5. Clone the snapshots into a scratch tree
+
+The clone tree mirrors the live layout one-for-one so the new image can be run
+with the same =-v= mounts it will get in production. =overlay= is set because
+the scratch mountpoints sit on top of the pool the same way the live ones do.
+
+#+begin_src bash
+TAG=rehearse-oc726
+SCRATCH=/var/lib/opencloud-rehearsal
+
+sudo zfs clone fpool/fast/services/opencloud@${TAG} \
+  fpool/fast/services/opencloud-rehearsal -o canmount=on -o overlay=on \
+  -o mountpoint=$SCRATCH
+sudo zfs clone fpool/fast/services/opencloud/storage@${TAG} \
+  fpool/fast/services/opencloud-rehearsal/storage -o canmount=on -o overlay=on \
+  -o mountpoint=$SCRATCH/storage
+for pair in etc:etc idm:idm nats:nats search:search \
+            storage-meta:storage/metadata storage-ocm:storage/ocm; do
+  name=${pair%%:*}; mp=${pair#*:}
+  sudo zfs clone fpool/fast/services/opencloud-${name}@${TAG} \
+    fpool/fast/services/opencloud-rehearsal-${name} -o canmount=on -o overlay=on \
+    -o mountpoint=$SCRATCH/${mp}
+done
+sudo zfs clone dpool/tank/services/opencloud-storage-user@${TAG} \
+  dpool/tank/services/opencloud-rehearsal-storage-user -o canmount=on -o overlay=on \
+  -o mountpoint=$SCRATCH/storage/users
+#+end_src
+
+Clones inherit the source properties. Check they match the table in section 1
+(a =1M= recordsize and lz4 on the user storage matter for the posix tree):
+
+#+begin_src bash
+sudo zfs get -o name,value recordsize,compression,xattr,overlay \
+  | grep opencloud-rehearsal
+#+end_src
+
+* 6. Patch the config on the clone
+
+Capture the environment the production container runs with, minus
+=IDM_ADMIN_PASSWORD=: =opencloud init --diff= refuses to run with an admin
+password in the environment ("diff and admin-password flags are mutually
+exclusive").
+
+#+begin_src bash
+sudo podman inspect opencloud-opencloud --format '{{range .Config.Env}}{{println .}}{{end}}' \
+  | grep -v '^IDM_ADMIN_PASSWORD=' | sudo tee /run/oc-rehearsal/rehearse.env
+#+end_src
+
+=opencloud init --diff= writes the patch itself to
+=/etc/opencloud/opencloud.config.patch= and keeps a
+=opencloud.yaml.<timestamp>.backup= beside the config. The config directory has
+to be writable by UID 3008 (the clone's =etc= dataset already is), and every
+tool container needs =--user 3008:3008=: as root, =patch= cannot create its
+scratch file and =init= cannot write its backup.
+
+#+begin_src bash
+ETC=/var/lib/opencloud-rehearsal/etc
+IMG=docker.io/opencloudeu/opencloud:7.2.6
+
+# 1. generate the patch (stdout also echoes the diff, prefixed by two lines)
+sudo podman run --rm --user 3008:3008 -v $ETC:/etc/opencloud:rw \
+  --env-file /run/oc-rehearsal/rehearse.env --entrypoint /bin/bash $IMG \
+  -c 'opencloud init --diff'
+
+# 2. review it
+sudo podman run --rm --user 3008:3008 -v $ETC:/etc/opencloud:rw \
+  --entrypoint /bin/bash $IMG -c 'cat /etc/opencloud/opencloud.config.patch'
+
+# 3. dry-run, then apply
+sudo podman run --rm --user 3008:3008 -v $ETC:/etc/opencloud:rw \
+  --entrypoint /bin/bash $IMG \
+  -c 'cd /etc/opencloud && patch --dry-run opencloud.yaml opencloud.config.patch'
+sudo podman run --rm --user 3008:3008 -v $ETC:/etc/opencloud:rw \
+  --entrypoint /bin/bash $IMG \
+  -c 'cd /etc/opencloud && patch opencloud.yaml opencloud.config.patch'
+#+end_src
+
+A dry-run on a config that is already patched answers "Reversed (or previously
+applied) patch detected" and exits non-zero, which is the check that the patch
+was applied once.
+
+=4.0.10 -> 7.2.6= needs exactly three changes (=opencloud.yaml=, no secret
+values change):
+
+1. The top-level =ocdav:= block moves under =frontend:= as
+   =frontend.ocdav.insecure: true=
+2. =sharing.service_account:= is added, reusing the =service_account_id= and
+   =service_account_secret= already present for the other services
+3. Everything else in the file is unchanged; =proxy= and =auth_service= both
+   exist in 4.0.10 already
+
+Do not rely on the container's =opencloud init || true= startup line for this.
+Against an existing =opencloud.yaml= it only logs "Could not create config:
+config file already exists, use --force-overwrite to overwrite or --diff to
+show diff" and leaves the file untouched, which is why the patch has to be
+applied by hand.
+
+* 7. Run 7.2.6 against the clones
+
+Own network, no published ports, no Caddy in front, the opencloud UID:
+
+#+begin_src bash
+sudo podman network create opencloud-rehearsal-net
+
+sudo podman run -d --name opencloud-rehearsal \
+  --user 3008:3008 \
+  --network=opencloud-rehearsal-net --network-alias=opencloud \
+  --env-file /run/oc-rehearsal/rehearse.env \
+  -v /var/lib/opencloud-rehearsal:/var/lib/opencloud:rw \
+  -v /var/lib/opencloud-rehearsal/etc:/etc/opencloud:rw \
+  --entrypoint /bin/bash --stop-timeout 120 --log-driver=journald \
+  docker.io/opencloudeu/opencloud:7.2.6 -c 'opencloud server'
+#+end_src
+
+Watch it:
+
+#+begin_src bash
+sudo podman ps --filter name=opencloud-rehearsal --format '{{.Names}} {{.Status}}'
+sudo podman logs opencloud-rehearsal > /run/oc-rehearsal/rehearsal.log 2>&1
+grep -c 'msg block' /run/oc-rehearsal/rehearsal.log        # must stay 0
+grep -c '"level":"error"' /run/oc-rehearsal/rehearsal.log  # 0 apart from stop-time EOF noise
+grep -oE "Restored [0-9,]+ messages for stream '[^']*'|Recovering [0-9]+ consumers|initial fs scan finished|running migration|Migration finished|skipping migration" /run/oc-rehearsal/rehearsal.log
+#+end_src
+
+** What a healthy start looks like
+
+Measured on the clones (=4.0.10= data, =7.2.6= binary, NATS 2.14.0, reva
+v2.46.10):
+
+| Start | JetStream restore                                                            | msg block | errors | id cache                                   | share migration                            |
+|-------+------------------------------------------------------------------------------+-----------+--------+--------------------------------------------+--------------------------------------------|
+| 1     | 7 streams, 177,308 messages, JetStream up in 82ms, "Server is ready"          | 0         | 0      | =initial fs scan finished= in 5.7s          | =import_space_members= v2 ran, state 0 -> 2 |
+| 2     | 10 streams, 21,107 messages, JetStream up in 31ms                             | 0         | 0      | scan finished, cache warm                   | =skipping migration=, current state 2       |
+| 3     | clean start, used only to run =search index=                                   | 0         | 0      | warm                                        | skipped                                     |
+
+Points that matter:
+
+- Zero =msg block= warnings on every start, and the count never grew across
+  restarts. The 2026-09-28 attempt straight to 7.2.4 crash-looped embedded NATS
+  on the live instance, failing earlier at each restart (#263), so start the
+  rehearsal container at least twice.
+- =main-queue= held 149,793 stored messages at the snapshot and 7.2.6 replayed
+  them into its 13 recovered consumers on the first start; the queue was empty
+  afterwards. Expect a busy first start, and a quiet second one.
+- 7.2.6 creates the new id cache buckets =KV_ids-storage-users_v2= and
+  =KV_ids-storage-users_v2_history= next to the 4.x =KV_ids-storage-users=, and
+  leaves the 4.x bucket in place. The new cache was populated during the
+  warm-up (9,216 messages on the second start).
+- The Space-membership migration is =import_space_members= (jsoncs3 version
+  2). With only personal Spaces it logs =Starting migration= with =spaces: 0=
+  and =Migration finished= with =migrated: 0=. It writes
+  =migrations/lock.json= and =migrations/state.json= into
+  =js/oncs3-share-manager-metadata=, plus =.mlock=, =.mpk= and =.T.<timestamp>=
+  node debris. After three starts that Space held 89 files and 53 blobs against
+  71 and 48 in production, while the 12 share records stayed 12.
+- =opencloud posixfs consistency= on the whole clone, and per Space, exits 0
+  with no findings. The =users= tree kept 12,602 files and both treesize
+  xattrs identical to production.
+- At stop, =storage-users= logs =EOF= errors against =ids-storage-users_v2= and
+  =ids-storage-users_v2_history=. That is the shutdown order (NATS exits before
+  the storage services close their KV sessions), not data loss.
+
+** Search index
+
+The bleve index from 4.0.10 stays usable, and reindexing it worked on the
+clone. 7.2.6's CLI talks gRPC to the search service (port 9220, open in the
+fullstack) and defaults to TLS, so it needs =--insecure=:
+
+#+begin_src bash
+sudo podman exec opencloud-rehearsal opencloud search index --all-spaces --insecure
+#+end_src
+
+Without =--insecure= it fails with "tls: first record does not look like a TLS
+handshake". =--force-rescan= also worked. Index size went 6.3M -> 7.8M.
+
+** Graceful shutdown
+
+#+begin_src bash
+sudo podman stop -t 120 opencloud-rehearsal
+sudo podman logs opencloud-rehearsal | grep -oE \
+  '"message":"(graceful shutdown done|Initiating Shutdown\.\.\.|JetStream Shutdown|Server Exiting\.\.|clean server shutdown complete, exiting)"'
+#+end_src
+
+Observed: all of those lines, =graceful shutdown done= in 100ms, and =podman
+stop= returned in under half a second, i.e. no SIGKILL.
+
+* 8. NATS fallback
+
+Not needed for 4.0.10 -> 7.2.6. If a start does crash-loop with
+"Stream state detected prior state, could not locate msg block", work through
+it on the clone only:
+
+1. Copy =nats/= aside (=cp -a nats nats.bak=) so each attempt restarts from the
+   same store.
+2. Remove the streams the warnings name from
+   =nats/jetstream/$G/streams/<stream>=, starting with the 4.x
+   =KV_ids-storage-users= (7.2.6 uses the =_v2= buckets).
+3. Restart, and count =msg block= warnings after each attempt. If the count
+   does not fall, remove the next named stream.
+4. If no subset of streams works, start from an empty =nats/=
+   (=find nats -mindepth 1 -delete=). The id cache and search index rebuild
+   themselves; shares, Spaces and files are on the storage datasets and are not
+   affected.
+
+Record which stream removal or reset worked before touching production.
+
+* 9. Teardown
+
+Destroy the clones first, then the snapshots. Confirm with the user before
+destroying anything.
+
+#+begin_src bash
+sudo podman rm -f opencloud-rehearsal
+sudo podman network rm opencloud-rehearsal-net
+
+# The scratch clones are siblings of opencloud-rehearsal under services/, not
+# children of it, so -r on the root clone only takes opencloud-rehearsal/storage.
+# Reverse order unmounts children before their parent.
+sudo zfs list -H -o name | grep opencloud-rehearsal | sort -r | while read -r ds; do
+  sudo zfs umount -f "$ds" 2>/dev/null || true
+  sudo zfs destroy -r "$ds"
+done
+
+TAG=rehearse-oc726
+sudo zfs list -H -t snapshot -o name | grep "@${TAG}$" | while read -r s; do
+  sudo zfs destroy "$s"
+done
+sudo rm -rf /run/oc-rehearsal
+sudo rmdir /var/lib/opencloud-rehearsal
+#+end_src
+
+A snapshot a clone still depends on refuses to be destroyed (=snapshot has
+dependent clones=). Destroy the clone first, or use =-R= to remove both.
