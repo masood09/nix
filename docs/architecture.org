@@ -268,7 +268,8 @@ default branch, and the native nixflix =slskd= module. The Arr wrapper still
 contains temporary Prowlarr and Seerr API compatibility services; remove those
 once nixflix handles the current APIs directly.
 
-OpenCloud remains on =4.0.8= until a staged JetStream migration is tested.
+OpenCloud is on =7.2.6=, the first of the two major hops upstream requires to
+reach =9.1.1=, which follows once =7.2.6= has run cleanly for a day.
 Collabora remains on =26.04.2.1.1= because the local entrypoint still depends
 on =/bin/bash=. Immich, Karakeep, and Seerr use packages from
 =nixpkgs-unstable= while the stable channel catches up.
