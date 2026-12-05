@@ -43,14 +43,14 @@ in {
       oci-containers = {
         containers = {
           "opencloud-opencloud" = {
-            # TECH DEBT: do not bump to v7.x without testing on a non-prod
-            # instance first. v7.2.4 (tested 2026-09-28) crash-loops NATS/
-            # JetStream on startup — repeated "Stream state detected prior
-            # state, could not locate msg block" warnings followed by exit 1,
-            # failing slightly earlier on each restart. Likely an incompatible
-            # on-disk JetStream format from skipping 3 major versions at once.
+            # Both containers reach the same embedded JetStream and metadata
+            # stores, so they keep one exact patch tag. Upstream supports one
+            # Production hop at a time: 4.0.10 -> 7.2.6 here (#263 stage 1,
+            # rehearsed on ZFS clones in #267), then 7.2.6 -> 9.1.1, which is
+            # the newest Production upgrade guide. A 4.x -> 9.1.x jump is not
+            # supported, so Renovate's 9.x proposals wait for that hop.
             # renovate: datasource=docker depName=docker.io/opencloudeu/opencloud
-            image = "docker.io/opencloudeu/opencloud:4.0.10";
+            image = "docker.io/opencloudeu/opencloud:7.2.6";
 
             environment = {
               "COLLABORA_DOMAIN" = collaboraWebDomain;
@@ -126,14 +126,10 @@ in {
           };
 
           "opencloud-wopi" = {
-            # TECH DEBT: do not bump to v7.x without testing on a non-prod
-            # instance first. v7.2.4 (tested 2026-09-28) crash-loops NATS/
-            # JetStream on startup — repeated "Stream state detected prior
-            # state, could not locate msg block" warnings followed by exit 1,
-            # failing slightly earlier on each restart. Likely an incompatible
-            # on-disk JetStream format from skipping 3 major versions at once.
+            # Same image tag as the server container above: wopi registers
+            # itself in the server's JetStream KV registry.
             # renovate: datasource=docker depName=docker.io/opencloudeu/opencloud
-            image = "docker.io/opencloudeu/opencloud:4.0.10";
+            image = "docker.io/opencloudeu/opencloud:7.2.6";
 
             environment = {
               "COLLABORATION_APP_ADDR" = "https://${collaboraWebDomain}";
