@@ -16,6 +16,40 @@ Commands needing a database id (`<db-id>`) take `gh api repos/<owner>/<repo>/iss
 - **Labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: comment the explanation with `gh issue comment`, then `gh issue close <number>`. `gh issue close --comment` on an already-closed issue silently drops the comment and exits 0.
 
+## Public hygiene
+
+The repo is public and has no forks: an issue or PR body, a comment, or a line of
+a tracked file is indexed, quoted by third parties, and effectively permanent (an
+edited comment shows no earlier version here, but copies of it are already out).
+Posted evidence is therefore de-identified:
+
+- **No personal or account names.** People as `owner A` / `owner B`, Spaces as
+  `Space A`, groups by role. Counts and shapes carry the finding; names add nothing.
+- **No email addresses or phone numbers**, including the operator's own. An address
+  in a runbook links the household to the hosts the runbook describes.
+- **No personal paths, document names or directory listings.** `one .docx under a
+  test directory`, not the path; `353 same-named copies`, not the tree.
+- **Truncate ids to 8 hex** (`e627b44c-…`). Long enough to match what a command
+  prints, not enough to identify anyone.
+- Fine to post, and usually the useful half: counts, sizes, digests, dataset and
+  unit names, versions, timeouts, log excerpts with the content stripped.
+
+Before posting a body or comment, check the draft:
+
+```bash
+./scripts/verify-privacy.sh --text /tmp/draft.md
+```
+
+Free-mail and family-domain addresses fail the draft; a full 36-char id warns.
+Over tracked files the same script runs in `just preflight` and therefore in CI and
+the pre-push hook: no free-mail address anywhere, no family-domain address in
+documentation (`docs/`, top-level `*.md`/`*.org`; `machines/` and `modules/` are
+exempt because there an address is an account's setting, not prose about it). A
+line that must keep such a value carries `privacy-allow: <reason>` on that line.
+
+The script is a grep: it cannot tell a personal name or path from infrastructure
+vocabulary, so that half stays with the author and the review.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(`yes` if external PRs count as feature requests; `/triage` reads this flag.)_
