@@ -9,42 +9,37 @@
   cfg = homelabCfg.services.opencloud;
   podmanEnabled = homelabCfg.services.podman.enable;
 
-  wopiWebDomain = "wopi.${cfg.webDomain}";
   collaboraWebDomain = "collabora.${cfg.webDomain}";
+
+  # Upstream's isolated-thumbnails recipe caps the scratch space the decoder
+  # gets. The generator keeps its cache in the server container (webdav owns
+  # thumbnails/cache), so this one needs no storage of its own.
+  thumbnailsPort = 9186;
+  thumbnailsTmpfsSize = "256m";
 
   # Podman's own stop timeout is 10s (containers.conf), so `podman stop` in the
   # unit's ExecStop SIGKILLs the container well inside systemd's 120s allowance.
   # A SIGKILL while the embedded NATS JetStream is writing corrupts its state
   # (opencloud-eu/opencloud#2282), which is the likely cause of the September
-  # crash loop. Both containers here talk to that JetStream, so give them the
-  # full 120s to shut down, and let systemd outlast podman rather than kill the
-  # unit at the same moment podman would.
+  # crash loop. The server container is the one that holds that JetStream, so give
+  # it the full 120s to shut down, and let systemd outlast podman rather than kill
+  # the unit at the same moment podman would.
   podmanStopTimeout = 120;
 
-  waitForCollabora = pkgs.writeShellScript "wait-for-podman-opencloud-collabora" ''
-    set -euo pipefail
-    url="http://127.0.0.1:${toString cfg.collabora.port}/hosting/discovery"
-    echo "Waiting for Collabora: $url"
-
-    for i in $(seq 1 120); do
-      if ${pkgs.curl}/bin/curl -fsS --max-time 2 "$url" >/dev/null; then
-        echo "Collabora is up"
-        exit 0
-      fi
-      sleep 1
-    done
-
-    echo "Timed out waiting for Collabora"
-    exit 1
-  '';
+  # Collabora's WOPI proof key, kept on the persisted etc dataset instead of a
+  # container volume. The path has to match the one the proof-key unit in
+  # systemd.nix generates it at.
+  collaboraProofKey = "${cfg.dataDir}/etc/coolwsd/proof_key";
 in {
   config = lib.mkIf (cfg.enable && podmanEnabled) {
     virtualisation = {
       oci-containers = {
         containers = {
           "opencloud-opencloud" = {
-            # Both containers reach the same embedded JetStream and metadata
-            # stores, so they keep one exact patch tag. Upstream supports one
+            # This container and opencloud.yaml move together. 9.x also splits
+            # image decoding out into the thumbnails container below, and both
+            # opencloud containers keep one tag because webdav reaches the
+            # generator and they share the data layout. Upstream supports one
             # Production major hop at a time (4.0.10 -> 7.2.6 in #267, 7.2.6 ->
             # 9.1.1 in #268), every hop needs a hand-applied `opencloud init
             # --diff` patch of opencloud.yaml, and 9.1.x adds a forced reindex
@@ -55,6 +50,20 @@ in {
             image = "docker.io/opencloudeu/opencloud:9.1.1";
 
             environment = {
+              # The collaboration (WOPI) service is optional in 9.x: the runtime
+              # registers it outside the default service set, so it only starts
+              # when OC_ADD_RUN_SERVICES names it. Running it here rather than in
+              # its own container is upstream's layout, and it is what makes the
+              # storage-users data server reachable: the service reaches it on
+              # loopback, and the proxy serves WOPI on the main domain under
+              # /wopi and /collaboration (services/proxy default route table).
+              "COLLABORATION_APP_ADDR" = "https://${collaboraWebDomain}";
+              "COLLABORATION_APP_ICON" = "https://${collaboraWebDomain}/favicon.ico";
+              "COLLABORATION_APP_INSECURE" = "true";
+              "COLLABORATION_APP_NAME" = "CollaboraOnline";
+              "COLLABORATION_APP_PRODUCT" = "Collabora";
+              "COLLABORATION_CS3API_DATAGATEWAY_INSECURE" = "true";
+              "COLLABORATION_WOPI_SRC" = "https://${cfg.webDomain}";
               "COLLABORA_DOMAIN" = collaboraWebDomain;
               "FRONTEND_APP_HANDLER_SECURE_VIEW_APP_ADDR" = "eu.opencloud.api.collaboration";
               "FRONTEND_ARCHIVER_MAX_SIZE" = "10000000000";
@@ -66,9 +75,12 @@ in {
               "IDM_CREATE_DEMO_USERS" = "false";
               "IDP_DOMAIN" = cfg.oidc.idpDomain;
               "NATS_NATS_HOST" = "0.0.0.0";
-              "OC_ADD_RUN_SERVICES" = "notifications";
+              "OC_ADD_RUN_SERVICES" = "notifications,collaboration";
               "OC_DEFAULT_LANGUAGE" = "en";
-              "OC_EXCLUDE_RUN_SERVICES" = "idp";
+              # The generator is compiled into the same binary, but webdav posts the
+              # image to the thumbnails container below, so a second copy in here would
+              # only duplicate it. Upstream's compose excludes it the same way.
+              "OC_EXCLUDE_RUN_SERVICES" = "idp,thumbnails";
               "OC_INSECURE" = "true";
               "OC_LOG_COLOR" = "false";
               "OC_LOG_LEVEL" = cfg.logLevel;
@@ -96,17 +108,11 @@ in {
               "PROXY_ROLE_ASSIGNMENT_OIDC_CLAIM" = "groups";
               "PROXY_TLS" = "false";
               "PROXY_USER_OIDC_CLAIM" = "preferred_username";
-              # 9.x hands every service the storage-users data server URL
-              # straight out of InitiateFileDownload/Upload: upstream dropped
-              # the datagateway hop and hardcodes expose_data_server. The
-              # default is loopback-only, which the separate wopi container
-              # cannot reach, so WOPI GetFile and PutFile fail with a
-              # connection refused (opencloud-eu/opencloud#3412). Bind the
-              # data server on the container network and advertise the podman
-              # DNS name; the proxy signs this URL into its own /data route
-              # for clients, and reads still need a reva transfer token.
-              "STORAGE_USERS_HTTP_ADDR" = "0.0.0.0:9158";
-              "STORAGE_USERS_DATA_SERVER_URL" = "http://opencloud:9158/data";
+              # Default is 127.0.0.1:9186, i.e. a generator inside this
+              # container. It is not: webdav sends no auth token to the
+              # generator, so the network is the only thing standing between an
+              # uploaded image and whatever the decoder can reach.
+              "WEBDAV_THUMBNAILS_GENERATOR_URL" = "http://thumbnails:${toString thumbnailsPort}";
               "WEB_OIDC_CLIENT_ID" = cfg.oidc.clientId;
               "WEB_OIDC_SCOPE" = "openid profile email groups offline_access";
               "PROXY_DEBUG_ADDR" = "0.0.0.0:9205";
@@ -134,71 +140,62 @@ in {
             extraOptions = [
               "--network-alias=opencloud"
               "--network=opencloud_opencloud-net"
+              # Second network, only to reach the generator, which is not
+              # attached to opencloud_opencloud-net.
+              "--network=opencloud_thumbnails-net"
               "--stop-timeout=${toString podmanStopTimeout}"
             ];
           };
 
-          "opencloud-wopi" = {
-            # Same image tag as the server container above: wopi registers
-            # itself in the server's JetStream KV registry.
+          "opencloud-thumbnails" = {
+            # Decoding uploaded images is the part of OpenCloud that parses
+            # untrusted bytes, and upstream runs it sandboxed: read-only rootfs,
+            # no capabilities, no new privileges, an internal-only network and no
+            # published port. Same tag as the server container above.
             # renovate: datasource=docker depName=docker.io/opencloudeu/opencloud
             image = "docker.io/opencloudeu/opencloud:9.1.1";
 
             environment = {
-              "COLLABORATION_APP_ADDR" = "https://${collaboraWebDomain}";
-              "COLLABORATION_APP_ICON" = "https://${collaboraWebDomain}/favicon.ico";
-              "COLLABORATION_APP_INSECURE" = "true";
-              "COLLABORATION_APP_NAME" = "CollaboraOnline";
-              "COLLABORATION_APP_PRODUCT" = "Collabora";
-              "COLLABORATION_CS3API_DATAGATEWAY_INSECURE" = "true";
-              "COLLABORATION_GRPC_ADDR" = "0.0.0.0:9301";
-              "COLLABORATION_HTTP_ADDR" = "0.0.0.0:9300";
-              "COLLABORATION_LOG_LEVEL" = "${cfg.logLevel}";
-              "COLLABORATION_WOPI_SRC" = "https://${wopiWebDomain}";
-              "MICRO_REGISTRY" = "nats-js-kv";
-              "MICRO_REGISTRY_ADDRESS" = "opencloud:9233";
-              "OC_URL" = "https://${cfg.webDomain}";
+              # Memory registry: the generator is reached by URL, so it must not
+              # join the server's JetStream KV registry.
+              "MICRO_REGISTRY" = "memory";
+              "OC_LOG_COLOR" = "false";
+              "OC_LOG_LEVEL" = cfg.logLevel;
+              "OC_LOG_PRETTY" = "false";
+              "THUMBNAILS_HTTP_ADDR" = "0.0.0.0:${toString thumbnailsPort}";
             };
 
-            volumes = [
-              "${cfg.dataDir}:/var/lib/opencloud:rw"
-              "${cfg.dataDir}/etc:/etc/opencloud:rw"
-            ];
-
-            ports = [
-              "127.0.0.1:${toString cfg.wopi.port}:9300/tcp"
-            ];
-
-            entrypoint = "/bin/bash";
-            cmd = ["-c" "opencloud collaboration server"];
-
-            dependsOn = [
-              "opencloud-opencloud"
-              "opencloud-collabora"
+            cmd = [
+              "thumbnails"
+              "server"
             ];
 
             user = "${toString cfg.userId}:${toString cfg.groupId}";
             log-driver = "journald";
 
             extraOptions = [
-              "--network-alias=wopi"
-              "--network=opencloud_opencloud-net"
-              "--stop-timeout=${toString podmanStopTimeout}"
+              "--network-alias=thumbnails"
+              "--network=opencloud_thumbnails-net"
+              "--read-only"
+              "--tmpfs"
+              "/tmp:size=${thumbnailsTmpfsSize}"
+              "--cap-drop=ALL"
+              "--security-opt=no-new-privileges"
             ];
           };
 
           "opencloud-collabora" = {
             # renovate: datasource=docker depName=docker.io/collabora/code
-            # Pinned: 26.04.2.2.1+ dropped /bin/bash (and any shell) from the
-            # image, breaking the bash-based entrypoint wrapper below (crun:
-            # executable file `/bin/bash` not found). 26.04.2.1.1 is the last
-            # tag confirmed to still ship a shell. Re-evaluate the entrypoint
-            # to not depend on a shell before bumping past this.
-            image = "docker.io/collabora/code:26.04.2.1.1";
+            image = "docker.io/collabora/code:26.04.6.2.1";
 
             environment = {
               DONT_GEN_SSL_CERT = "YES";
-              "aliasgroup1" = "https://${wopiWebDomain}";
+              # Setting aliasgroup1 makes 26.04.6 log one startup WRN naming the host
+              # ("alias_groups: ignoring <host> ... of group #1, which has [...] already"
+              # — the duplicate <host> entry is dropped, the group keeps the host). Checked
+              # with a scratch container: unset, no warning; any value, one per
+              # aliasgroupN. Expect the line, it is not a regression.
+              "aliasgroup1" = "https://${cfg.webDomain}";
               extra_params = "--o:ssl.enable=false --o:ssl.ssl_verification=true --o:ssl.termination=true --o:welcome.enable=false --o:net.frame_ancestors=${cfg.webDomain} --o:net.lok_allow.host[14]=${cfg.webDomain} --o:home_mode.enable=false --o:logging.level=warning --o:logging.level_startup=warning";
             };
 
@@ -211,27 +208,20 @@ in {
             ];
 
             log-driver = "journald";
-            entrypoint = "/bin/bash";
-            user = "0:0";
 
-            cmd = [
-              "-lc"
-              ''
-                set -euo pipefail
-
-                echo "Ensuring /etc/coolwsd is writable..."
-
-                mkdir -p /etc/coolwsd
-                chown -R 1001:1001 /etc/coolwsd
-                mkdir -p /opt/cool/
-                chown -R 1001:1001 /opt/cool
-
-                echo "Generating proof key..."
-                su -s /bin/bash -c "coolconfig generate-proof-key" cool
-
-                echo "Starting Collabora..."
-                exec su -s /bin/bash -c "/start-collabora-online.sh" cool 2>&1
-              ''
+            # No entrypoint, cmd or user override: the image runs coolwsd itself as
+            # uid 1001 and its entrypoint already carries the sys_template_path,
+            # child_root_path, file_server_root_path and cache_files.path settings the
+            # old shell wrapper passed. This image ships no shell at all (/bin/sh and
+            # /usr/bin/ls are both absent), so a wrapper is not available in principle.
+            volumes = [
+              # Where coolwsd reads its WOPI proof key from; the proof-key unit in
+              # systemd.nix puts it there. Read-only, and coolwsd does not fall back to
+              # making one: with the file missing it logs "Could not open proof RSA
+              # key" and its /hosting/discovery carries no <proof-key> element. OpenCloud
+              # reads that element to verify the X-WOPI-Proof headers Collabora signs,
+              # and a failed verification answers 500, so a missing key is no editing.
+              "${collaboraProofKey}:/etc/coolwsd/proof_key:ro"
             ];
 
             extraOptions = [
@@ -301,6 +291,28 @@ in {
           wantedBy = ["podman-compose-opencloud-root.target"];
         };
 
+        "podman-network-opencloud_thumbnails-net" = {
+          path = [pkgs.podman];
+
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStop = "podman network rm -f opencloud_thumbnails-net";
+          };
+
+          # --internal: the decoder gets no route off this network, so a bug in
+          # the image parser cannot reach the fleet or the internet. The server
+          # container is attached here too, which is what makes the webdav ->
+          # thumbnails hop work without the generator joining
+          # opencloud_opencloud-net.
+          script = ''
+            podman network inspect opencloud_thumbnails-net || podman network create --internal opencloud_thumbnails-net
+          '';
+
+          partOf = ["podman-compose-opencloud-root.target"];
+          wantedBy = ["podman-compose-opencloud-root.target"];
+        };
+
         "podman-opencloud-opencloud" = {
           serviceConfig = {
             # mkForce: the oci-containers module already sets 120s here, the
@@ -310,6 +322,11 @@ in {
 
           after = [
             "podman-network-opencloud_opencloud-net.service"
+            # Ordering only, no requires: the office suite and the decoder are up before
+            # the file server starts, so the first document or preview does not race them,
+            # but a broken Collabora must not keep the file server down.
+            "podman-opencloud-collabora.service"
+            "podman-opencloud-thumbnails.service"
             "zfs-dataset-opencloud-root.service"
             "zfs-dataset-opencloud-etc.service"
             "zfs-dataset-opencloud-idm.service"
@@ -347,40 +364,13 @@ in {
           ];
         };
 
-        "podman-opencloud-wopi" = {
-          serviceConfig = {
-            ExecStartPre = [waitForCollabora];
-            TimeoutStopSec = lib.mkForce (podmanStopTimeout + 30);
-          };
-
+        "podman-opencloud-thumbnails" = {
           after = [
-            "podman-network-opencloud_opencloud-net.service"
-            "zfs-dataset-opencloud-root.service"
-            "zfs-dataset-opencloud-etc.service"
-            "zfs-dataset-opencloud-idm.service"
-            "zfs-dataset-opencloud-nats.service"
-            "zfs-dataset-opencloud-search.service"
-            "zfs-dataset-opencloud-storage.service"
-            "zfs-dataset-opencloud-storage-metadata.service"
-            "zfs-dataset-opencloud-storage-ocm.service"
-            "zfs-dataset-opencloud-storage-users.service"
-            "opencloud-permissions.service"
-            "opencloud-sync-etc.service"
+            "podman-network-opencloud_thumbnails-net.service"
           ];
 
           requires = [
-            "podman-network-opencloud_opencloud-net.service"
-            "zfs-dataset-opencloud-root.service"
-            "zfs-dataset-opencloud-etc.service"
-            "zfs-dataset-opencloud-idm.service"
-            "zfs-dataset-opencloud-nats.service"
-            "zfs-dataset-opencloud-search.service"
-            "zfs-dataset-opencloud-storage.service"
-            "zfs-dataset-opencloud-storage-metadata.service"
-            "zfs-dataset-opencloud-storage-ocm.service"
-            "zfs-dataset-opencloud-storage-users.service"
-            "opencloud-permissions.service"
-            "opencloud-sync-etc.service"
+            "podman-network-opencloud_thumbnails-net.service"
           ];
 
           partOf = [
@@ -395,10 +385,12 @@ in {
         "podman-opencloud-collabora" = {
           after = [
             "podman-network-opencloud_opencloud-net.service"
+            "opencloud-collabora-proof-key.service"
           ];
 
           requires = [
             "podman-network-opencloud_opencloud-net.service"
+            "opencloud-collabora-proof-key.service"
           ];
 
           partOf = [

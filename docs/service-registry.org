@@ -85,7 +85,7 @@ Application services this repo assigns a port to
 | 8904 | karakeep          | http        | tcp      | assigned            |                                                                                                                                      |
 | 8905 | opencloud         | http        | tcp      | assigned            | Podman container                                                                                                                     |
 | 8906 | opencloud         | collabora   | tcp      | assigned            | Podman container (internal 9980)                                                                                                     |
-| 8907 | opencloud         | wopi        | tcp      | assigned            | Podman container                                                                                                                     |
+| 8907 | opencloud         | wopi        | tcp      | assigned            | Retired: OpenCloud WOPI container, folded into the server container 2026-12-08; do not reuse                                         |
 | 8908 | opencloud         | metrics     | tcp      | assigned            |                                                                                                                                      |
 | 8909 | headscale         | headplane   | tcp      | assigned            |                                                                                                                                      |
 | 8910 | matrix            | mas         | tcp      | assigned            |                                                                                                                                      |

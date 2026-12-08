@@ -765,7 +765,7 @@
           number = 8907;
           protocols = ["tcp"];
           origin = "assigned";
-          note = "Podman container";
+          note = "Retired: OpenCloud WOPI container, folded into the server container 2026-12-08; do not reuse";
         };
         metrics = {
           number = 8908;

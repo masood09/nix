@@ -62,6 +62,69 @@ in {
           };
         };
 
+        # coolwsd does not make a WOPI proof key of its own: with no
+        # /etc/coolwsd/proof_key it logs "Could not open proof RSA key" and its
+        # /hosting/discovery carries no <proof-key> element. OpenCloud reads that
+        # element to verify the X-WOPI-Proof headers Collabora signs on every WOPI
+        # request, and a failed verification answers 500, so a missing key means no
+        # document opens. Upstream keeps the key in a named volume; keeping it as a host
+        # file puts it on the persisted, restic-backed etc dataset, where it outlives
+        # image upgrades instead of being regenerated at every container start the way
+        # the old bash wrapper did.
+        #
+        # The container runs as the image's uid 1001 with no user-namespace remap, so the
+        # key is a single host file owned by 1001 at 0400: readable by Collabora and by
+        # root, and by no other user on this host. Hard dependency on purpose, since
+        # Collabora would otherwise look healthy while every edit fails. Upstream
+        # generates with `genrsa -traditional` (PKCS#1); plain genrsa writes PKCS#8,
+        # which 26.04.6.2.1 loads just as well — checked on heartbeat, the discovery
+        # modulus matched the mounted key and the file survived two container starts.
+        opencloud-collabora-proof-key = {
+          description = "Create the Collabora WOPI proof key in ${cfg.dataDir}/etc/coolwsd";
+          wantedBy = ["multi-user.target"];
+
+          after = [
+            "opencloud-permissions.service"
+            "zfs-dataset-opencloud-etc.service"
+          ];
+
+          requires = [
+            "opencloud-permissions.service"
+            "zfs-dataset-opencloud-etc.service"
+          ];
+
+          before = [
+            "podman-opencloud-collabora.service"
+          ];
+
+          serviceConfig = {
+            Type = "oneshot";
+            UMask = "0077";
+          };
+
+          path = [pkgs.openssl];
+
+          script = ''
+            set -euo pipefail
+            key=${cfg.dataDir}/etc/coolwsd/proof_key
+            install -d -m 0750 -o 1001 -g 1001 ${cfg.dataDir}/etc/coolwsd
+
+            # -s rather than -e, and write to a temp file then move: a key cut short
+            # by a crash is non-empty but useless, and this way the file coolwsd reads
+            # is always a complete one. Same shape as upstream's proof-key service.
+            if [ ! -s "$key" ]; then
+              openssl genrsa -out "$key.tmp" 4096
+              chown 1001:1001 "$key.tmp"
+              chmod 0400 "$key.tmp"
+              mv "$key.tmp" "$key"
+            fi
+
+            # Re-applies ownership and mode after a restore from backup.
+            chown 1001:1001 "$key"
+            chmod 0400 "$key"
+          '';
+        };
+
         opencloud-sync-etc = {
           description = "Materialize OpenCloud proxy.yaml and csp.yaml into ${cfg.dataDir}/etc";
           wantedBy = ["multi-user.target"];
@@ -74,7 +137,6 @@ in {
           before = [
             "podman-compose-opencloud-root.service"
             "podman-opencloud-opencloud.service"
-            "podman-opencloud-wopi.service"
           ];
 
           requires = [
