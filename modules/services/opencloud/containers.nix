@@ -96,6 +96,17 @@ in {
               "PROXY_ROLE_ASSIGNMENT_OIDC_CLAIM" = "groups";
               "PROXY_TLS" = "false";
               "PROXY_USER_OIDC_CLAIM" = "preferred_username";
+              # 9.x hands every service the storage-users data server URL
+              # straight out of InitiateFileDownload/Upload: upstream dropped
+              # the datagateway hop and hardcodes expose_data_server. The
+              # default is loopback-only, which the separate wopi container
+              # cannot reach, so WOPI GetFile and PutFile fail with a
+              # connection refused (opencloud-eu/opencloud#3412). Bind the
+              # data server on the container network and advertise the podman
+              # DNS name; the proxy signs this URL into its own /data route
+              # for clients, and reads still need a reva transfer token.
+              "STORAGE_USERS_HTTP_ADDR" = "0.0.0.0:9158";
+              "STORAGE_USERS_DATA_SERVER_URL" = "http://opencloud:9158/data";
               "WEB_OIDC_CLIENT_ID" = cfg.oidc.clientId;
               "WEB_OIDC_SCOPE" = "openid profile email groups offline_access";
               "PROXY_DEBUG_ADDR" = "0.0.0.0:9205";
