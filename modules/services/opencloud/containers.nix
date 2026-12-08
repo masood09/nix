@@ -45,12 +45,14 @@ in {
           "opencloud-opencloud" = {
             # Both containers reach the same embedded JetStream and metadata
             # stores, so they keep one exact patch tag. Upstream supports one
-            # Production hop at a time: 4.0.10 -> 7.2.6 here (#263 stage 1,
-            # rehearsed on ZFS clones in #267), then 7.2.6 -> 9.1.1, which is
-            # the newest Production upgrade guide. A 4.x -> 9.1.x jump is not
-            # supported, so Renovate's 9.x proposals wait for that hop.
+            # Production major hop at a time (4.0.10 -> 7.2.6 in #267, 7.2.6 ->
+            # 9.1.1 in #268), every hop needs a hand-applied `opencloud init
+            # --diff` patch of opencloud.yaml, and 9.1.x adds a forced reindex
+            # (`opencloud search index --all-spaces --force-rescan`) because it
+            # reads only the versioned `search/bleve-v5` index. A major bump
+            # therefore goes in through that procedure, not on its own.
             # renovate: datasource=docker depName=docker.io/opencloudeu/opencloud
-            image = "docker.io/opencloudeu/opencloud:7.2.6";
+            image = "docker.io/opencloudeu/opencloud:9.1.1";
 
             environment = {
               "COLLABORA_DOMAIN" = collaboraWebDomain;
@@ -129,7 +131,7 @@ in {
             # Same image tag as the server container above: wopi registers
             # itself in the server's JetStream KV registry.
             # renovate: datasource=docker depName=docker.io/opencloudeu/opencloud
-            image = "docker.io/opencloudeu/opencloud:7.2.6";
+            image = "docker.io/opencloudeu/opencloud:9.1.1";
 
             environment = {
               "COLLABORATION_APP_ADDR" = "https://${collaboraWebDomain}";
