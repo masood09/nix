@@ -11,6 +11,12 @@
 
   collaboraWebDomain = "collabora.${cfg.webDomain}";
 
+  # Upstream's isolated-thumbnails recipe caps the scratch space the decoder
+  # gets. The generator keeps its cache in the server container (webdav owns
+  # thumbnails/cache), so this one needs no storage of its own.
+  thumbnailsPort = 9186;
+  thumbnailsTmpfsSize = "256m";
+
   # Podman's own stop timeout is 10s (containers.conf), so `podman stop` in the
   # unit's ExecStop SIGKILLs the container well inside systemd's 120s allowance.
   # A SIGKILL while the embedded NATS JetStream is writing corrupts its state
@@ -25,7 +31,10 @@ in {
       oci-containers = {
         containers = {
           "opencloud-opencloud" = {
-            # This container and opencloud.yaml move together. Upstream supports one
+            # This container and opencloud.yaml move together. 9.x also splits
+            # image decoding out into the thumbnails container below, and both
+            # opencloud containers keep one tag because webdav reaches the
+            # generator and they share the data layout. Upstream supports one
             # Production major hop at a time (4.0.10 -> 7.2.6 in #267, 7.2.6 ->
             # 9.1.1 in #268), every hop needs a hand-applied `opencloud init
             # --diff` patch of opencloud.yaml, and 9.1.x adds a forced reindex
@@ -63,7 +72,10 @@ in {
               "NATS_NATS_HOST" = "0.0.0.0";
               "OC_ADD_RUN_SERVICES" = "notifications,collaboration";
               "OC_DEFAULT_LANGUAGE" = "en";
-              "OC_EXCLUDE_RUN_SERVICES" = "idp";
+              # The generator is compiled into the same binary, but webdav posts the
+              # image to the thumbnails container below, so a second copy in here would
+              # only duplicate it. Upstream's compose excludes it the same way.
+              "OC_EXCLUDE_RUN_SERVICES" = "idp,thumbnails";
               "OC_INSECURE" = "true";
               "OC_LOG_COLOR" = "false";
               "OC_LOG_LEVEL" = cfg.logLevel;
@@ -91,6 +103,11 @@ in {
               "PROXY_ROLE_ASSIGNMENT_OIDC_CLAIM" = "groups";
               "PROXY_TLS" = "false";
               "PROXY_USER_OIDC_CLAIM" = "preferred_username";
+              # Default is 127.0.0.1:9186, i.e. a generator inside this
+              # container. It is not: webdav sends no auth token to the
+              # generator, so the network is the only thing standing between an
+              # uploaded image and whatever the decoder can reach.
+              "WEBDAV_THUMBNAILS_GENERATOR_URL" = "http://thumbnails:${toString thumbnailsPort}";
               "WEB_OIDC_CLIENT_ID" = cfg.oidc.clientId;
               "WEB_OIDC_SCOPE" = "openid profile email groups offline_access";
               "PROXY_DEBUG_ADDR" = "0.0.0.0:9205";
@@ -118,7 +135,47 @@ in {
             extraOptions = [
               "--network-alias=opencloud"
               "--network=opencloud_opencloud-net"
+              # Second network, only to reach the generator, which is not
+              # attached to opencloud_opencloud-net.
+              "--network=opencloud_thumbnails-net"
               "--stop-timeout=${toString podmanStopTimeout}"
+            ];
+          };
+
+          "opencloud-thumbnails" = {
+            # Decoding uploaded images is the part of OpenCloud that parses
+            # untrusted bytes, and upstream runs it sandboxed: read-only rootfs,
+            # no capabilities, no new privileges, an internal-only network and no
+            # published port. Same tag as the server container above.
+            # renovate: datasource=docker depName=docker.io/opencloudeu/opencloud
+            image = "docker.io/opencloudeu/opencloud:9.1.1";
+
+            environment = {
+              # Memory registry: the generator is reached by URL, so it must not
+              # join the server's JetStream KV registry.
+              "MICRO_REGISTRY" = "memory";
+              "OC_LOG_COLOR" = "false";
+              "OC_LOG_LEVEL" = cfg.logLevel;
+              "OC_LOG_PRETTY" = "false";
+              "THUMBNAILS_HTTP_ADDR" = "0.0.0.0:${toString thumbnailsPort}";
+            };
+
+            cmd = [
+              "thumbnails"
+              "server"
+            ];
+
+            user = "${toString cfg.userId}:${toString cfg.groupId}";
+            log-driver = "journald";
+
+            extraOptions = [
+              "--network-alias=thumbnails"
+              "--network=opencloud_thumbnails-net"
+              "--read-only"
+              "--tmpfs"
+              "/tmp:size=${thumbnailsTmpfsSize}"
+              "--cap-drop=ALL"
+              "--security-opt=no-new-privileges"
             ];
           };
 
@@ -236,6 +293,28 @@ in {
           wantedBy = ["podman-compose-opencloud-root.target"];
         };
 
+        "podman-network-opencloud_thumbnails-net" = {
+          path = [pkgs.podman];
+
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStop = "podman network rm -f opencloud_thumbnails-net";
+          };
+
+          # --internal: the decoder gets no route off this network, so a bug in
+          # the image parser cannot reach the fleet or the internet. The server
+          # container is attached here too, which is what makes the webdav ->
+          # thumbnails hop work without the generator joining
+          # opencloud_opencloud-net.
+          script = ''
+            podman network inspect opencloud_thumbnails-net || podman network create --internal opencloud_thumbnails-net
+          '';
+
+          partOf = ["podman-compose-opencloud-root.target"];
+          wantedBy = ["podman-compose-opencloud-root.target"];
+        };
+
         "podman-opencloud-opencloud" = {
           serviceConfig = {
             # mkForce: the oci-containers module already sets 120s here, the
@@ -245,10 +324,11 @@ in {
 
           after = [
             "podman-network-opencloud_opencloud-net.service"
-            # Ordering only, no requires: the office suite is up before the file server
-            # starts, so the first document does not race it, but a broken Collabora must
-            # not keep the file server down.
+            # Ordering only, no requires: the office suite and the decoder are up before
+            # the file server starts, so the first document or preview does not race them,
+            # but a broken Collabora must not keep the file server down.
             "podman-opencloud-collabora.service"
+            "podman-opencloud-thumbnails.service"
             "zfs-dataset-opencloud-root.service"
             "zfs-dataset-opencloud-etc.service"
             "zfs-dataset-opencloud-idm.service"
@@ -275,6 +355,24 @@ in {
             "zfs-dataset-opencloud-storage-users.service"
             "opencloud-permissions.service"
             "opencloud-sync-etc.service"
+          ];
+
+          partOf = [
+            "podman-compose-opencloud-root.target"
+          ];
+
+          wantedBy = [
+            "podman-compose-opencloud-root.target"
+          ];
+        };
+
+        "podman-opencloud-thumbnails" = {
+          after = [
+            "podman-network-opencloud_thumbnails-net.service"
+          ];
+
+          requires = [
+            "podman-network-opencloud_thumbnails-net.service"
           ];
 
           partOf = [
