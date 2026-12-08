@@ -2,7 +2,7 @@
 
 Workarounds in place and what must happen before each can go. The Tech debt entry under Task Docs in `AGENTS.md` says what belongs here.
 
-- OpenCloud pinned to 7.2.6: upstream supports one Production major hop at a time, so 9.1.1 is the next step and only after 7.2.6 has soaked 24 hours against #265's checklist; a 4.x to 9.x jump is unsupported, so Renovate's 9.x proposals stay unmerged until 9.1.1 is applied. Both containers on this image keep the same exact patch tag. Drop this entry with the cleanup commit that follows 9.1.1's verification (`modules/services/opencloud/containers.nix`); the stop-timeout comment beside it stays either way.
+- OpenCloud pins both of its containers to one exact patch tag (9.1.1): upstream supports one Production major hop at a time, every hop needs a hand-applied `opencloud.yaml` patch, and 9.1.x additionally needs a forced search re-index (#263 ran 4.0.10 to 7.2.6 to 9.1.1 that way), so Renovate's major proposals merge only through that procedure, not on their own. Drop this entry with the cleanup commit that follows 9.1.1's verification (#269, `modules/services/opencloud/containers.nix`); the stop-timeout comment beside it stays either way.
 - Collabora pinned to 26.04.2.1.1: the custom entrypoint needs `/bin/bash`, which newer images dropped. Replace the shell-dependent wrapper before upgrading.
 - The Arr module has temporary nixflix workarounds for Prowlarr host validation/readiness and Seerr's Jellyfin URL. Remove when nixflix supports the current APIs.
 - nixflix notification provisioning fails when Sonarr/Radarr/Lidarr reject an existing notification update with HTTP 400. Keep the notification-reset workaround until the updater reports API response bodies and handles schema changes.
