@@ -275,14 +275,17 @@ search re-index before search answers again. Its office-suite wiring follows
 upstream's =9.x= layout: the collaboration (WOPI) service runs inside the server
 container through =OC_ADD_RUN_SERVICES=, the server's own proxy serves WOPI at
 =cloud.mantannest.com/wopi=, and Collabora's WOPI allow-list names that same
-domain, so =wopi.mantannest.com= and its Allocation are retired (the DNS record
-is removed outside this repo). Image decoding runs in its own sandboxed
-container on an internal-only Podman network — read-only rootfs, no
-capabilities, no published port, as upstream's isolated-thumbnails recipe has
-it — while webdav keeps the thumbnail cache in the server container. Collabora
-remains on =26.04.2.1.1= because the local entrypoint still depends on
-=/bin/bash=. Immich, Karakeep, and Seerr use packages from =nixpkgs-unstable=
-while the stable channel catches up.
+domain, so =wopi.mantannest.com= and its Allocation are retired; the
+provider-side DNS record is deleted outside this repo. Image decoding runs in
+its own sandboxed container on an internal-only Podman network — read-only
+rootfs, no capabilities, no published port, as upstream's isolated-thumbnails
+recipe has it — while webdav keeps the thumbnail cache in the server container.
+Collabora is on =26.04.6.2.1= and runs the image's own entrypoint as uid 1001;
+its WOPI proof key is a =0400= host file under
+=/var/lib/opencloud/etc/coolwsd=, created at boot when absent and mounted
+read-only, so it outlives image upgrades instead of being regenerated at every
+container start. Immich, Karakeep, and Seerr use packages from
+=nixpkgs-unstable= while the stable channel catches up.
 
 The known desktop limitation is fingerprint login not unlocking GNOME Keyring.
 Password login remains the workaround. The Linux desktops use Thunar for

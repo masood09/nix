@@ -21,10 +21,15 @@
   # unit's ExecStop SIGKILLs the container well inside systemd's 120s allowance.
   # A SIGKILL while the embedded NATS JetStream is writing corrupts its state
   # (opencloud-eu/opencloud#2282), which is the likely cause of the September
-  # crash loop. Both containers here talk to that JetStream, so give them the
-  # full 120s to shut down, and let systemd outlast podman rather than kill the
-  # unit at the same moment podman would.
+  # crash loop. The server container is the one that holds that JetStream, so give
+  # it the full 120s to shut down, and let systemd outlast podman rather than kill
+  # the unit at the same moment podman would.
   podmanStopTimeout = 120;
+
+  # Collabora's WOPI proof key, kept on the persisted etc dataset instead of a
+  # container volume. The path has to match the one the proof-key unit in
+  # systemd.nix generates it at.
+  collaboraProofKey = "${cfg.dataDir}/etc/coolwsd/proof_key";
 in {
   config = lib.mkIf (cfg.enable && podmanEnabled) {
     virtualisation = {
@@ -181,15 +186,15 @@ in {
 
           "opencloud-collabora" = {
             # renovate: datasource=docker depName=docker.io/collabora/code
-            # Pinned: 26.04.2.2.1+ dropped /bin/bash (and any shell) from the
-            # image, breaking the bash-based entrypoint wrapper below (crun:
-            # executable file `/bin/bash` not found). 26.04.2.1.1 is the last
-            # tag confirmed to still ship a shell. Re-evaluate the entrypoint
-            # to not depend on a shell before bumping past this.
-            image = "docker.io/collabora/code:26.04.2.1.1";
+            image = "docker.io/collabora/code:26.04.6.2.1";
 
             environment = {
               DONT_GEN_SSL_CERT = "YES";
+              # Setting aliasgroup1 makes 26.04.6 log one startup WRN naming the host
+              # ("alias_groups: ignoring <host> ... of group #1, which has [...] already"
+              # — the duplicate <host> entry is dropped, the group keeps the host). Checked
+              # with a scratch container: unset, no warning; any value, one per
+              # aliasgroupN. Expect the line, it is not a regression.
               "aliasgroup1" = "https://${cfg.webDomain}";
               extra_params = "--o:ssl.enable=false --o:ssl.ssl_verification=true --o:ssl.termination=true --o:welcome.enable=false --o:net.frame_ancestors=${cfg.webDomain} --o:net.lok_allow.host[14]=${cfg.webDomain} --o:home_mode.enable=false --o:logging.level=warning --o:logging.level_startup=warning";
             };
@@ -203,27 +208,20 @@ in {
             ];
 
             log-driver = "journald";
-            entrypoint = "/bin/bash";
-            user = "0:0";
 
-            cmd = [
-              "-lc"
-              ''
-                set -euo pipefail
-
-                echo "Ensuring /etc/coolwsd is writable..."
-
-                mkdir -p /etc/coolwsd
-                chown -R 1001:1001 /etc/coolwsd
-                mkdir -p /opt/cool/
-                chown -R 1001:1001 /opt/cool
-
-                echo "Generating proof key..."
-                su -s /bin/bash -c "coolconfig generate-proof-key" cool
-
-                echo "Starting Collabora..."
-                exec su -s /bin/bash -c "/start-collabora-online.sh" cool 2>&1
-              ''
+            # No entrypoint, cmd or user override: the image runs coolwsd itself as
+            # uid 1001 and its entrypoint already carries the sys_template_path,
+            # child_root_path, file_server_root_path and cache_files.path settings the
+            # old shell wrapper passed. This image ships no shell at all (/bin/sh and
+            # /usr/bin/ls are both absent), so a wrapper is not available in principle.
+            volumes = [
+              # Where coolwsd reads its WOPI proof key from; the proof-key unit in
+              # systemd.nix puts it there. Read-only, and coolwsd does not fall back to
+              # making one: with the file missing it logs "Could not open proof RSA
+              # key" and its /hosting/discovery carries no <proof-key> element. OpenCloud
+              # reads that element to verify the X-WOPI-Proof headers Collabora signs,
+              # and a failed verification answers 500, so a missing key is no editing.
+              "${collaboraProofKey}:/etc/coolwsd/proof_key:ro"
             ];
 
             extraOptions = [
@@ -387,10 +385,12 @@ in {
         "podman-opencloud-collabora" = {
           after = [
             "podman-network-opencloud_opencloud-net.service"
+            "opencloud-collabora-proof-key.service"
           ];
 
           requires = [
             "podman-network-opencloud_opencloud-net.service"
+            "opencloud-collabora-proof-key.service"
           ];
 
           partOf = [
