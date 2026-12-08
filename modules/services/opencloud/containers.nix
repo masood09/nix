@@ -9,7 +9,6 @@
   cfg = homelabCfg.services.opencloud;
   podmanEnabled = homelabCfg.services.podman.enable;
 
-  wopiWebDomain = "wopi.${cfg.webDomain}";
   collaboraWebDomain = "collabora.${cfg.webDomain}";
 
   # Podman's own stop timeout is 10s (containers.conf), so `podman stop` in the
@@ -20,31 +19,13 @@
   # full 120s to shut down, and let systemd outlast podman rather than kill the
   # unit at the same moment podman would.
   podmanStopTimeout = 120;
-
-  waitForCollabora = pkgs.writeShellScript "wait-for-podman-opencloud-collabora" ''
-    set -euo pipefail
-    url="http://127.0.0.1:${toString cfg.collabora.port}/hosting/discovery"
-    echo "Waiting for Collabora: $url"
-
-    for i in $(seq 1 120); do
-      if ${pkgs.curl}/bin/curl -fsS --max-time 2 "$url" >/dev/null; then
-        echo "Collabora is up"
-        exit 0
-      fi
-      sleep 1
-    done
-
-    echo "Timed out waiting for Collabora"
-    exit 1
-  '';
 in {
   config = lib.mkIf (cfg.enable && podmanEnabled) {
     virtualisation = {
       oci-containers = {
         containers = {
           "opencloud-opencloud" = {
-            # Both containers reach the same embedded JetStream and metadata
-            # stores, so they keep one exact patch tag. Upstream supports one
+            # This container and opencloud.yaml move together. Upstream supports one
             # Production major hop at a time (4.0.10 -> 7.2.6 in #267, 7.2.6 ->
             # 9.1.1 in #268), every hop needs a hand-applied `opencloud init
             # --diff` patch of opencloud.yaml, and 9.1.x adds a forced reindex
@@ -55,6 +36,20 @@ in {
             image = "docker.io/opencloudeu/opencloud:9.1.1";
 
             environment = {
+              # The collaboration (WOPI) service is optional in 9.x: the runtime
+              # registers it outside the default service set, so it only starts
+              # when OC_ADD_RUN_SERVICES names it. Running it here rather than in
+              # its own container is upstream's layout, and it is what makes the
+              # storage-users data server reachable: the service reaches it on
+              # loopback, and the proxy serves WOPI on the main domain under
+              # /wopi and /collaboration (services/proxy default route table).
+              "COLLABORATION_APP_ADDR" = "https://${collaboraWebDomain}";
+              "COLLABORATION_APP_ICON" = "https://${collaboraWebDomain}/favicon.ico";
+              "COLLABORATION_APP_INSECURE" = "true";
+              "COLLABORATION_APP_NAME" = "CollaboraOnline";
+              "COLLABORATION_APP_PRODUCT" = "Collabora";
+              "COLLABORATION_CS3API_DATAGATEWAY_INSECURE" = "true";
+              "COLLABORATION_WOPI_SRC" = "https://${cfg.webDomain}";
               "COLLABORA_DOMAIN" = collaboraWebDomain;
               "FRONTEND_APP_HANDLER_SECURE_VIEW_APP_ADDR" = "eu.opencloud.api.collaboration";
               "FRONTEND_ARCHIVER_MAX_SIZE" = "10000000000";
@@ -66,7 +61,7 @@ in {
               "IDM_CREATE_DEMO_USERS" = "false";
               "IDP_DOMAIN" = cfg.oidc.idpDomain;
               "NATS_NATS_HOST" = "0.0.0.0";
-              "OC_ADD_RUN_SERVICES" = "notifications";
+              "OC_ADD_RUN_SERVICES" = "notifications,collaboration";
               "OC_DEFAULT_LANGUAGE" = "en";
               "OC_EXCLUDE_RUN_SERVICES" = "idp";
               "OC_INSECURE" = "true";
@@ -96,17 +91,6 @@ in {
               "PROXY_ROLE_ASSIGNMENT_OIDC_CLAIM" = "groups";
               "PROXY_TLS" = "false";
               "PROXY_USER_OIDC_CLAIM" = "preferred_username";
-              # 9.x hands every service the storage-users data server URL
-              # straight out of InitiateFileDownload/Upload: upstream dropped
-              # the datagateway hop and hardcodes expose_data_server. The
-              # default is loopback-only, which the separate wopi container
-              # cannot reach, so WOPI GetFile and PutFile fail with a
-              # connection refused (opencloud-eu/opencloud#3412). Bind the
-              # data server on the container network and advertise the podman
-              # DNS name; the proxy signs this URL into its own /data route
-              # for clients, and reads still need a reva transfer token.
-              "STORAGE_USERS_HTTP_ADDR" = "0.0.0.0:9158";
-              "STORAGE_USERS_DATA_SERVER_URL" = "http://opencloud:9158/data";
               "WEB_OIDC_CLIENT_ID" = cfg.oidc.clientId;
               "WEB_OIDC_SCOPE" = "openid profile email groups offline_access";
               "PROXY_DEBUG_ADDR" = "0.0.0.0:9205";
@@ -138,55 +122,6 @@ in {
             ];
           };
 
-          "opencloud-wopi" = {
-            # Same image tag as the server container above: wopi registers
-            # itself in the server's JetStream KV registry.
-            # renovate: datasource=docker depName=docker.io/opencloudeu/opencloud
-            image = "docker.io/opencloudeu/opencloud:9.1.1";
-
-            environment = {
-              "COLLABORATION_APP_ADDR" = "https://${collaboraWebDomain}";
-              "COLLABORATION_APP_ICON" = "https://${collaboraWebDomain}/favicon.ico";
-              "COLLABORATION_APP_INSECURE" = "true";
-              "COLLABORATION_APP_NAME" = "CollaboraOnline";
-              "COLLABORATION_APP_PRODUCT" = "Collabora";
-              "COLLABORATION_CS3API_DATAGATEWAY_INSECURE" = "true";
-              "COLLABORATION_GRPC_ADDR" = "0.0.0.0:9301";
-              "COLLABORATION_HTTP_ADDR" = "0.0.0.0:9300";
-              "COLLABORATION_LOG_LEVEL" = "${cfg.logLevel}";
-              "COLLABORATION_WOPI_SRC" = "https://${wopiWebDomain}";
-              "MICRO_REGISTRY" = "nats-js-kv";
-              "MICRO_REGISTRY_ADDRESS" = "opencloud:9233";
-              "OC_URL" = "https://${cfg.webDomain}";
-            };
-
-            volumes = [
-              "${cfg.dataDir}:/var/lib/opencloud:rw"
-              "${cfg.dataDir}/etc:/etc/opencloud:rw"
-            ];
-
-            ports = [
-              "127.0.0.1:${toString cfg.wopi.port}:9300/tcp"
-            ];
-
-            entrypoint = "/bin/bash";
-            cmd = ["-c" "opencloud collaboration server"];
-
-            dependsOn = [
-              "opencloud-opencloud"
-              "opencloud-collabora"
-            ];
-
-            user = "${toString cfg.userId}:${toString cfg.groupId}";
-            log-driver = "journald";
-
-            extraOptions = [
-              "--network-alias=wopi"
-              "--network=opencloud_opencloud-net"
-              "--stop-timeout=${toString podmanStopTimeout}"
-            ];
-          };
-
           "opencloud-collabora" = {
             # renovate: datasource=docker depName=docker.io/collabora/code
             # Pinned: 26.04.2.2.1+ dropped /bin/bash (and any shell) from the
@@ -198,7 +133,7 @@ in {
 
             environment = {
               DONT_GEN_SSL_CERT = "YES";
-              "aliasgroup1" = "https://${wopiWebDomain}";
+              "aliasgroup1" = "https://${cfg.webDomain}";
               extra_params = "--o:ssl.enable=false --o:ssl.ssl_verification=true --o:ssl.termination=true --o:welcome.enable=false --o:net.frame_ancestors=${cfg.webDomain} --o:net.lok_allow.host[14]=${cfg.webDomain} --o:home_mode.enable=false --o:logging.level=warning --o:logging.level_startup=warning";
             };
 
@@ -310,51 +245,10 @@ in {
 
           after = [
             "podman-network-opencloud_opencloud-net.service"
-            "zfs-dataset-opencloud-root.service"
-            "zfs-dataset-opencloud-etc.service"
-            "zfs-dataset-opencloud-idm.service"
-            "zfs-dataset-opencloud-nats.service"
-            "zfs-dataset-opencloud-search.service"
-            "zfs-dataset-opencloud-storage.service"
-            "zfs-dataset-opencloud-storage-metadata.service"
-            "zfs-dataset-opencloud-storage-ocm.service"
-            "zfs-dataset-opencloud-storage-users.service"
-            "opencloud-permissions.service"
-            "opencloud-sync-etc.service"
-          ];
-
-          requires = [
-            "podman-network-opencloud_opencloud-net.service"
-            "zfs-dataset-opencloud-root.service"
-            "zfs-dataset-opencloud-etc.service"
-            "zfs-dataset-opencloud-idm.service"
-            "zfs-dataset-opencloud-nats.service"
-            "zfs-dataset-opencloud-search.service"
-            "zfs-dataset-opencloud-storage.service"
-            "zfs-dataset-opencloud-storage-metadata.service"
-            "zfs-dataset-opencloud-storage-ocm.service"
-            "zfs-dataset-opencloud-storage-users.service"
-            "opencloud-permissions.service"
-            "opencloud-sync-etc.service"
-          ];
-
-          partOf = [
-            "podman-compose-opencloud-root.target"
-          ];
-
-          wantedBy = [
-            "podman-compose-opencloud-root.target"
-          ];
-        };
-
-        "podman-opencloud-wopi" = {
-          serviceConfig = {
-            ExecStartPre = [waitForCollabora];
-            TimeoutStopSec = lib.mkForce (podmanStopTimeout + 30);
-          };
-
-          after = [
-            "podman-network-opencloud_opencloud-net.service"
+            # Ordering only, no requires: the office suite is up before the file server
+            # starts, so the first document does not race it, but a broken Collabora must
+            # not keep the file server down.
+            "podman-opencloud-collabora.service"
             "zfs-dataset-opencloud-root.service"
             "zfs-dataset-opencloud-etc.service"
             "zfs-dataset-opencloud-idm.service"

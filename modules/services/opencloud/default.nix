@@ -12,7 +12,6 @@
   caddyEnabled = config.services.caddy.enable;
 
   collaboraWebDomain = "collabora.${cfg.webDomain}";
-  wopiWebDomain = "wopi.${cfg.webDomain}";
 in {
   imports = [
     ./containers.nix
@@ -44,13 +43,6 @@ in {
             useACMEHost = cfg.webDomain;
             extraConfig = ''
               reverse_proxy http://127.0.0.1:${toString cfg.collabora.port}
-            '';
-          };
-
-          "${wopiWebDomain}" = {
-            useACMEHost = cfg.webDomain;
-            extraConfig = ''
-              reverse_proxy http://127.0.0.1:${toString cfg.wopi.port}
             '';
           };
         };

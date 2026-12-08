@@ -63,10 +63,6 @@ in {
             port = registry.option lib.types.port;
           };
 
-          wopi = {
-            port = registry.option lib.types.port;
-          };
-
           metrics = {
             # The opencloud container's own debug address (9205) on a second published
             # port, so the table holds no separate process for it.
@@ -210,7 +206,6 @@ in {
         opencloud = {
           port = registry.entry.ports.http.number;
           collabora.port = registry.entry.ports.collabora.number;
-          wopi.port = registry.entry.ports.wopi.number;
           metrics.port = registry.entry.ports.metrics.number;
           userId = registry.entry.uid.number;
           groupId = registry.gid;
