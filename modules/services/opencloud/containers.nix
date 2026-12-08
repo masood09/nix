@@ -36,16 +36,15 @@ in {
       oci-containers = {
         containers = {
           "opencloud-opencloud" = {
-            # This container and opencloud.yaml move together. 9.x also splits
-            # image decoding out into the thumbnails container below, and both
-            # opencloud containers keep one tag because webdav reaches the
-            # generator and they share the data layout. Upstream supports one
-            # Production major hop at a time (4.0.10 -> 7.2.6 in #267, 7.2.6 ->
-            # 9.1.1 in #268), every hop needs a hand-applied `opencloud init
-            # --diff` patch of opencloud.yaml, and 9.1.x adds a forced reindex
-            # (`opencloud search index --all-spaces --force-rescan`) because it
-            # reads only the versioned `search/bleve-v5` index. A major bump
-            # therefore goes in through that procedure, not on its own.
+            # Both opencloud images keep one exact patch tag: webdav posts the
+            # uploaded image to the generator below and both share the on-disk
+            # layout. Changing the tag is not enough on its own: upstream allows
+            # one Production major hop at a time, and each carries steps this
+            # module does not do for it: a hand-applied `opencloud init --diff`
+            # patch of opencloud.yaml and a forced reindex (`opencloud search
+            # index --all-spaces --force-rescan`), because 9.x reads only the
+            # versioned `search/bleve-v5` index it writes. Written out again in
+            # docs/architecture.org.
             # renovate: datasource=docker depName=docker.io/opencloudeu/opencloud
             image = "docker.io/opencloudeu/opencloud:9.1.1";
 
