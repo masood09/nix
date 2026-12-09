@@ -288,6 +288,26 @@ read-only, so it outlives image upgrades instead of being regenerated at every
 container start. Immich, Karakeep, and Seerr use packages from
 =nixpkgs-unstable= while the stable channel catches up.
 
+OpenCloud's two Podman networks are created with a pinned bridge name and
+subnet (=podman-ocapp= for the app network, =podman-octhumb= for the internal
+decoder network) because of a netavark leak (containers/netavark#1497, no fix
+released after =2.1.0=). Creating an =--internal= network makes netavark write
+=/run/sysctl.d/10-netavark-<bridge>.conf= with =forwarding = 0=, and removing
+the network leaves that file behind. Auto-named =podmanN= bridges are reused in
+creation order, and udev re-runs =systemd-sysctl= for every new interface, so
+an external network landing on the old name comes up with forwarding off. The
+kernel then drops its outbound packets before netavark's nft rules see them,
+while aardvark DNS still answers: it shows up as OIDC calls timing out and
+every authenticated request getting 401, behind a firewall that looks correct.
+The network units therefore remove their own drop-in on stop; the app unit,
+ordered before the decoder unit so it cannot race netavark writing the
+decoder's drop-in, deletes any drop-in whose bridge has no live network,
+removes a =forwarding = 0= drop-in for the app bridge and sets =forwarding=
+back to 1 if that bridge is up; and either unit recreates a network whose
+name, subnet or internal flag differs from the module's, deleting the old
+bridge's drop-in with it. The pinned names keep the =podman= prefix so the
+=podman+= firewall rule still opens aardvark's port 53 on them.
+
 The known desktop limitation is fingerprint login not unlocking GNOME Keyring.
 Password login remains the workaround. The Linux desktops use Thunar for
 directories and Prev for PDF/image viewing and editing; the Epson ET-8550 on
