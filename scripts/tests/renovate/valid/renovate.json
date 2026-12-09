@@ -1,0 +1,10 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "packageRules": [
+    {
+      "description": "The same cap written the way this image accepts one: as a regular expression. Must be accepted.",
+      "matchDepNames": ["docker.io/collabora/code"],
+      "allowedVersions": "/^26\\.04\\./"
+    }
+  ]
+}

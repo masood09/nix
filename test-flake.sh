@@ -140,7 +140,20 @@ else
 fi
 echo ""
 
-echo "9️⃣  Verifying flake.lock is unchanged..."
+# 9. Renovate's view of renovate.json: a rule the bot cannot read stops it opening
+# pull requests for the whole repo, and only a bot issue days later says so. Runs
+# the real Renovate, so it needs the network: that is why it is here and not in
+# preflight, and not a flake check (a build sandbox has no network).
+echo "9️⃣  Checking that Renovate can read its config..."
+if ./scripts/verify-renovate.sh; then
+  echo "✅ Renovate reads renovate.json without a config error, and the fixtures still prove both directions"
+else
+  echo "❌ Renovate config check failed"
+  ERRORS=$((ERRORS + 1))
+fi
+echo ""
+
+echo "🔟 Verifying flake.lock is unchanged..."
 if git diff --name-only --exit-code flake.lock > /dev/null; then
   echo "✅ flake.lock unchanged"
 else
