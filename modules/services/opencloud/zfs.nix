@@ -30,7 +30,6 @@ in {
                 "zfs-dataset-opencloud-storage-metadata.service"
                 "zfs-dataset-opencloud-storage-ocm.service"
                 "zfs-dataset-opencloud-storage-users.service"
-                "podman-compose-opencloud-root.service"
                 "podman-opencloud-opencloud.service"
               ];
             };
@@ -45,7 +44,6 @@ in {
               properties = cfg.zfs.etcProperties;
 
               requiredBy = [
-                "podman-compose-opencloud-root.service"
                 "podman-opencloud-opencloud.service"
               ];
             };
@@ -60,7 +58,6 @@ in {
               properties = cfg.zfs.idmProperties;
 
               requiredBy = [
-                "podman-compose-opencloud-root.service"
                 "podman-opencloud-opencloud.service"
               ];
             };
@@ -75,7 +72,6 @@ in {
               properties = cfg.zfs.natsProperties;
 
               requiredBy = [
-                "podman-compose-opencloud-root.service"
                 "podman-opencloud-opencloud.service"
               ];
             };
@@ -90,7 +86,6 @@ in {
               properties = cfg.zfs.searchProperties;
 
               requiredBy = [
-                "podman-compose-opencloud-root.service"
                 "podman-opencloud-opencloud.service"
               ];
             };
@@ -104,7 +99,6 @@ in {
               };
 
               requiredBy = [
-                "podman-compose-opencloud-root.service"
                 "podman-opencloud-opencloud.service"
                 "zfs-dataset-opencloud-storage-metadata.service"
                 "zfs-dataset-opencloud-storage-ocm.service"
@@ -122,7 +116,6 @@ in {
               properties = cfg.zfs.storageMetaProperties;
 
               requiredBy = [
-                "podman-compose-opencloud-root.service"
                 "podman-opencloud-opencloud.service"
               ];
             };
@@ -137,7 +130,6 @@ in {
               properties = cfg.zfs.storageOCMProperties;
 
               requiredBy = [
-                "podman-compose-opencloud-root.service"
                 "podman-opencloud-opencloud.service"
               ];
             };
@@ -152,7 +144,6 @@ in {
               properties = cfg.zfs.storageUserProperties;
 
               requiredBy = [
-                "podman-compose-opencloud-root.service"
                 "podman-opencloud-opencloud.service"
               ];
             };
