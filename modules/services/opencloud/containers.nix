@@ -449,6 +449,26 @@ in {
         };
 
         "podman-opencloud-collabora" = {
+          # The server is ordered after this unit and fetches Collabora's WOPI
+          # discovery once, at startup, through Caddy. The container reports
+          # started seconds before coolwsd listens, so that fetch got a 502 on
+          # every stack start. Holding the unit in ExecStartPost until discovery
+          # answers delays the server until then. The unit has no start timeout
+          # (TimeoutStartSec = 0), so the loop bounds itself, and gives up with
+          # success: a slow Collabora must not be stopped for it.
+          serviceConfig = {
+            ExecStartPost = pkgs.writeShellScript "opencloud-collabora-wait-for-discovery" ''
+              for _ in $(seq 1 60); do
+                if ${pkgs.curl}/bin/curl -fs -o /dev/null \
+                  http://127.0.0.1:${toString cfg.collabora.port}/hosting/discovery; then
+                  exit 0
+                fi
+                sleep 1
+              done
+              echo "Collabora discovery not answering after 60s; starting OpenCloud anyway" >&2
+            '';
+          };
+
           after = [
             "podman-network-opencloud_opencloud-net.service"
             "opencloud-collabora-proof-key.service"
