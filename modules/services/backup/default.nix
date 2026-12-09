@@ -30,8 +30,16 @@
       fi
 
       if systemctl is-active --quiet "$unit"; then
-        echo " - stopping $unit"
-        systemctl stop "$unit"
+        # A target's own stop job finishes before its PartOf members' (stop
+        # order reverses the implicit After= on what it Wants=), so stopping
+        # it alone returns with the members still queued and the snapshot
+        # could catch them mid-stop. Naming the members (ConsistsOf, the
+        # reverse of PartOf) makes systemctl wait for their jobs too; for a
+        # plain service the list is empty.
+        members="$(systemctl show -p ConsistsOf --value "$unit")"
+        echo " - stopping $unit''${members:+ (with $members)}"
+        # shellcheck disable=SC2086
+        systemctl stop "$unit" $members
       else
         echo " - $unit (not active) -> skip"
       fi
