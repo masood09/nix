@@ -30,6 +30,109 @@
   # container volume. The path has to match the one the proof-key unit in
   # systemd.nix generates it at.
   collaboraProofKey = "${cfg.dataDir}/etc/coolwsd/proof_key";
+
+  # Each network gets a pinned bridge name and subnet, because netavark
+  # (through 2.1.0, containers/netavark#1497) leaves an internal network's
+  # `/run/sysctl.d/10-netavark-<bridge>.conf` (forwarding = 0) behind when the
+  # network goes, and auto-named `podmanN` bridges are reused in creation order:
+  # the app network could land on the decoder's old name and lose all outbound
+  # traffic behind a healthy-looking firewall. The names keep the `podman`
+  # prefix so the podman module's `podman+` firewall rule still opens aardvark's
+  # DNS on them, and stay off `podmanN` so podman never hands them out itself.
+  # The subnets sit far up podman's own 10.89.0.0/16 pool, clear of the low
+  # /24s it allocates to unpinned networks.
+  networks = {
+    "opencloud_opencloud-net" = {
+      interface = "podman-ocapp";
+      subnet = "10.89.100.0/24";
+      internal = false;
+      sweep = true;
+    };
+
+    # Internal: the decoder gets no route off this network, so a bug in the
+    # image parser cannot reach the fleet or the internet. The server container
+    # is attached here too, which is what makes the webdav -> thumbnails hop
+    # work without the generator joining opencloud_opencloud-net.
+    "opencloud_thumbnails-net" = {
+      interface = "podman-octhumb";
+      subnet = "10.89.101.0/24";
+      internal = true;
+      sweep = false;
+    };
+  };
+
+  mkNetworkService = name: net: let
+    internalFlag = lib.boolToString net.internal;
+    dropIn = "/run/sysctl.d/10-netavark-${net.interface}.conf";
+  in {
+    path = [pkgs.podman pkgs.jq];
+
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      # Absolute paths: systemd resolves a relative Exec* name through the
+      # manager's own PATH, not the unit's `Environment=PATH` (all that `path`
+      # writes), so a bare `podman` here failed every stop at 203/EXEC and left
+      # the network behind. Only `script`, a shell that sees that PATH, may name
+      # tools bare.
+      ExecStop = "${pkgs.podman}/bin/podman network rm -f ${name}";
+      # netavark leaves an internal network's drop-in behind on removal; take
+      # it with the network so no forwarding value outlives its bridge.
+      ExecStopPost = "${pkgs.coreutils}/bin/rm -f ${dropIn}";
+    };
+
+    script = ''
+      ${lib.optionalString net.sweep ''
+        # Drop any netavark sysctl drop-in whose bridge has no live network, so
+        # a leaked forwarding = 0 cannot be re-applied to a later bridge by udev.
+        # Runs in one unit only, ordered before the other network's, so it
+        # cannot delete a drop-in netavark is writing for a bridge coming up.
+        live=$(podman network ls --format '{{.NetworkInterface}}')
+        for f in /run/sysctl.d/10-netavark-*.conf; do
+          [ -e "$f" ] || continue
+          bridge=''${f#/run/sysctl.d/10-netavark-}
+          bridge=''${bridge%.conf}
+          if ! printf '%s\n' "$live" | grep -qxF "$bridge"; then
+            rm -f "$f"
+          fi
+        done
+      ''}
+      ${lib.optionalString (!net.internal) ''
+        # An external bridge must forward, so a drop-in turning forwarding off
+        # for this name is a leak: remove it, and repair the bridge if it is
+        # already up with the value applied.
+        if grep -qE 'forwarding *= *0' ${dropIn} 2>/dev/null; then
+          rm -f ${dropIn}
+        fi
+        if [ -e /proc/sys/net/ipv4/conf/${net.interface}/forwarding ]; then
+          echo 1 > /proc/sys/net/ipv4/conf/${net.interface}/forwarding
+        fi
+      ''}
+      # Recreate a network left over from an earlier definition (an unpinned
+      # name or subnet), which `inspect || create` alone would keep, and take
+      # the old bridge's drop-in with it.
+      if current=$(podman network inspect ${name} 2>/dev/null); then
+        actual=$(printf '%s' "$current" | jq -r '.[0] | "\(.network_interface) \([.subnets[]?.subnet] | join(",")) \(.internal // false)"')
+        if [ "$actual" = "${net.interface} ${net.subnet} ${internalFlag}" ]; then
+          exit 0
+        fi
+        old=$(printf '%s' "$current" | jq -r '.[0].network_interface')
+        podman network rm -f ${name}
+        rm -f "/run/sysctl.d/10-netavark-$old.conf"
+      fi
+
+      podman network create ${lib.optionalString net.internal "--internal "}\
+        --interface-name ${net.interface} \
+        --subnet ${net.subnet} \
+        ${name}
+    '';
+
+    # The sweeping unit goes first; see the sweep above.
+    after = lib.optionals (!net.sweep) ["podman-network-opencloud_opencloud-net.service"];
+
+    partOf = ["podman-compose-opencloud-root.target"];
+    wantedBy = ["podman-compose-opencloud-root.target"];
+  };
 in {
   config = lib.mkIf (cfg.enable && podmanEnabled) {
     virtualisation = {
@@ -273,53 +376,8 @@ in {
       };
 
       services = {
-        # Both network units create through `script` and remove through ExecStop,
-        # and only one of them may name podman bare. systemd resolves a relative
-        # Exec* name through the manager's own PATH, not the unit's
-        # `Environment=PATH` (all that `path = [pkgs.podman]` writes), so the
-        # generated ExecStart script — a shell that does see that PATH — finds
-        # podman while a bare `podman` in ExecStop does not: every stop of the
-        # stack ended in `status=203/EXEC`, the unit landed failed, and the network
-        # stayed behind, so `inspect || create` kept whichever definition it was
-        # first made with.
-        "podman-network-opencloud_opencloud-net" = {
-          path = [pkgs.podman];
-
-          serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = true;
-            ExecStop = "${pkgs.podman}/bin/podman network rm -f opencloud_opencloud-net";
-          };
-
-          script = ''
-            podman network inspect opencloud_opencloud-net || podman network create opencloud_opencloud-net
-          '';
-
-          partOf = ["podman-compose-opencloud-root.target"];
-          wantedBy = ["podman-compose-opencloud-root.target"];
-        };
-
-        "podman-network-opencloud_thumbnails-net" = {
-          path = [pkgs.podman];
-
-          serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = true;
-            ExecStop = "${pkgs.podman}/bin/podman network rm -f opencloud_thumbnails-net";
-          };
-
-          # --internal: the decoder gets no route off this network, so a bug in
-          # the image parser cannot reach the fleet or the internet. The server
-          # container is attached here too, which is what makes the webdav ->
-          # thumbnails hop work without the generator joining
-          # opencloud_opencloud-net.
-          script = ''
-            podman network inspect opencloud_thumbnails-net || podman network create --internal opencloud_thumbnails-net
-          '';
-
-          partOf = ["podman-compose-opencloud-root.target"];
-          wantedBy = ["podman-compose-opencloud-root.target"];
-        };
+        "podman-network-opencloud_opencloud-net" = mkNetworkService "opencloud_opencloud-net" networks."opencloud_opencloud-net";
+        "podman-network-opencloud_thumbnails-net" = mkNetworkService "opencloud_thumbnails-net" networks."opencloud_thumbnails-net";
 
         "podman-opencloud-opencloud" = {
           serviceConfig = {
