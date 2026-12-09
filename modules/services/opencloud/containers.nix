@@ -273,13 +273,22 @@ in {
       };
 
       services = {
+        # Both network units create through `script` and remove through ExecStop,
+        # and only one of them may name podman bare. systemd resolves a relative
+        # Exec* name through the manager's own PATH, not the unit's
+        # `Environment=PATH` (all that `path = [pkgs.podman]` writes), so the
+        # generated ExecStart script — a shell that does see that PATH — finds
+        # podman while a bare `podman` in ExecStop does not: every stop of the
+        # stack ended in `status=203/EXEC`, the unit landed failed, and the network
+        # stayed behind, so `inspect || create` kept whichever definition it was
+        # first made with.
         "podman-network-opencloud_opencloud-net" = {
           path = [pkgs.podman];
 
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStop = "podman network rm -f opencloud_opencloud-net";
+            ExecStop = "${pkgs.podman}/bin/podman network rm -f opencloud_opencloud-net";
           };
 
           script = ''
@@ -296,7 +305,7 @@ in {
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStop = "podman network rm -f opencloud_thumbnails-net";
+            ExecStop = "${pkgs.podman}/bin/podman network rm -f opencloud_thumbnails-net";
           };
 
           # --internal: the decoder gets no route off this network, so a bug in
