@@ -1,0 +1,10 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "packageRules": [
+    {
+      "description": "The rule from #281: a range on a date-versioned Docker tag. Must be reported invalid.",
+      "matchDepNames": ["docker.io/collabora/code"],
+      "allowedVersions": "<=26.04.2.1.1"
+    }
+  ]
+}
