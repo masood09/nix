@@ -17,11 +17,11 @@
 
   assets = {
     "x86_64-linux" = {
-      hash = "sha256-WriSJP1inKNXEEFy0gOhxMsV51QU0KnyuJVpGu86mbc=";
+      hash = "sha256-nsw8IDkvf9OvJU1zOJIJehIuL+k4AxgQ+wiYcfXuoCM=";
       suffix = "x86_64";
     };
     "aarch64-linux" = {
-      hash = "sha256-SYNZZG38vc9hslAsBTTtZ70jhs0sboOokgvEEzGnUr0=";
+      hash = "sha256-rhEi1JrqIq5iHUI6HjeKEb+AEGu1fVnL8pLJPeQqntc=";
       suffix = "aarch64";
     };
   };
