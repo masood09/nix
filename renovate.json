@@ -1,6 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
+  "packageRules": [
+    {
+      "description": "Pinned by hand (docs/agents/tech-debt.md): a bump of package.json and the lockfile leaves npmDepsHash stale, so every such PR would fail to build.",
+      "matchFileNames": ["nix/pkgs/n8n-docx-tools/**"],
+      "enabled": false
+    }
+  ],
   "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "customManagers": [
     {

@@ -703,6 +703,27 @@
         };
       };
     };
+    n8n = {
+      ports = {
+        http = {
+          number = 5678;
+          protocols = ["tcp"];
+          origin = "upstream";
+          note = "Upstream default";
+        };
+        taskBroker = {
+          number = 5679;
+          protocols = ["tcp"];
+          origin = "upstream";
+          note = "Localhost only; the Code node task runner connects to it";
+        };
+      };
+      uid = {
+        number = 3026;
+        origin = "assigned";
+        note = "Workflow automation (heartbeat)";
+      };
+    };
     navidrome = {
       ports = {
         http = {

@@ -35,6 +35,7 @@
     ./minecraft
     ./model-router
     ./mongodb
+    ./n8n
     ./nightscout
     ./open-webui
     ./opencloud
