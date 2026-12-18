@@ -16,7 +16,7 @@ in
       owner = "s1t5";
       repo = "mail-archiver";
       rev = version;
-      sha256 = "1dfi474sk4xinzgpfccb631n5z7p9vmr0ch6jwz58xi44djm1l47";
+      sha256 = "1rmlwdh74wm5l5v3c5gfw3vrvhvg93blqf4hynfdjg0y9immrbzy";
     };
 
     # Prefer csproj over sln for reliability
