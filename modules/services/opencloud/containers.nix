@@ -149,7 +149,7 @@ in {
             # versioned `search/bleve-v5` index it writes. Written out again in
             # docs/architecture.org.
             # renovate: datasource=docker depName=docker.io/opencloudeu/opencloud
-            image = "docker.io/opencloudeu/opencloud:9.1.1";
+            image = "docker.io/opencloudeu/opencloud:9.1.2";
 
             environment = {
               # The collaboration (WOPI) service is optional in 9.x: the runtime
@@ -255,7 +255,7 @@ in {
             # no capabilities, no new privileges, an internal-only network and no
             # published port. Same tag as the server container above.
             # renovate: datasource=docker depName=docker.io/opencloudeu/opencloud
-            image = "docker.io/opencloudeu/opencloud:9.1.1";
+            image = "docker.io/opencloudeu/opencloud:9.1.2";
 
             environment = {
               # Memory registry: the generator is reached by URL, so it must not
