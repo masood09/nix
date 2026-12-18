@@ -18,3 +18,28 @@ Why each flake input and image pin is set up this way. `flake.nix`/`flake.lock` 
 - LiteLLM (`modules/services/litellm`, mentat): upstream `ghcr.io/berriai/litellm-non_root` under Podman, pinned by tag **and digest**, instead of the nixpkgs module (its Prisma has no query engine wired, so DB features download one at first start). Upstream cosign-signs images and rotated the key on 2026-10-23 after the October GHCR supply-chain incident: verify a new digest against the key from upstream commit `e82a3c6` before changing the pin (command in the `image` option's description). Track the LTS line (`v1.108.x` when written).
 - authentik-nix: no `follows` on purpose (unsupported upstream; overriding misses the cache and OOMs the aarch64 SSO box).
 - Others: disko, impermanence, sops-nix, nix-homebrew, nix-minecraft, betterfox.
+
+## Renovate Rules
+
+`renovate.json` is read by the hosted Renovate bot. A rule it cannot read stops it opening pull requests for the whole repo, and the only signal is an "Action Required: Fix Renovate Configuration" issue days later (#281). `just test` runs the real Renovate from the locked nixpkgs over a copy of the tracked files in dry-run (`scripts/verify-renovate.sh`) and fails on a config error, printing the bot's own message. It needs the network, so it is not in preflight.
+
+What the check does **not** judge: whether a proposed update is a good one, whether a cap should exist, or whether an image should be pinned by digest. Green means the bot can read the config; it does not approve any update. Generated files on Renovate's pull requests are `renovate-fixups.yml`'s job (#228), not this check's.
+
+**`allowedVersions`**, in the order the locked nixpkgs' Renovate tries it (`workers/repository/process/lookup/filter.ts`):
+
+1. A regular expression (`"/^26\\.04\\./"`) that parses: accepted. One that does not parse falls through to the next steps.
+2. A version or range in the dependency's own versioning scheme.
+3. An npm-semver range, as a fallback.
+4. Anything else is a config error, raised at lookup time. Renovate's static validator does not see it.
+
+Whether step 2 takes a range depends on the scheme's own `isValid`. In this repo:
+
+- `docker` (every image pin: the `datasource=docker` comments): no ranges. A single tag (`26.04.6.2.1`) is valid. A range only gets through the npm-semver fallback, so it must itself be strict semver: `<=27.0.0` is accepted, but `<=26.04.6` and `<=26.04.2.1.1` are config errors (zero-padded parts and four-part versions are not semver).
+- `semver` and `loose` (the `versioning=` pin comments) and `semver-coerced` (the `github-releases` default): no ranges either. A single version in the scheme's own form is valid; a range only gets through the npm-semver fallback.
+- `github-actions` (workflow actions) and `npm` take ranges in their own syntax.
+
+So a range cap on a date-versioned image such as Collabora (`26.04.x.y.z`) can only be written as a regular expression; an exact tag can be written plainly.
+
+The check runs nixpkgs' Renovate, which is older than the one the hosted bot runs: a rule only the newer one rejects can still pass (`docs/agents/tech-debt.md`).
+
+**Collabora cap, removed**: `renovate.json` capped `docker.io/collabora/code` at `<=26.04.2.1.1` because newer tags ship no shell and a bash entrypoint wrapper needed one. `77fb0a6f` deleted that wrapper, and the image's own entrypoint runs on shell-less tags, so `164c55a7` deleted the cap. Don't bring it back for the wrapper; a cap for a new reason goes in as a regex and gets a tech-debt entry.

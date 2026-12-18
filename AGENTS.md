@@ -15,7 +15,7 @@ Sole agent guide (`CLAUDE.md` points here). Guidance for every task goes here; g
 Read before starting:
 
 - **Registry**: adding, moving or removing a service, port, UID or GID; migrating a module onto the Registry; fixing a Registry check failure → `docs/agents/registry.md`.
-- **Dependencies**: adding, bumping or re-pointing a flake input (incl. `follows`, binary caches); choosing a package's source; changing where an input's module is imported or disabled; the LiteLLM image pin → `docs/agents/dependencies.md`.
+- **Dependencies**: adding, bumping or re-pointing a flake input (incl. `follows`, binary caches); choosing a package's source; changing where an input's module is imported or disabled; the LiteLLM image pin; a rule in `renovate.json` → `docs/agents/dependencies.md`.
 - **Tech debt**: updating a flake input; changing a pinned image or version, a `nixpkgs-unstable` package, a Homebrew cask or tap, or a compatibility workaround → `docs/agents/tech-debt.md`. Every upstream workaround with a removal condition gets an entry there naming it, added and removed with the workaround. Plain `flake.lock` pins, cache-preserving input choices and deliberate non-free printer plugins don't count.
 - **Stylix**: Stylix settings or targets, or anything that could pull GUI packages into a server closure → `docs/agents/stylix.md`.
 - **Darwin**: packages on `work-okta`, Homebrew → `docs/agents/darwin.md`.
@@ -49,7 +49,7 @@ Commands are in `justfile`. Run the narrowest check first:
 
 `just ci`: how the latest CI run is going.
 
-`just preflight`: format check, lint (Nix and workflows), Registry tests, table and stale-listing checks, privacy check; no auto-fix. `just test` (minutes): every NixOS host's toplevel evaluated so assertions run, fleet-wide Registry coverage and option check, sops, lock drift. Darwin not covered.
+`just preflight`: format check, lint (Nix and workflows), Registry tests, table and stale-listing checks, privacy check; no auto-fix. `just test` (minutes): every NixOS host's toplevel evaluated so assertions run, fleet-wide Registry coverage and option check, sops, Renovate config (the real bot in dry-run; needs the network), lock drift. Darwin not covered.
 
 `just hooks` enables the tracked hooks in `git-hooks/` (a clone carries the files, not the `core.hooksPath` setting). The pre-push hook runs `just preflight` — not `just test` — and preflight checks the working tree, not the commits being pushed, so commit what you mean to push for a result that matches; `git push --no-verify` bypasses it. The commit-msg hook enforces the message rules below and names the one that failed, passing the messages Git writes itself (merge, revert, reapply, fixup, squash); `git commit --no-verify` bypasses it.
 

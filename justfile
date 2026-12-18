@@ -47,7 +47,7 @@ registry:
     @tmp=$(mktemp) && {{ nix }} eval --raw '.#lib.registryListing' > "$tmp" && cat "$tmp" > docs/service-registry.org; status=$?; rm -f "$tmp"; exit $status
 
 # Full validation — every NixOS host to its toplevel, Registry coverage, sops,
-# lock drift (minutes)
+# Renovate's reading of its config (needs the network), lock drift (minutes)
 test:
     ./test-flake.sh
 
