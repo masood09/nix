@@ -1,0 +1,11 @@
+{
+  "name": "n8n-docx-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "docxtemplater and pizzip for n8n executeCommand nodes",
+  "license": "MIT",
+  "dependencies": {
+    "docxtemplater": "3.71.1",
+    "pizzip": "3.3.0"
+  }
+}

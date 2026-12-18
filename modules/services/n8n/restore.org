@@ -1,0 +1,129 @@
+#+TITLE: Restoring n8n
+#+OPTIONS: toc:nil num:nil
+
+Two procedures: the one-off migration from the old Proxmox LXC, and a restore
+from the Restic backup staged via =/mnt/nightly_backup=. Both replace n8n's
+SQLite database, so both stop n8n first.
+
+* Backup Information
+
+- Data path: =/var/lib/n8n= (ZFS dataset =dpool/tank/services/n8n=, owned by =n8n:n8n=)
+- Database: =/var/lib/n8n/.n8n/database.sqlite=
+- Encryption key: the sops secret =n8n/encryption-key= in heartbeat's
+  =secrets.sops.yaml=. Stored credentials decrypt only with the key they were
+  written under, so a restored database needs the key it was backed up with.
+- Workflow scratch files: =/var/lib/n8n/.n8n-files= (n8n 2.x refuses file
+  nodes outside it)
+
+* Migrating from the LXC Backup
+
+The LXC backup holds a consistent database copy (taken with n8n stopped and the
+WAL checkpointed), the encryption key, and JSON exports. Use the compacted
+database; the raw copy holds the same rows plus free pages.
+
+** 1. Put the key into sops before deploying
+
+Copy the =encryptionKey= value from the backup's =config/encryption-key.json=
+into heartbeat's =secrets.sops.yaml= as =n8n.encryption-key=. Heartbeat does
+not build without it.
+
+** 2. Deploy, then stop n8n
+
+The first start creates an empty database, which the next step replaces.
+
+#+begin_src bash
+sudo systemctl stop n8n.service
+#+end_src
+
+** 3. Swap in the database
+
+From the machine holding the backup:
+
+#+begin_src bash
+scp <backup-dir>/database/database-compacted.sqlite heartbeat:/tmp/n8n-database.sqlite
+#+end_src
+
+On heartbeat. Stale WAL and shared-memory files belong to the empty database
+and would be replayed over the restored one:
+
+#+begin_src bash
+sudo install -o n8n -g n8n -m 0600 /tmp/n8n-database.sqlite /var/lib/n8n/.n8n/database.sqlite
+sudo rm -f /var/lib/n8n/.n8n/database.sqlite-wal /var/lib/n8n/.n8n/database.sqlite-shm
+sudo rm /tmp/n8n-database.sqlite
+#+end_src
+
+** 4. Start n8n and watch the migrations
+
+The backup was taken on n8n 2.2.4; the first start migrates it to the nixpkgs
+version. Wait for the editor URL line before using it:
+
+#+begin_src bash
+sudo systemctl start n8n.service
+journalctl -fu n8n.service
+#+end_src
+
+Then sign in with the old owner account and open a credential: it decrypting
+confirms the key matches.
+
+** 5. Re-import edited workflows
+
+The restored workflows come back active and still refer to the LXC's paths
+(=/root/.n8n-files=) and to LibreOffice. Import the edited copies (paths under
+=/var/lib/n8n/.n8n-files=, PDFs from Collabora's =convert-to=) over them
+before the next scheduled run, and run each by hand once.
+
+* Restoring from Restic
+
+** 1. Verify available snapshots
+
+#+begin_src bash
+sudo restic-backup snapshots
+#+end_src
+
+** 2. Restore the snapshot to a temporary location
+
+#+begin_src bash
+sudo restic-backup restore latest \
+  --include /mnt/nightly_backup/n8n \
+  --target /tmp
+#+end_src
+
+** 3. Stop n8n
+
+#+begin_src bash
+sudo systemctl stop n8n.service
+#+end_src
+
+** 4. (Recommended) Take a pre-restore ZFS snapshot
+
+#+begin_src bash
+sudo zfs snapshot -r dpool/tank/services/n8n@pre-restore
+#+end_src
+
+** 5. Restore the data files
+
+#+begin_src bash
+sudo rsync -a --delete /tmp/mnt/nightly_backup/n8n/ /var/lib/n8n/
+sudo chown -R n8n:n8n /var/lib/n8n
+#+end_src
+
+** 6. Start n8n
+
+#+begin_src bash
+sudo systemctl start n8n.service
+sudo systemctl status n8n.service
+#+end_src
+
+** 7. Clean up
+
+#+begin_src bash
+sudo rm -rf /tmp/mnt/nightly_backup/n8n
+sudo zfs destroy -r dpool/tank/services/n8n@pre-restore
+#+end_src
+
+* Notes
+
+- Restore a database only together with the encryption key it was written
+  under; a mismatched key leaves every credential unreadable.
+- =DB_SQLITE_VACUUM_ON_STARTUP= compacts the database on every start, so a
+  restored file shrinks after the first start.

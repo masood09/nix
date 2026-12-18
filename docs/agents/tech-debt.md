@@ -10,6 +10,7 @@ Workarounds in place and what must happen before each can go. The Tech debt entr
 - Fingerprint login doesn't unlock GNOME Keyring; password login is the workaround on affected desktops.
 - Zen sets `MOZ_LEGACY_PROFILES=1` to work around upstream profile pinning. Re-evaluate once upstream fixes it.
 - Custom packages with hand-maintained versions (e.g. `cgm-remote-monitor`) need an explicit release-tracking decision before counting as automated.
+- `n8n-docx-tools` (docxtemplater and pizzip for n8n's executeCommand nodes) is pinned by hand with Renovate off for its path, since a bump without a new `npmDepsHash` cannot build. Bump it when a workflow needs a newer feature or an advisory names either package, regenerating the lockfile and hash together (`nix/pkgs/n8n-docx-tools/`).
 - ixian replaces the shared htpc zen kernel with LTS: linux-zen 7.3.4 panics at boot on its board. Drop when a fixed 7.3.x zen lands (`machines/ixian/hardware-configuration.nix`).
 - ixian has Strata auto-update off, engine and Control pinned by hand on the host: newer Control rejects the `-uncensored` model names model-router forwards unchanged. Re-enable once model-router rewrites `model` to the name Strata serves (`machines/ixian/_config.nix`).
 - ixian builds `dwarfs` with tests off; some fail at the pinned revision. Re-test with checks on once upstream or the pinned libarchive fixes it (`machines/ixian/_gamectl.nix`).
