@@ -6,7 +6,7 @@
   fetchFromGitHub,
 }: let
   # renovate: datasource=github-releases depName=s1t5/mail-archiver versioning=loose
-  version = "2611.3";
+  version = "2612.1";
 in
   buildDotnetModule {
     pname = "mail-archiver";
