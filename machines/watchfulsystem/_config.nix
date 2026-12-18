@@ -71,6 +71,7 @@ in {
             "https://chat.mantannest.com/-/health"
             "https://mas.chat.mantannest.com/-/health"
             "https://llmchat.mantannest.com/health"
+            "https://n8n.mantannest.com/healthz"
             "https://cloud.mantannest.com/-/health"
             "https://collabora.cloud.mantannest.com/hosting/discovery"
             "https://prometheus.mantannest.com/-/healthy"
