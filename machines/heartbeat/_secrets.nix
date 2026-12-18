@@ -344,6 +344,14 @@
           sopsFile = ./secrets.sops.yaml;
         };
 
+        # The key n8n encrypts stored credentials with, carried over from the
+        # old instance: the restored database's credentials decrypt only with
+        # it. Upstream loads it through LoadCredential, so root reads it.
+        "n8n/encryption-key" = {
+          sopsFile = ./secrets.sops.yaml;
+          restartUnits = ["n8n.service"];
+        };
+
         "nightscout/.env" = {
           owner = "nightscout";
           sopsFile = ./secrets.sops.yaml;
