@@ -136,7 +136,6 @@ Next free: *8933*
 | 3901        | garage            | rpc                  | tcp      | upstream |                                                                                                                                                                                                                                              |
 | 3903        | garage            | admin                | tcp      | upstream | Also serves /metrics                                                                                                                                                                                                                         |
 | 4000        | blocky            | metrics              | tcp      | upstream |                                                                                                                                                                                                                                              |
-| 4533        | navidrome         | http                 | tcp      | upstream | Music server; reads Lidarr's music library                                                                                                                                                                                                   |
 | 5030        | slskd             | http                 | tcp      | upstream | Soulseek web interface; upstream default                                                                                                                                                                                                     |
 | 5055        | seerr             | http                 | tcp      | upstream | =homelab.services.arr.seerr= — https://seerr.dev, media request/discovery manager                                                                                                                                                            |
 | 5335        | blocky            | unbound              | tcp, udp | upstream | Localhost only (Blocky upstream)                                                                                                                                                                                                             |
@@ -208,14 +207,6 @@ Next free: *8933*
 - Identities: headscale, sabnzbd
 - Reason: Both are on 8080, on different hosts. Headscale's move to its reserved 8917 is separate work.
 - Tracking: https://github.com/masood09/nix/issues/208
-
-** Dropped pin: navidrome UID
-
-- Name: =navidrome-uid=
-- Intended: 282 (counted as taken)
-- Observed: heartbeat 992
-- Reason: nixflix's mkForce drops the pin, so heartbeat took 992 from the Dynamic range. Restic does not back up the uid-map: after a rebuild from backup, pin the user to 992 or chown its files to the UID it gets.
-- Tracking: https://github.com/masood09/nix/issues/161
 
 ** Dropped pin: qbittorrent UID
 

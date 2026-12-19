@@ -7,17 +7,6 @@
   config = {
     sops = {
       templates = {
-        "navidrome-last-fm.env" = {
-          content = ''
-            ND_LASTFM_APIKEY=${config.sops.placeholder."aurral/last-fm/api-key"}
-            ND_LASTFM_SECRET=${config.sops.placeholder."aurral/last-fm/api-secret"}
-          '';
-          owner = "navidrome";
-          group = "media";
-          mode = "0400";
-          restartUnits = ["navidrome.service"];
-        };
-
         "questarr.env" = {
           content = ''
             JWT_SECRET=${config.sops.placeholder."arr/questarr/jwt-secret"}
@@ -142,10 +131,6 @@
           };
 
           lidarr = {
-            enable = true;
-          };
-
-          navidrome = {
             enable = true;
           };
 
@@ -577,18 +562,6 @@
         ];
       };
 
-      navidrome = {
-        users = {
-          "Masood Ahmed" = {
-            userName = "masood";
-            isAdmin = true;
-            password = {
-              _secret = config.sops.secrets."arr/navidrome/admin-password".path;
-            };
-          };
-        };
-      };
-
       slskd = {
         enable = true;
         openFirewall = true;
@@ -659,16 +632,6 @@
                     - sel
                     - sel-events
             '';
-          };
-        };
-      };
-    };
-
-    systemd = {
-      services = {
-        navidrome = {
-          serviceConfig = {
-            EnvironmentFile = [config.sops.templates."navidrome-last-fm.env".path];
           };
         };
       };

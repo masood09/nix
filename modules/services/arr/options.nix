@@ -100,7 +100,6 @@ in {
           flaresolverr.enable = lib.mkEnableOption "FlareSolverr Cloudflare-challenge proxy for Prowlarr (nixflix auto-creates the indexer proxy and `flaresolverr` tag)";
           sabnzbd.enable = lib.mkEnableOption "SABnzbd";
           seerr.enable = lib.mkEnableOption "Seerr (https://seerr.dev — media request/discovery manager for Jellyfin/Plex/Emby)";
-          navidrome.enable = lib.mkEnableOption "Navidrome music server";
 
           slskd = {
             enable = lib.mkEnableOption "slskd Soulseek client";

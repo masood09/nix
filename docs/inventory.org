@@ -423,7 +423,7 @@ Services defined in =modules/services/= and enabled per-machine via =homelab.ser
 | Service   | Module Dir | Purpose                                                       |
 |-----------+------------+---------------------------------------------------------------|
 | Arr stack | arr/       | Jellyfin, Sonarr, Radarr, Lidarr, Prowlarr, SABnzbd,          |
-|           |            | qBittorrent (VPN-confined), Seerr, Recyclarr, Navidrome, and  |
+|           |            | qBittorrent (VPN-confined), Seerr, Recyclarr, and             |
 |           |            | slskd integration on heartbeat                                |
 | Aurral    | aurral/    | Music discovery and playlist management                       |
 | Questarr  | questarr/  | Video game manager (Podman container)                         |

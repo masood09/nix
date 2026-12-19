@@ -724,16 +724,6 @@
         note = "Workflow automation (heartbeat)";
       };
     };
-    navidrome = {
-      ports = {
-        http = {
-          number = 4533;
-          protocols = ["tcp"];
-          origin = "upstream";
-          note = "Music server; reads Lidarr's music library";
-        };
-      };
-    };
     nfs = {
       ports = {
         nfs = {
@@ -1200,16 +1190,6 @@
         heartbeat = 991;
       };
       reason = "nixflix's mkForce drops the pin, so heartbeat took 991 from the Dynamic range. Restic does not back up the uid-map: after a rebuild from backup, pin the user to 991 or chown its files to the UID it gets.";
-      tracking = "https://github.com/masood09/nix/issues/161";
-    };
-    navidrome-uid = {
-      kind = "droppedPin";
-      identity = "navidrome";
-      intended = 282;
-      observed = {
-        heartbeat = 992;
-      };
-      reason = "nixflix's mkForce drops the pin, so heartbeat took 992 from the Dynamic range. Restic does not back up the uid-map: after a rebuild from backup, pin the user to 992 or chown its files to the UID it gets.";
       tracking = "https://github.com/masood09/nix/issues/161";
     };
   };

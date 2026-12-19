@@ -815,18 +815,6 @@ in {
         };
       };
 
-      navidrome = lib.mkIf cfg.navidrome.enable {
-        enable = true;
-        vpn.enable = false;
-
-        settings = {
-          MusicFolder = "${cfg.mediaDir}/music";
-
-          Port = number "navidrome" "http";
-          "Scanner.PurgeMissing" = "full";
-        };
-      };
-
       recyclarr = lib.mkIf cfg.recyclarr.enable {
         enable = true;
 
@@ -1121,7 +1109,7 @@ in {
     # internal_host — it needs to reach this machine's backends itself, not go through
     # Caddy. Scoped to the tailscale0 interface, matching the LDAP outpost's port-3389
     # rule on accesscontrolsystem (machines/accesscontrolsystem/_config.nix).
-    networking.firewall = lib.mkIf (cfg.sabnzbd.enable || cfg.sonarr.enable || cfg.radarr.enable || cfg.lidarr.enable || cfg.prowlarr.enable || cfg.navidrome.enable || cfg.slskd.enable) {
+    networking.firewall = lib.mkIf (cfg.sabnzbd.enable || cfg.sonarr.enable || cfg.radarr.enable || cfg.lidarr.enable || cfg.prowlarr.enable || cfg.slskd.enable) {
       interfaces = {
         tailscale0 = {
           allowedTCPPorts =
@@ -1130,7 +1118,6 @@ in {
             ++ lib.optional cfg.radarr.enable config.nixflix.radarr.config.hostConfig.port
             ++ lib.optional cfg.lidarr.enable config.nixflix.lidarr.config.hostConfig.port
             ++ lib.optional cfg.prowlarr.enable config.nixflix.prowlarr.config.hostConfig.port
-            ++ lib.optional cfg.navidrome.enable config.nixflix.navidrome.settings.Port
             ++ lib.optional cfg.slskd.enable config.nixflix.slskd.settings.web.port;
         };
       };
@@ -1157,10 +1144,6 @@ in {
         # nixflix has its own version of this; kept for the clearer message.
         assertion = !cfg.qbittorrent.enable || config.nixflix.vpn.enable;
         message = "homelab.services.arr.qbittorrent.enable requires nixflix.vpn.enable; qBittorrent must never run outside the WireGuard namespace.";
-      }
-      {
-        assertion = !cfg.navidrome.enable || cfg.lidarr.enable;
-        message = "homelab.services.arr.navidrome.enable requires homelab.services.arr.lidarr.enable so both services share the music directory.";
       }
       {
         assertion = !(cfg.jellyfin.enable && cfg.jellyfin.hardwareAcceleration) || config.homelab.hardware.graphics.enable;
@@ -1190,7 +1173,6 @@ in {
               ++ lib.optional cfg.sabnzbd.enable "sabnzbd.service"
               ++ lib.optional cfg.seerr.enable "seerr.service"
               ++ lib.optional cfg.lidarr.enable "lidarr.service"
-              ++ lib.optional cfg.navidrome.enable "navidrome.service"
               ++ lib.optional cfg.slskd.enable "slskd.service"
               ++ lib.optional cfg.qbittorrent.enable "qbittorrent.service";
 
@@ -1211,7 +1193,6 @@ in {
             ++ lib.optional cfg.sabnzbd.enable "sabnzbd.service"
             ++ lib.optional cfg.seerr.enable "seerr.service"
             ++ lib.optional cfg.lidarr.enable "lidarr.service"
-            ++ lib.optional cfg.navidrome.enable "navidrome.service"
             ++ lib.optional cfg.qbittorrent.enable "qbittorrent.service";
         };
       };
@@ -1316,14 +1297,6 @@ in {
               useACMEHost = domain;
               extraConfig = ''
                 reverse_proxy http://127.0.0.1:${toString config.nixflix.seerr.port}
-              '';
-            };
-          })
-          (lib.mkIf cfg.navidrome.enable {
-            "navidrome.${domain}" = {
-              useACMEHost = domain;
-              extraConfig = ''
-                reverse_proxy http://127.0.0.1:${toString config.nixflix.navidrome.settings.Port}
               '';
             };
           })
