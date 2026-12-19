@@ -455,20 +455,6 @@
         note = "Bookmark/read-later manager with AI summaries";
       };
     };
-    lidarr = {
-      ports = {
-        http = {
-          number = 8686;
-          protocols = ["tcp"];
-          origin = "upstream";
-        };
-      };
-      uid = {
-        number = 306;
-        origin = "upstream";
-        note = "LinuxServer.io PUID convention via nixflix";
-      };
-    };
     litellm = {
       ports = {
         http = {

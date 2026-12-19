@@ -69,7 +69,6 @@ Next free: *3027*
 | 274 |     | sonarr    | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
 | 275 |     | radarr    | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
 | 293 | 287 | prowlarr  | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
-| 306 |     | lidarr    | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
 
 * Ports
 
@@ -157,7 +156,6 @@ Next free: *8933*
 | 8191        | flaresolverr      | api                  | tcp      | upstream | Localhost only; Prowlarr indexer proxy                                                                                                                                                                                                       |
 | 8222        | vaultwarden       | http                 | tcp      | upstream |                                                                                                                                                                                                                                              |
 | 8282        | qbittorrent       | http                 | tcp      | upstream | nixflix default; WebUI in the WireGuard netns, host DNATs to it; Authentik outpost in front. UID is dynamic (990 on heartbeat): nixflix means to pin 70 but its `mkForce {...} // {uid}` drops it                                            |
-| 8686        | lidarr            | http                 | tcp      | upstream |                                                                                                                                                                                                                                              |
 | 9000        | authentik         | health               | tcp      | upstream | 127.0.0.1 only; server listener                                                                                                                                                                                                              |
 | 9001        | authentik         | workerHttp           | tcp      | upstream | 127.0.0.1 only; worker listener                                                                                                                                                                                                              |
 | 9090        | prometheus        | http                 | tcp      | upstream | Upstream default. Also serves /metrics                                                                                                                                                                                                       |

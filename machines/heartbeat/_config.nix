@@ -130,10 +130,6 @@
             enable = true;
           };
 
-          lidarr = {
-            enable = true;
-          };
-
           aurral = {
             enable = true;
           };

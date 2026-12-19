@@ -77,12 +77,6 @@
           restartUnits = ["radarr.service"];
         };
 
-        "arr/lidarr/api-key" = {
-          sopsFile = ./secrets.sops.yaml;
-          owner = "lidarr";
-          restartUnits = ["lidarr.service"];
-        };
-
         "arr/slskd/web-username" = {
           sopsFile = ./secrets.sops.yaml;
           owner = "slskd";
@@ -133,7 +127,6 @@
           restartUnits = [
             "sonarr-downloadclients.service"
             "radarr-downloadclients.service"
-            "lidarr-downloadclients.service"
             "prowlarr-downloadclients.service"
           ];
         };

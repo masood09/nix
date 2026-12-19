@@ -28,67 +28,6 @@
   # Unstable's 3.4.0 builds and is cached.
   aurralPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.aurral;
 
-  # Lidarr 3.1.6 changed the delay-profile API from enableUsenet/usenetDelay
-  # fields to a per-protocol `items` list, and nixflix writes the new shape.
-  # 26.05 stable shipped 3.1.0, which rejects it ("Either Usenet or Torrent
-  # should be enabled"), so lidarr-delayprofiles failed on every deploy.
-  # 26.11 stable ships 3.1.6.5079, so this override can go once the delay
-  # profiles are re-checked on a stable build.
-  lidarrPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.lidarr;
-
-  # Keep the custom-format definitions aligned with the release names Lidarr
-  # actually receives. These formats are created separately from quality
-  # profiles, so reconcile their expressions by name while preserving their
-  # existing IDs and UI metadata.
-  lidarrCustomFormatsScript = pkgs.writeShellScript "lidarr-custom-formats" ''
-    set -euo pipefail
-
-    api="http://127.0.0.1:${toString config.nixflix.lidarr.config.hostConfig.port}/api/v1"
-    api_key="$(cat ${lib.escapeShellArg config.sops.secrets."arr/lidarr/api-key".path})"
-
-    for attempt in $(seq 1 90); do
-      if formats="$(${pkgs.curl}/bin/curl --fail --silent --show-error \
-        -H "X-Api-Key: $api_key" \
-        "$api/customformat" 2>/dev/null)"; then
-        for name in CD Lossless Vinyl; do
-          format_id="$(printf '%s' "$formats" | ${pkgs.jq}/bin/jq -r --arg name "$name" \
-            '.[] | select(.name == $name) | .id')"
-
-          if [ -z "$format_id" ]; then
-            echo "Lidarr custom format not found: $name" >&2
-            exit 1
-          fi
-
-          updated="$(printf '%s' "$formats" | ${pkgs.jq}/bin/jq -c --arg name "$name" '
-            map(select(.name == $name) |
-              if .name == "CD" then
-                .specifications[0].fields[0].value = "(?:\\bCD\\b|\\b[0-9]+[- ]?CD\\b)"
-              elif .name == "Lossless" then
-                .specifications[0].fields[0].value = "\\b(?:FLAC|ALAC|APE|WAV|WavPack|lossless)\\b"
-              elif .name == "Vinyl" then
-                .specifications[0].fields[0].value = "\\b(?:Vinyl|[0-9]*LP|NeedleDrop)\\b"
-              else
-                .
-              end
-            ) | .[0]')"
-
-          ${pkgs.curl}/bin/curl --fail --silent --show-error \
-            -X PUT \
-            -H "X-Api-Key: $api_key" \
-            -H "Content-Type: application/json" \
-            --data-raw "$updated" \
-            "$api/customformat/$format_id" >/dev/null
-        done
-        exit 0
-      fi
-      echo "Waiting for Lidarr API... ($attempt/90)" >&2
-      sleep 1
-    done
-
-    echo "Lidarr API not available after 90 seconds" >&2
-    exit 1
-  '';
-
   # qBittorrent paths. Torrents land under downloadsDir (same dataset as
   # mediaDir) so the arrs can hardlink completed downloads into the library.
   # profileDir lives in the arr ZFS dataset; nixpkgs' default
@@ -155,194 +94,12 @@
       trashId = "9ca12ea80aa55ef916e3751f4b874151";
       name = "Remux + WEB 1080p";
     };
-
-  lidarrQualityItems =
-    map (quality: {
-      inherit quality;
-      items = [];
-      allowed = builtins.elem quality.name ["FLAC" "FLAC 24bit"];
-    }) [
-      {
-        id = 0;
-        name = "Unknown";
-      }
-      {
-        id = 32;
-        name = "MP3-8";
-      }
-      {
-        id = 31;
-        name = "MP3-16";
-      }
-      {
-        id = 30;
-        name = "MP3-24";
-      }
-      {
-        id = 29;
-        name = "MP3-32";
-      }
-      {
-        id = 28;
-        name = "MP3-40";
-      }
-      {
-        id = 27;
-        name = "MP3-48";
-      }
-      {
-        id = 26;
-        name = "MP3-56";
-      }
-      {
-        id = 25;
-        name = "MP3-64";
-      }
-      {
-        id = 24;
-        name = "MP3-80";
-      }
-      {
-        id = 23;
-        name = "MP3-96";
-      }
-      {
-        id = 33;
-        name = "MP3-112";
-      }
-      {
-        id = 22;
-        name = "MP3-128";
-      }
-      {
-        id = 19;
-        name = "OGG Vorbis Q5";
-      }
-      {
-        id = 5;
-        name = "MP3-160";
-      }
-      {
-        id = 1;
-        name = "MP3-192";
-      }
-      {
-        id = 18;
-        name = "OGG Vorbis Q6";
-      }
-      {
-        id = 9;
-        name = "AAC-192";
-      }
-      {
-        id = 20;
-        name = "WMA";
-      }
-      {
-        id = 34;
-        name = "MP3-224";
-      }
-      {
-        id = 17;
-        name = "OGG Vorbis Q7";
-      }
-      {
-        id = 8;
-        name = "MP3-VBR-V2";
-      }
-      {
-        id = 3;
-        name = "MP3-256";
-      }
-      {
-        id = 16;
-        name = "OGG Vorbis Q8";
-      }
-      {
-        id = 10;
-        name = "AAC-256";
-      }
-      {
-        id = 2;
-        name = "MP3-VBR-V0";
-      }
-      {
-        id = 12;
-        name = "AAC-VBR";
-      }
-      {
-        id = 4;
-        name = "MP3-320";
-      }
-      {
-        id = 15;
-        name = "OGG Vorbis Q9";
-      }
-      {
-        id = 11;
-        name = "AAC-320";
-      }
-      {
-        id = 14;
-        name = "OGG Vorbis Q10";
-      }
-      {
-        id = 6;
-        name = "FLAC";
-      }
-      {
-        id = 7;
-        name = "ALAC";
-      }
-      {
-        id = 35;
-        name = "APE";
-      }
-      {
-        id = 36;
-        name = "WavPack";
-      }
-      {
-        id = 21;
-        name = "FLAC 24bit";
-      }
-      {
-        id = 37;
-        name = "ALAC 24bit";
-      }
-      {
-        id = 13;
-        name = "WAV";
-      }
-    ];
 in {
   imports = [
     ./options.nix
   ];
 
   config = lib.mkIf cfg.enable {
-    systemd = {
-      services = {
-        lidarr-custom-formats = {
-          description = "Configure Lidarr custom formats via API";
-          requires = ["lidarr-config.service"];
-          after = ["lidarr-config.service"];
-          before = ["lidarr-qualityprofiles.service"];
-          wantedBy = ["multi-user.target"];
-          serviceConfig = {
-            ExecStart = lidarrCustomFormatsScript;
-            Type = "oneshot";
-            RemainAfterExit = true;
-          };
-        };
-
-        lidarr-qualityprofiles = {
-          requires = ["lidarr-custom-formats.service"];
-          after = ["lidarr-custom-formats.service"];
-        };
-      };
-    };
-
     nixflix = {
       enable = true;
 
@@ -574,9 +331,6 @@ in {
             // lib.optionalAttrs cfg.sonarr.enable {
               sonarr = "${qbtDownloadsDir}/sonarr";
             }
-            // lib.optionalAttrs cfg.lidarr.enable {
-              lidarr = "${qbtDownloadsDir}/lidarr";
-            }
             // lib.optionalAttrs cfg.prowlarr.enable {
               prowlarr = "${qbtDownloadsDir}/prowlarr";
             }
@@ -729,96 +483,6 @@ in {
             authenticationMethod = "external";
             port = number "radarr" "http";
             applicationUrl = "https://radarr.${domain}";
-          };
-        };
-      };
-
-      lidarr = lib.mkIf cfg.lidarr.enable {
-        enable = true;
-        package = lidarrPackage;
-
-        mediaDirs = ["${cfg.mediaDir}/music"];
-
-        config = {
-          apiKey = {
-            _secret = config.sops.secrets."arr/lidarr/api-key".path;
-          };
-
-          hostConfig = {
-            bindAddress = "0.0.0.0";
-            username = "lidarr";
-            password = "unused-authenticationMethod-is-external";
-            authenticationMethod = "external";
-            port = number "lidarr" "http";
-            applicationUrl = "https://lidarr.${domain}";
-          };
-
-          # nixflix sets only these three and merges them onto Lidarr's stored
-          # naming config, so replaceIllegalCharacters and artistFolderFormat
-          # ({Artist CleanName}) keep the values already stored on heartbeat.
-          naming = {
-            renameTracks = true;
-            standardTrackFormat = "{Album CleanTitle} ({Release Year})/{Artist CleanName} - {Album CleanTitle} - {track:00} - {Track CleanTitle}";
-            multiDiscTrackFormat = "{Album CleanTitle} ({Release Year})/{Medium Format} {medium:00}/{Artist CleanName} - {Album CleanTitle} - {track:00} - {Track CleanTitle}";
-          };
-
-          qualityProfiles = [
-            {
-              name = "Any";
-              upgradeAllowed = true;
-              cutoff = 21;
-              items = lidarrQualityItems;
-              minFormatScore = 0;
-              formatItems = [
-                {
-                  format = 5;
-                  name = "Vinyl";
-                  score = -1000;
-                }
-                {
-                  format = 4;
-                  name = "Lossless";
-                  score = 0;
-                }
-                {
-                  format = 3;
-                  name = "WEB";
-                  score = 0;
-                }
-                {
-                  format = 2;
-                  name = "CD";
-                  score = 0;
-                }
-                {
-                  format = 1;
-                  name = "Preferred Groups";
-                  score = 0;
-                }
-              ];
-            }
-          ];
-
-          metadataProfiles = [
-            {
-              name = "Standard";
-
-              primaryAlbumTypes = {
-                enableAlbum = true;
-              };
-
-              secondaryAlbumTypes = {
-                enableStudio = true;
-              };
-
-              releaseStatuses = {
-                enableOfficial = true;
-              };
-            }
-          ];
-
-          mediaManagement = {
-            rescanAfterRefresh = "afterManual";
           };
         };
       };
@@ -1113,12 +777,6 @@ in {
           };
         };
 
-        lidarr = lib.mkIf cfg.lidarr.enable {
-          serviceConfig = {
-            TimeoutStartSec = 180;
-          };
-        };
-
         prowlarr = lib.mkIf cfg.prowlarr.enable {
           serviceConfig = {
             TimeoutStartSec = 180;
@@ -1179,14 +837,13 @@ in {
     # internal_host — it needs to reach this machine's backends itself, not go through
     # Caddy. Scoped to the tailscale0 interface, matching the LDAP outpost's port-3389
     # rule on accesscontrolsystem (machines/accesscontrolsystem/_config.nix).
-    networking.firewall = lib.mkIf (cfg.sabnzbd.enable || cfg.sonarr.enable || cfg.radarr.enable || cfg.lidarr.enable || cfg.prowlarr.enable || cfg.slskd.enable) {
+    networking.firewall = lib.mkIf (cfg.sabnzbd.enable || cfg.sonarr.enable || cfg.radarr.enable || cfg.prowlarr.enable || cfg.slskd.enable) {
       interfaces = {
         tailscale0 = {
           allowedTCPPorts =
             lib.optional cfg.sabnzbd.enable config.nixflix.usenetClients.sabnzbd.settings.misc.port
             ++ lib.optional cfg.sonarr.enable config.nixflix.sonarr.config.hostConfig.port
             ++ lib.optional cfg.radarr.enable config.nixflix.radarr.config.hostConfig.port
-            ++ lib.optional cfg.lidarr.enable config.nixflix.lidarr.config.hostConfig.port
             ++ lib.optional cfg.prowlarr.enable config.nixflix.prowlarr.config.hostConfig.port
             ++ lib.optional cfg.slskd.enable config.nixflix.slskd.settings.web.port;
         };
@@ -1242,7 +899,6 @@ in {
               ++ lib.optional cfg.prowlarr.enable "prowlarr.service"
               ++ lib.optional cfg.sabnzbd.enable "sabnzbd.service"
               ++ lib.optional cfg.seerr.enable "seerr.service"
-              ++ lib.optional cfg.lidarr.enable "lidarr.service"
               ++ lib.optional cfg.aurral.enable "aurral.service"
               ++ lib.optional cfg.slskd.enable "slskd.service"
               ++ lib.optional cfg.qbittorrent.enable "qbittorrent.service";
@@ -1263,7 +919,6 @@ in {
             ++ lib.optional cfg.prowlarr.enable "prowlarr.service"
             ++ lib.optional cfg.sabnzbd.enable "sabnzbd.service"
             ++ lib.optional cfg.seerr.enable "seerr.service"
-            ++ lib.optional cfg.lidarr.enable "lidarr.service"
             ++ lib.optional cfg.aurral.enable "aurral.service"
             ++ lib.optional cfg.qbittorrent.enable "qbittorrent.service";
         };
@@ -1324,16 +979,6 @@ in {
               # itself, and Subsonic players need to reach it directly.
               extraConfig = ''
                 reverse_proxy http://127.0.0.1:${toString config.nixflix.aurral.port}
-              '';
-            };
-          })
-          (lib.mkIf cfg.lidarr.enable {
-            "lidarr.${domain}" = {
-              useACMEHost = domain;
-              extraConfig = ''
-                reverse_proxy https://auth.${domain} {
-                  header_up Host {http.request.host}
-                }
               '';
             };
           })
