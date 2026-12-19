@@ -1,4 +1,4 @@
-# Shared by save.sh and restore.sh: reaching the TV, and reading its picture store.
+# Shared by the scripts here: reaching the TV, and reading its picture store.
 # The numbers are calls of the TV's `tcl_tv_display` service and fields of its
 # per-mode store, read from TCL's own code on one TV; README.md says how. They are
 # not documented and may differ on another model or firmware.

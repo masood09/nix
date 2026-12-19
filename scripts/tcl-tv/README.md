@@ -1,7 +1,7 @@
 # TCL TV settings
 
-Saves the TV's picture, sound and HDMI settings over ADB, and puts them back after a
-factory reset. No export was found in the TV itself.
+Saves the TV's picture, sound and HDMI settings over ADB, puts them back after a
+factory reset, and switches off unwanted apps. No export was found in the TV itself.
 
 ```bash
 nix shell nixpkgs#android-tools nixpkgs#gawk
@@ -15,6 +15,17 @@ export TV_JUMP=<ssh host>      # only if this machine cannot reach the TV itself
 ./restore.sh picture --apply
 ```
 
+## Switching apps off
+
+```bash
+./apps.sh                      # shows which apps in data/apps-off.txt are on
+./apps.sh --apply              # switches them off
+./apps.sh --undo               # switches them back on
+```
+
+It refuses a list naming an app the TV is known to need. That guard is not a full list:
+add apps a few at a time, then check the inputs, the remote and Home Assistant.
+
 ## After a factory reset
 
 1. Finish the TV's own setup: network, remote, accounts. None of that is saved here.
@@ -25,6 +36,7 @@ export TV_JUMP=<ssh host>      # only if this machine cannot reach the TV itself
    screen. The script writes the mode on screen, so the HDR10 and Dolby Vision ones
    are expected to need that kind of video playing.
 5. Choose the picture mode for each input, and set the volume, by hand.
+6. `./apps.sh --apply`, because a reset brings the apps back.
 
 Picture settings that differ from TCL's defaults, as saved on 2026-12-19:
 
@@ -56,6 +68,7 @@ These are the service's numbers, which may not be the ones the TV's menu shows.
   fields it writes. Custom white balance and gamma curves are not saved; none was
   switched on.
 - `data/settings.tsv`: the Android settings worth putting back.
+- `data/apps-off.txt`: the apps to keep off.
 - `data/android-settings.sops.yaml`: every Android setting and the list of installed
   packages, for reference. It holds device identifiers, so it is encrypted to the admin
   key. No script reads or updates it.
