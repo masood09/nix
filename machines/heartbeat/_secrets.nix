@@ -56,13 +56,13 @@
         "aurral/api-key" = {
           sopsFile = ./secrets.sops.yaml;
           owner = "aurral";
-          restartUnits = ["aurral.service"];
+          restartUnits = ["aurral-env.service"];
         };
 
         "aurral/oidc-client-secret" = {
           sopsFile = ./secrets.sops.yaml;
           owner = "aurral";
-          restartUnits = ["aurral.service"];
+          restartUnits = ["aurral-oidc-env.service"];
         };
 
         "arr/sonarr/api-key" = {

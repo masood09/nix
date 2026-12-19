@@ -106,13 +106,13 @@
           number = 8915;
           protocols = ["tcp"];
           origin = "assigned";
-          note = "Music discovery and playlist manager";
+          note = "Music discovery, download and streaming (heartbeat, via nixflix)";
         };
       };
       uid = {
         number = 3015;
         origin = "assigned";
-        note = "Music discovery and playlist manager";
+        note = "Music discovery, download and streaming (heartbeat, via nixflix)";
       };
     };
     authentik = {

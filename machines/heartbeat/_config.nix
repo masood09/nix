@@ -134,6 +134,10 @@
             enable = true;
           };
 
+          aurral = {
+            enable = true;
+          };
+
           slskd = {
             enable = true;
           };
@@ -267,21 +271,6 @@
 
           zfs = {
             enable = true;
-          };
-        };
-
-        aurral = {
-          enable = true;
-
-          oidc = {
-            enable = true;
-            adminUsers = ["me@ahmedmasood.com"];
-          };
-          zfs = {
-            enable = true;
-            restic = {
-              enable = true;
-            };
           };
         };
 

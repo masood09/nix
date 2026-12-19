@@ -96,6 +96,7 @@ in {
           sonarr.enable = lib.mkEnableOption "Sonarr";
           radarr.enable = lib.mkEnableOption "Radarr";
           lidarr.enable = lib.mkEnableOption "Lidarr";
+          aurral.enable = lib.mkEnableOption "Aurral music discovery, download and streaming, with Authentik sign-in";
           prowlarr.enable = lib.mkEnableOption "Prowlarr";
           flaresolverr.enable = lib.mkEnableOption "FlareSolverr Cloudflare-challenge proxy for Prowlarr (nixflix auto-creates the indexer proxy and `flaresolverr` tag)";
           sabnzbd.enable = lib.mkEnableOption "SABnzbd";

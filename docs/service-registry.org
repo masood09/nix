@@ -41,7 +41,7 @@ Service users; the UID always equals the GID
 | 3012 |     | mongodb      | assigned | Document database (Nightscout backend)                                            |
 | 3013 |     | nightscout   | assigned | CGM dashboard for diabetes management                                             |
 | 3014 |     | minecraft    | assigned | Minecraft servers and Velocity proxy                                              |
-| 3015 |     | aurral       | assigned | Music discovery and playlist manager                                              |
+| 3015 |     | aurral       | assigned | Music discovery, download and streaming (heartbeat, via nixflix)                  |
 | 3016 |     | strata       | assigned | Local LLM inference server (ixian)                                                |
 | 3017 |     | hermes       | assigned | Retired: Hermes Agent gateway, removed 2026-11-17; do not reuse                   |
 | 3018 |     | searx        | assigned | Retired: SearXNG metasearch, removed 2026-11-17; do not reuse                     |
@@ -94,7 +94,7 @@ Application services this repo assigns a port to
 | 8912 | matrix            | rtcJwt      | tcp      | assigned            |                                                                                                                                      |
 | 8913 | mailarchiver      | http        | tcp      | assigned            |                                                                                                                                      |
 | 8914 | nightscout        | http        | tcp      | assigned            |                                                                                                                                      |
-| 8915 | aurral            | http        | tcp      | assigned            | Music discovery and playlist manager                                                                                                 |
+| 8915 | aurral            | http        | tcp      | assigned            | Music discovery, download and streaming (heartbeat, via nixflix)                                                                     |
 | 8916 | strata            | http        | tcp      | assigned            | Localhost only (ixian); SSH tunnel                                                                                                   |
 | 8917 | headscale         | pendingHttp | tcp      | assigned            | Reserved — code-review finding 9; still on 8080                                                                                      |
 | 8918 | searx             | metasearch  | tcp      | assigned            | Retired: SearXNG metasearch, removed 2026-11-17; do not reuse                                                                        |

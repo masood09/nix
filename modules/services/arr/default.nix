@@ -15,11 +15,19 @@
   registry = import ../../../lib/registry-option.nix {inherit lib;};
   number = name: role: (registry.forIdentity name).entry.ports.${role}.number;
   mediaGid = (registry.forIdentity "media").gid;
+  aurral = registry.forIdentity "aurral";
 
   caddyEnabled = config.homelab.services.caddy.enable;
   resticEnabled = config.homelab.services.restic.enable;
   domain = config.networking.domain;
   seerrPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.seerr;
+
+  # Stable's Aurral 3.2.0 no longer builds: a test in .tests/discovery/
+  # mixes.test.ts pins NOW to 5 Nov 2026 but draws the mix cover against the
+  # real clock, so the check phase fails on any rebuild past that window.
+  # Unstable's 3.4.0 builds and is cached.
+  aurralPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.aurral;
+
   # Lidarr 3.1.6 changed the delay-profile API from enableUsenet/usenetDelay
   # fields to a per-protocol `items` list, and nixflix writes the new shape.
   # 26.05 stable shipped 3.1.0, which rejects it ("Either Usenet or Torrent
@@ -815,6 +823,52 @@ in {
         };
       };
 
+      # Prowlarr, SABnzbd and slskd are wired by nixflix's defaults: it turns each
+      # integration on with its app and takes the URL and API key from that app.
+      aurral = lib.mkIf cfg.aurral.enable {
+        enable = true;
+        package = aurralPackage;
+        port = number "aurral" "http";
+
+        apiKey = {
+          _secret = config.sops.secrets."aurral/api-key".path;
+        };
+
+        # nixflix needs one local admin with a password to finish Aurral's
+        # onboarding; people sign in through Authentik instead. The password is
+        # the API key, which already carries full admin rights. nixflix sets it
+        # only when it creates the account, so rotating the key leaves the old
+        # value working as this password: change it in Aurral's UI as well.
+        # An SSO login is not matched to a local account by name, so this one
+        # stays separate from everyone's own unless someone links it by hand.
+        settings = {
+          users = {
+            bootstrap = {
+              role = "admin";
+              password = {
+                _secret = config.sops.secrets."aurral/api-key".path;
+              };
+            };
+          };
+        };
+
+        oidc = {
+          enable = true;
+          issuer = "https://auth.${domain}/application/o/aurral/";
+          clientId = "aurral";
+
+          clientSecret = {
+            _secret = config.sops.secrets."aurral/oidc-client-secret".path;
+          };
+
+          # nixflix derives this from its own reverse proxy, which is off here
+          # (this repo's Caddy serves the vhost), and its publicUrl is read-only.
+          redirectUri = "https://aurral.${domain}/sso/callback";
+          scopes = ["openid" "profile" "email" "groups"];
+          adminGroups = ["homelab-admins"];
+        };
+      };
+
       recyclarr = lib.mkIf cfg.recyclarr.enable {
         enable = true;
 
@@ -1087,20 +1141,36 @@ in {
       };
     };
 
-    # nixflix's slskd module sets `users.groups.media = mkForce {}`, which drops
-    # the gid; a restore without heartbeat's gid-map would then give media a
-    # dynamic one. Forced at the same priority so the two merge. The number is the
-    # Registry's `media` group, so a nixflix bump cannot renumber it while this
-    # applies.
-    # Recheck on nixflix bumps: the condition copies when nixflix wipes the group
-    # but cannot tell whether it still does. If the wipe goes away, this force
-    # discards nixflix's own definition, including its mediaUsers. The media
-    # assertions below catch what that can break.
     users = {
-      groups = lib.mkIf (config.nixflix.enable && config.nixflix.slskd.enable && config.nixflix.slskd.group == "media") {
-        media = lib.mkForce {
-          gid = mediaGid;
+      # nixflix forces the aurral user to a bare {group, isSystemUser}, which drops
+      # any uid set at normal priority. Forced at the same priority so the two
+      # merge, as for media below. The primary group stays nixflix's default,
+      # media, so Jellyfin and slskd can read the library Aurral writes.
+      users = lib.mkIf cfg.aurral.enable {
+        aurral = lib.mkForce {
+          uid = aurral.entry.uid.number;
         };
+      };
+
+      groups = {
+        # Nothing runs as this group; it keeps the GID the Registry holds for
+        # aurral pinned, since the service itself runs as media.
+        aurral = lib.mkIf cfg.aurral.enable {
+          inherit (aurral) gid;
+        };
+
+        # nixflix's slskd module sets `users.groups.media = mkForce {}`, which drops
+        # the gid; a restore without heartbeat's gid-map would then give media a
+        # dynamic one. Forced at the same priority so the two merge. The number is the
+        # Registry's `media` group, so a nixflix bump cannot renumber it while this
+        # applies.
+        # Recheck on nixflix bumps: the condition copies when nixflix wipes the group
+        # but cannot tell whether it still does. If the wipe goes away, this force
+        # discards nixflix's own definition, including its mediaUsers. The media
+        # assertions below catch what that can break.
+        media = lib.mkIf (config.nixflix.enable && config.nixflix.slskd.enable && config.nixflix.slskd.group == "media") (lib.mkForce {
+          gid = mediaGid;
+        });
       };
     };
 
@@ -1173,6 +1243,7 @@ in {
               ++ lib.optional cfg.sabnzbd.enable "sabnzbd.service"
               ++ lib.optional cfg.seerr.enable "seerr.service"
               ++ lib.optional cfg.lidarr.enable "lidarr.service"
+              ++ lib.optional cfg.aurral.enable "aurral.service"
               ++ lib.optional cfg.slskd.enable "slskd.service"
               ++ lib.optional cfg.qbittorrent.enable "qbittorrent.service";
 
@@ -1193,6 +1264,7 @@ in {
             ++ lib.optional cfg.sabnzbd.enable "sabnzbd.service"
             ++ lib.optional cfg.seerr.enable "seerr.service"
             ++ lib.optional cfg.lidarr.enable "lidarr.service"
+            ++ lib.optional cfg.aurral.enable "aurral.service"
             ++ lib.optional cfg.qbittorrent.enable "qbittorrent.service";
         };
       };
@@ -1242,6 +1314,16 @@ in {
                 reverse_proxy https://auth.${domain} {
                   header_up Host {http.request.host}
                 }
+              '';
+            };
+          })
+          (lib.mkIf cfg.aurral.enable {
+            "aurral.${domain}" = {
+              useACMEHost = domain;
+              # No Authentik outpost in front: Aurral signs people in over OIDC
+              # itself, and Subsonic players need to reach it directly.
+              extraConfig = ''
+                reverse_proxy http://127.0.0.1:${toString config.nixflix.aurral.port}
               '';
             };
           })
