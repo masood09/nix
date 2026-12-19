@@ -1052,6 +1052,36 @@ in {
             ExecStartPre = lib.mkAfter ["+${qbtPasswordScript}"];
           };
         };
+
+        # nixflix probes each Servarr API from ExecStartPost for about 90 s but
+        # leaves the unit's start timeout to the manager, and this fleet's default
+        # (modules/nixos/default.nix) is 20 s. When an app takes longer than that
+        # to answer, as during a busy switch, systemd kills it mid-probe, and
+        # <app>-setup.service fails without a retry, so the declared config is not
+        # applied. 180 s is what nixflix gives most of its other probed units.
+        sonarr = lib.mkIf cfg.sonarr.enable {
+          serviceConfig = {
+            TimeoutStartSec = 180;
+          };
+        };
+
+        radarr = lib.mkIf cfg.radarr.enable {
+          serviceConfig = {
+            TimeoutStartSec = 180;
+          };
+        };
+
+        lidarr = lib.mkIf cfg.lidarr.enable {
+          serviceConfig = {
+            TimeoutStartSec = 180;
+          };
+        };
+
+        prowlarr = lib.mkIf cfg.prowlarr.enable {
+          serviceConfig = {
+            TimeoutStartSec = 180;
+          };
+        };
       };
 
       # nixflix creates the category dirs and DefaultSavePath but not TempPath.
