@@ -114,7 +114,7 @@ in {
         containers = {
           home-assistant = {
             # renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant
-            image = "ghcr.io/home-assistant/home-assistant:2026.12.0";
+            image = "ghcr.io/home-assistant/home-assistant:2026.12.2";
             autoStart = true;
 
             volumes = [

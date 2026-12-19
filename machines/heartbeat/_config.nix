@@ -106,6 +106,7 @@
             "matrix-synapse.service"
             "minecraft-server-forever.service"
             "minecraft-server-velocity.service"
+            "n8n.service"
             "nightscout.service"
             "open-webui.service"
             "podman-babybuddy.service"
@@ -432,6 +433,17 @@
 
           zfs = {
             enable = true;
+          };
+        };
+
+        n8n = {
+          enable = true;
+
+          zfs = {
+            enable = true;
+            restic = {
+              enable = true;
+            };
           };
         };
 

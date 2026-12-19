@@ -79,7 +79,7 @@
     # The NixOS-native Headplane module collides with the flake module's
     # services.headplane namespace, so use only the upstream flake module.
     headplane = {
-      url = "github:tale/headplane/v0.8.2";
+      url = "github:tale/headplane/v0.8.3";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # OpenAI-compatible proxy that switches Strata model sizes on demand.

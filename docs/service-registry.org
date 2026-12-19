@@ -52,8 +52,9 @@ Service users; the UID always equals the GID
 | 3023 |     | open-webui   | assigned | Open WebUI chat front end (heartbeat)                                             |
 | 3024 |     | questarr     | assigned | Video game manager (heartbeat, Podman)                                            |
 | 3025 |     | attic        | assigned | Attic binary cache (guild)                                                        |
+| 3026 |     | n8n          | assigned | Workflow automation (heartbeat)                                                   |
 
-Next free: *3026*
+Next free: *3027*
 
 ** Outside every Block
 
@@ -142,6 +143,8 @@ Next free: *8933*
 | 5353        | avahi             | mdns                 | udp      | upstream | mDNS on usul, for printer discovery; nixpkgs' Avahi hardcodes 5353 in its firewall rule, so no option can read this row                                                                                                                      |
 | 5353        | home-assistant    | mdns                 | udp      | upstream | UDP; heartbeat LAN interface only (openFirewall)                                                                                                                                                                                             |
 | 5432        | postgresql        | postgresql           | tcp      | upstream | Upstream default, localhost only                                                                                                                                                                                                             |
+| 5678        | n8n               | http                 | tcp      | upstream | Upstream default                                                                                                                                                                                                                             |
+| 5679        | n8n               | taskBroker           | tcp      | upstream | Localhost only; the Code node task runner connects to it                                                                                                                                                                                     |
 | 7700        | meilisearch       | api                  | tcp      | upstream | Karakeep search backend                                                                                                                                                                                                                      |
 | 7878        | radarr            | http                 | tcp      | upstream |                                                                                                                                                                                                                                              |
 | 7880        | matrix            | livekit              | tcp      | upstream |                                                                                                                                                                                                                                              |
