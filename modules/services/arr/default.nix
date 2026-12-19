@@ -28,43 +28,6 @@
   # profiles are re-checked on a stable build.
   lidarrPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.lidarr;
 
-  # Nixflix exposes Lidarr's host, media-management, metadata, and quality
-  # endpoints declaratively, but it has no Lidarr config/naming option. Keep
-  # this small reconciler for the API-only naming settings.
-  lidarrNamingScript = pkgs.writeShellScript "lidarr-naming" ''
-    set -euo pipefail
-
-    api="http://127.0.0.1:${toString config.nixflix.lidarr.config.hostConfig.port}/api/v1"
-    api_key="$(cat ${lib.escapeShellArg config.sops.secrets."arr/lidarr/api-key".path})"
-
-    for attempt in $(seq 1 90); do
-      if naming="$(curl --fail --silent --show-error \
-        -H "X-Api-Key: $api_key" \
-        "$api/config/naming" 2>/dev/null)"; then
-        updated="$(printf '%s' "$naming" | ${pkgs.jq}/bin/jq '. + {
-          renameTracks: true,
-          replaceIllegalCharacters: true,
-          standardTrackFormat: "{Album CleanTitle} ({Release Year})/{Artist CleanName} - {Album CleanTitle} - {track:00} - {Track CleanTitle}",
-          multiDiscTrackFormat: "{Album CleanTitle} ({Release Year})/{Medium Format} {medium:00}/{Artist CleanName} - {Album CleanTitle} - {track:00} - {Track CleanTitle}",
-          artistFolderFormat: "{Artist CleanName}"
-        }')"
-
-        curl --fail --silent --show-error \
-          -X PUT \
-          -H "X-Api-Key: $api_key" \
-          -H "Content-Type: application/json" \
-          --data-raw "$updated" \
-          "$api/config/naming" >/dev/null
-        exit 0
-      fi
-      echo "Waiting for Lidarr API... ($attempt/90)" >&2
-      sleep 1
-    done
-
-    echo "Lidarr API not available after 90 seconds" >&2
-    exit 1
-  '';
-
   # Keep the custom-format definitions aligned with the release names Lidarr
   # actually receives. These formats are created separately from quality
   # profiles, so reconcile their expressions by name while preserving their
@@ -782,6 +745,15 @@ in {
             applicationUrl = "https://lidarr.${domain}";
           };
 
+          # nixflix sets only these three and merges them onto Lidarr's stored
+          # naming config, so replaceIllegalCharacters and artistFolderFormat
+          # ({Artist CleanName}) keep the values already stored on heartbeat.
+          naming = {
+            renameTracks = true;
+            standardTrackFormat = "{Album CleanTitle} ({Release Year})/{Artist CleanName} - {Album CleanTitle} - {track:00} - {Track CleanTitle}";
+            multiDiscTrackFormat = "{Album CleanTitle} ({Release Year})/{Medium Format} {medium:00}/{Artist CleanName} - {Album CleanTitle} - {track:00} - {Track CleanTitle}";
+          };
+
           qualityProfiles = [
             {
               name = "Any";
@@ -1069,18 +1041,6 @@ in {
 
     systemd = {
       services = {
-        lidarr-naming = lib.mkIf cfg.lidarr.enable {
-          description = "Configure Lidarr naming convention";
-          wantedBy = ["multi-user.target"];
-          after = ["lidarr.service"];
-          requires = ["lidarr.service"];
-          path = [pkgs.curl pkgs.coreutils];
-          serviceConfig = {
-            Type = "oneshot";
-            ExecStart = lidarrNamingScript;
-          };
-        };
-
         slskd = {
           serviceConfig = {
             UMask = "0007";
@@ -1364,85 +1324,6 @@ in {
             };
           })
         ];
-      };
-    };
-
-    # Prowlarr keeps an explicit AllowedHosts list, and nixflix's readiness
-    # probe (mkWaitForApiScript) still asks http://0.0.0.0:<port> although
-    # nixflix computes connectionAddress = 127.0.0.1. With the list in place
-    # that probe is rejected, so prowlarr's ExecStartPost and prowlarr-config
-    # probe loopback instead. Recheck when nixflix's probe uses
-    # connectionAddress: then both overrides can go.
-    systemd.services = {
-      # nixflix's generated readiness hook probes bindAddress (0.0.0.0), which
-      # Prowlarr's host filter rejects. Probe the loopback address instead.
-      prowlarr = lib.mkIf cfg.prowlarr.enable {
-        serviceConfig.ExecStartPost = lib.mkForce (pkgs.writeShellScript "prowlarr-wait-for-api-local" ''
-          set -eu
-          API_KEY=$(cat /run/credentials/prowlarr.service/apiKey)
-          for i in $(seq 1 90); do
-            if ${pkgs.curl}/bin/curl -fsS -H "X-Api-Key: $API_KEY" \
-              http://127.0.0.1:${toString config.nixflix.prowlarr.config.hostConfig.port}/api/${config.nixflix.prowlarr.config.apiVersion}/system/status \
-              >/dev/null 2>&1; then
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "Prowlarr API not available after 90 seconds" >&2
-          exit 1
-        '');
-      };
-
-      prowlarr-config = lib.mkIf cfg.prowlarr.enable {
-        serviceConfig = {
-          ExecStartPre = lib.mkForce [];
-          ExecStartPost = lib.mkForce [];
-        };
-
-        script = lib.mkForce ''
-          set -eu
-
-          BASE_URL="http://127.0.0.1:${toString config.nixflix.prowlarr.config.hostConfig.port}${config.nixflix.prowlarr.config.hostConfig.urlBase}/api/${config.nixflix.prowlarr.config.apiVersion}"
-          API_KEY=$(cat ${lib.escapeShellArg config.sops.secrets."arr/prowlarr/api-key".path})
-
-          echo "Fetching current host configuration..."
-          HOST_CONFIG=$(${pkgs.curl}/bin/curl -fsS -H "X-Api-Key: $API_KEY" "$BASE_URL/config/host")
-          CONFIG_ID=$(echo "$HOST_CONFIG" | ${pkgs.jq}/bin/jq -r '.id')
-
-          # allowedHosts has no 0.0.0.0: Prowlarr 2.7 rejects it as "not a host
-          # name", and the readiness probe above already asks over 127.0.0.1.
-          echo "Building configuration..."
-          NEW_CONFIG=$(echo "$HOST_CONFIG" | ${pkgs.jq}/bin/jq \
-            --arg apiKey "$API_KEY" \
-            --arg bindAddress ${lib.escapeShellArg config.nixflix.prowlarr.config.hostConfig.bindAddress} \
-            --arg authenticationMethod ${lib.escapeShellArg config.nixflix.prowlarr.config.hostConfig.authenticationMethod} \
-            --arg authenticationRequired ${lib.escapeShellArg config.nixflix.prowlarr.config.hostConfig.authenticationRequired} \
-            --arg applicationUrl ${lib.escapeShellArg config.nixflix.prowlarr.config.hostConfig.applicationUrl} \
-            --arg allowedHosts ${lib.escapeShellArg "prowlarr.${domain},heartbeat.dns.headscale.${domain},localhost,127.0.0.1"} \
-            '. + {
-              bindAddress: $bindAddress,
-              port: ${toString config.nixflix.prowlarr.config.hostConfig.port},
-              authenticationMethod: $authenticationMethod,
-              authenticationRequired: $authenticationRequired,
-              username: "prowlarr",
-              password: "unused-authenticationMethod-is-external",
-              passwordConfirmation: "unused-authenticationMethod-is-external",
-              apiKey: $apiKey,
-              applicationUrl: $applicationUrl,
-              allowedHosts: $allowedHosts
-            }')
-
-          echo "Updating Prowlarr configuration via API..."
-          ${pkgs.curl}/bin/curl -fsS -X PUT \
-            -H "X-Api-Key: $API_KEY" \
-            -H "Content-Type: application/json" \
-            --data "$NEW_CONFIG" \
-            "$BASE_URL/config/host/$CONFIG_ID" > /dev/null
-
-          # The API applies this host configuration live. An explicit restart here
-          # deadlocks with the wantedBy config unit and times out during activation.
-          echo "Configuration updated successfully"
-        '';
       };
     };
   };
