@@ -83,14 +83,5 @@ in {
         };
       };
     };
-
-    security = {
-      acme.certs."${matrixCfg.rootDomain}" = {
-        extraDomainNames = [
-          "${matrixCfg.rootDomain}"
-          "*.${matrixCfg.rootDomain}"
-        ];
-      };
-    };
   };
 }

@@ -61,6 +61,18 @@ in {
       };
     };
 
+    # lego 5 compares the names it is asked for with those in the stored
+    # certificate, counting repeats. A name listed twice (the certificate's own
+    # domain is always requested, so it must not be in extraDomainNames) never
+    # matches, so every run orders a new certificate until Let's Encrypt's
+    # weekly limit for identical certificates blocks the whole fleet.
+    assertions =
+      lib.mapAttrsToList (name: cert: {
+        assertion = lib.allUnique ([cert.domain] ++ cert.extraDomainNames);
+        message = "security.acme.certs.\"${name}\" requests a name more than once: ${lib.concatStringsSep ", " ([cert.domain] ++ cert.extraDomainNames)}. Leave the certificate's own domain out of extraDomainNames, and declare each extra name in one place.";
+      })
+      config.security.acme.certs;
+
     security = {
       acme = {
         acceptTerms = true;
@@ -88,7 +100,6 @@ in {
         certs = {
           ${config.networking.domain} = {
             extraDomainNames = [
-              "${config.networking.domain}"
               "*.${config.networking.domain}"
             ];
           };
