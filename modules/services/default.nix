@@ -9,7 +9,6 @@
     ./alloy
     ./arr
     ./attic
-    ./aurral
     ./authentik
     ./babybuddy
     ./backup

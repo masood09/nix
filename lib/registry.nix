@@ -106,13 +106,13 @@
           number = 8915;
           protocols = ["tcp"];
           origin = "assigned";
-          note = "Music discovery and playlist manager";
+          note = "Music discovery, download and streaming (heartbeat, via nixflix)";
         };
       };
       uid = {
         number = 3015;
         origin = "assigned";
-        note = "Music discovery and playlist manager";
+        note = "Music discovery, download and streaming (heartbeat, via nixflix)";
       };
     };
     authentik = {
@@ -455,20 +455,6 @@
         note = "Bookmark/read-later manager with AI summaries";
       };
     };
-    lidarr = {
-      ports = {
-        http = {
-          number = 8686;
-          protocols = ["tcp"];
-          origin = "upstream";
-        };
-      };
-      uid = {
-        number = 306;
-        origin = "upstream";
-        note = "LinuxServer.io PUID convention via nixflix";
-      };
-    };
     litellm = {
       ports = {
         http = {
@@ -722,16 +708,6 @@
         number = 3026;
         origin = "assigned";
         note = "Workflow automation (heartbeat)";
-      };
-    };
-    navidrome = {
-      ports = {
-        http = {
-          number = 4533;
-          protocols = ["tcp"];
-          origin = "upstream";
-          note = "Music server; reads Lidarr's music library";
-        };
       };
     };
     nfs = {
@@ -1200,16 +1176,6 @@
         heartbeat = 991;
       };
       reason = "nixflix's mkForce drops the pin, so heartbeat took 991 from the Dynamic range. Restic does not back up the uid-map: after a rebuild from backup, pin the user to 991 or chown its files to the UID it gets.";
-      tracking = "https://github.com/masood09/nix/issues/161";
-    };
-    navidrome-uid = {
-      kind = "droppedPin";
-      identity = "navidrome";
-      intended = 282;
-      observed = {
-        heartbeat = 992;
-      };
-      reason = "nixflix's mkForce drops the pin, so heartbeat took 992 from the Dynamic range. Restic does not back up the uid-map: after a rebuild from backup, pin the user to 992 or chown its files to the UID it gets.";
       tracking = "https://github.com/masood09/nix/issues/161";
     };
   };

@@ -59,7 +59,7 @@
         };
       };
 
-      # Some of the repo's other templates live in _config.nix (navidrome) or
+      # Some of the repo's other templates live in _config.nix (questarr) or
       # with their service. This one sits beside its secret because it
       # only wraps it in the header line curl reads with -H @file; the bare
       # token would not be a valid header.

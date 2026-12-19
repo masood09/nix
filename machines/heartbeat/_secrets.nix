@@ -53,34 +53,16 @@
           restartUnits = ["jellyfin-plugins.service"];
         };
 
-        "arr/navidrome/admin-password" = {
-          sopsFile = ./secrets.sops.yaml;
-          owner = "navidrome";
-          restartUnits = ["navidrome.service"];
-        };
-
-        "aurral/last-fm/api-key" = {
-          sopsFile = ./secrets.sops.yaml;
-          owner = "navidrome";
-          restartUnits = ["navidrome.service"];
-        };
-
-        "aurral/last-fm/api-secret" = {
-          sopsFile = ./secrets.sops.yaml;
-          owner = "navidrome";
-          restartUnits = ["navidrome.service"];
-        };
-
         "aurral/api-key" = {
           sopsFile = ./secrets.sops.yaml;
           owner = "aurral";
-          restartUnits = ["aurral.service"];
+          restartUnits = ["aurral-env.service"];
         };
 
         "aurral/oidc-client-secret" = {
           sopsFile = ./secrets.sops.yaml;
           owner = "aurral";
-          restartUnits = ["aurral.service"];
+          restartUnits = ["aurral-oidc-env.service"];
         };
 
         "arr/sonarr/api-key" = {
@@ -93,12 +75,6 @@
           sopsFile = ./secrets.sops.yaml;
           owner = "radarr";
           restartUnits = ["radarr.service"];
-        };
-
-        "arr/lidarr/api-key" = {
-          sopsFile = ./secrets.sops.yaml;
-          owner = "lidarr";
-          restartUnits = ["lidarr.service"];
         };
 
         "arr/slskd/web-username" = {
@@ -151,7 +127,6 @@
           restartUnits = [
             "sonarr-downloadclients.service"
             "radarr-downloadclients.service"
-            "lidarr-downloadclients.service"
             "prowlarr-downloadclients.service"
           ];
         };

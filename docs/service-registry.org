@@ -41,7 +41,7 @@ Service users; the UID always equals the GID
 | 3012 |     | mongodb      | assigned | Document database (Nightscout backend)                                            |
 | 3013 |     | nightscout   | assigned | CGM dashboard for diabetes management                                             |
 | 3014 |     | minecraft    | assigned | Minecraft servers and Velocity proxy                                              |
-| 3015 |     | aurral       | assigned | Music discovery and playlist manager                                              |
+| 3015 |     | aurral       | assigned | Music discovery, download and streaming (heartbeat, via nixflix)                  |
 | 3016 |     | strata       | assigned | Local LLM inference server (ixian)                                                |
 | 3017 |     | hermes       | assigned | Retired: Hermes Agent gateway, removed 2026-11-17; do not reuse                   |
 | 3018 |     | searx        | assigned | Retired: SearXNG metasearch, removed 2026-11-17; do not reuse                     |
@@ -69,7 +69,6 @@ Next free: *3027*
 | 274 |     | sonarr    | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
 | 275 |     | radarr    | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
 | 293 | 287 | prowlarr  | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
-| 306 |     | lidarr    | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
 
 * Ports
 
@@ -94,7 +93,7 @@ Application services this repo assigns a port to
 | 8912 | matrix            | rtcJwt      | tcp      | assigned            |                                                                                                                                      |
 | 8913 | mailarchiver      | http        | tcp      | assigned            |                                                                                                                                      |
 | 8914 | nightscout        | http        | tcp      | assigned            |                                                                                                                                      |
-| 8915 | aurral            | http        | tcp      | assigned            | Music discovery and playlist manager                                                                                                 |
+| 8915 | aurral            | http        | tcp      | assigned            | Music discovery, download and streaming (heartbeat, via nixflix)                                                                     |
 | 8916 | strata            | http        | tcp      | assigned            | Localhost only (ixian); SSH tunnel                                                                                                   |
 | 8917 | headscale         | pendingHttp | tcp      | assigned            | Reserved — code-review finding 9; still on 8080                                                                                      |
 | 8918 | searx             | metasearch  | tcp      | assigned            | Retired: SearXNG metasearch, removed 2026-11-17; do not reuse                                                                        |
@@ -136,7 +135,6 @@ Next free: *8933*
 | 3901        | garage            | rpc                  | tcp      | upstream |                                                                                                                                                                                                                                              |
 | 3903        | garage            | admin                | tcp      | upstream | Also serves /metrics                                                                                                                                                                                                                         |
 | 4000        | blocky            | metrics              | tcp      | upstream |                                                                                                                                                                                                                                              |
-| 4533        | navidrome         | http                 | tcp      | upstream | Music server; reads Lidarr's music library                                                                                                                                                                                                   |
 | 5030        | slskd             | http                 | tcp      | upstream | Soulseek web interface; upstream default                                                                                                                                                                                                     |
 | 5055        | seerr             | http                 | tcp      | upstream | =homelab.services.arr.seerr= — https://seerr.dev, media request/discovery manager                                                                                                                                                            |
 | 5335        | blocky            | unbound              | tcp, udp | upstream | Localhost only (Blocky upstream)                                                                                                                                                                                                             |
@@ -158,7 +156,6 @@ Next free: *8933*
 | 8191        | flaresolverr      | api                  | tcp      | upstream | Localhost only; Prowlarr indexer proxy                                                                                                                                                                                                       |
 | 8222        | vaultwarden       | http                 | tcp      | upstream |                                                                                                                                                                                                                                              |
 | 8282        | qbittorrent       | http                 | tcp      | upstream | nixflix default; WebUI in the WireGuard netns, host DNATs to it; Authentik outpost in front. UID is dynamic (990 on heartbeat): nixflix means to pin 70 but its `mkForce {...} // {uid}` drops it                                            |
-| 8686        | lidarr            | http                 | tcp      | upstream |                                                                                                                                                                                                                                              |
 | 9000        | authentik         | health               | tcp      | upstream | 127.0.0.1 only; server listener                                                                                                                                                                                                              |
 | 9001        | authentik         | workerHttp           | tcp      | upstream | 127.0.0.1 only; worker listener                                                                                                                                                                                                              |
 | 9090        | prometheus        | http                 | tcp      | upstream | Upstream default. Also serves /metrics                                                                                                                                                                                                       |
@@ -208,14 +205,6 @@ Next free: *8933*
 - Identities: headscale, sabnzbd
 - Reason: Both are on 8080, on different hosts. Headscale's move to its reserved 8917 is separate work.
 - Tracking: https://github.com/masood09/nix/issues/208
-
-** Dropped pin: navidrome UID
-
-- Name: =navidrome-uid=
-- Intended: 282 (counted as taken)
-- Observed: heartbeat 992
-- Reason: nixflix's mkForce drops the pin, so heartbeat took 992 from the Dynamic range. Restic does not back up the uid-map: after a rebuild from backup, pin the user to 992 or chown its files to the UID it gets.
-- Tracking: https://github.com/masood09/nix/issues/161
 
 ** Dropped pin: qbittorrent UID
 

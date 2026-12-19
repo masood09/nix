@@ -15,71 +15,18 @@
   registry = import ../../../lib/registry-option.nix {inherit lib;};
   number = name: role: (registry.forIdentity name).entry.ports.${role}.number;
   mediaGid = (registry.forIdentity "media").gid;
+  aurral = registry.forIdentity "aurral";
 
   caddyEnabled = config.homelab.services.caddy.enable;
   resticEnabled = config.homelab.services.restic.enable;
   domain = config.networking.domain;
   seerrPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.seerr;
-  # Lidarr 3.1.6 changed the delay-profile API from enableUsenet/usenetDelay
-  # fields to a per-protocol `items` list, and nixflix writes the new shape.
-  # 26.05 stable shipped 3.1.0, which rejects it ("Either Usenet or Torrent
-  # should be enabled"), so lidarr-delayprofiles failed on every deploy.
-  # 26.11 stable ships 3.1.6.5079, so this override can go once the delay
-  # profiles are re-checked on a stable build.
-  lidarrPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.lidarr;
 
-  # Keep the custom-format definitions aligned with the release names Lidarr
-  # actually receives. These formats are created separately from quality
-  # profiles, so reconcile their expressions by name while preserving their
-  # existing IDs and UI metadata.
-  lidarrCustomFormatsScript = pkgs.writeShellScript "lidarr-custom-formats" ''
-    set -euo pipefail
-
-    api="http://127.0.0.1:${toString config.nixflix.lidarr.config.hostConfig.port}/api/v1"
-    api_key="$(cat ${lib.escapeShellArg config.sops.secrets."arr/lidarr/api-key".path})"
-
-    for attempt in $(seq 1 90); do
-      if formats="$(${pkgs.curl}/bin/curl --fail --silent --show-error \
-        -H "X-Api-Key: $api_key" \
-        "$api/customformat" 2>/dev/null)"; then
-        for name in CD Lossless Vinyl; do
-          format_id="$(printf '%s' "$formats" | ${pkgs.jq}/bin/jq -r --arg name "$name" \
-            '.[] | select(.name == $name) | .id')"
-
-          if [ -z "$format_id" ]; then
-            echo "Lidarr custom format not found: $name" >&2
-            exit 1
-          fi
-
-          updated="$(printf '%s' "$formats" | ${pkgs.jq}/bin/jq -c --arg name "$name" '
-            map(select(.name == $name) |
-              if .name == "CD" then
-                .specifications[0].fields[0].value = "(?:\\bCD\\b|\\b[0-9]+[- ]?CD\\b)"
-              elif .name == "Lossless" then
-                .specifications[0].fields[0].value = "\\b(?:FLAC|ALAC|APE|WAV|WavPack|lossless)\\b"
-              elif .name == "Vinyl" then
-                .specifications[0].fields[0].value = "\\b(?:Vinyl|[0-9]*LP|NeedleDrop)\\b"
-              else
-                .
-              end
-            ) | .[0]')"
-
-          ${pkgs.curl}/bin/curl --fail --silent --show-error \
-            -X PUT \
-            -H "X-Api-Key: $api_key" \
-            -H "Content-Type: application/json" \
-            --data-raw "$updated" \
-            "$api/customformat/$format_id" >/dev/null
-        done
-        exit 0
-      fi
-      echo "Waiting for Lidarr API... ($attempt/90)" >&2
-      sleep 1
-    done
-
-    echo "Lidarr API not available after 90 seconds" >&2
-    exit 1
-  '';
+  # Stable's Aurral 3.2.0 no longer builds: a test in .tests/discovery/
+  # mixes.test.ts pins NOW to 5 Nov 2026 but draws the mix cover against the
+  # real clock, so the check phase fails on any rebuild past that window.
+  # Unstable's 3.4.0 builds and is cached.
+  aurralPackage = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.aurral;
 
   # qBittorrent paths. Torrents land under downloadsDir (same dataset as
   # mediaDir) so the arrs can hardlink completed downloads into the library.
@@ -147,194 +94,12 @@
       trashId = "9ca12ea80aa55ef916e3751f4b874151";
       name = "Remux + WEB 1080p";
     };
-
-  lidarrQualityItems =
-    map (quality: {
-      inherit quality;
-      items = [];
-      allowed = builtins.elem quality.name ["FLAC" "FLAC 24bit"];
-    }) [
-      {
-        id = 0;
-        name = "Unknown";
-      }
-      {
-        id = 32;
-        name = "MP3-8";
-      }
-      {
-        id = 31;
-        name = "MP3-16";
-      }
-      {
-        id = 30;
-        name = "MP3-24";
-      }
-      {
-        id = 29;
-        name = "MP3-32";
-      }
-      {
-        id = 28;
-        name = "MP3-40";
-      }
-      {
-        id = 27;
-        name = "MP3-48";
-      }
-      {
-        id = 26;
-        name = "MP3-56";
-      }
-      {
-        id = 25;
-        name = "MP3-64";
-      }
-      {
-        id = 24;
-        name = "MP3-80";
-      }
-      {
-        id = 23;
-        name = "MP3-96";
-      }
-      {
-        id = 33;
-        name = "MP3-112";
-      }
-      {
-        id = 22;
-        name = "MP3-128";
-      }
-      {
-        id = 19;
-        name = "OGG Vorbis Q5";
-      }
-      {
-        id = 5;
-        name = "MP3-160";
-      }
-      {
-        id = 1;
-        name = "MP3-192";
-      }
-      {
-        id = 18;
-        name = "OGG Vorbis Q6";
-      }
-      {
-        id = 9;
-        name = "AAC-192";
-      }
-      {
-        id = 20;
-        name = "WMA";
-      }
-      {
-        id = 34;
-        name = "MP3-224";
-      }
-      {
-        id = 17;
-        name = "OGG Vorbis Q7";
-      }
-      {
-        id = 8;
-        name = "MP3-VBR-V2";
-      }
-      {
-        id = 3;
-        name = "MP3-256";
-      }
-      {
-        id = 16;
-        name = "OGG Vorbis Q8";
-      }
-      {
-        id = 10;
-        name = "AAC-256";
-      }
-      {
-        id = 2;
-        name = "MP3-VBR-V0";
-      }
-      {
-        id = 12;
-        name = "AAC-VBR";
-      }
-      {
-        id = 4;
-        name = "MP3-320";
-      }
-      {
-        id = 15;
-        name = "OGG Vorbis Q9";
-      }
-      {
-        id = 11;
-        name = "AAC-320";
-      }
-      {
-        id = 14;
-        name = "OGG Vorbis Q10";
-      }
-      {
-        id = 6;
-        name = "FLAC";
-      }
-      {
-        id = 7;
-        name = "ALAC";
-      }
-      {
-        id = 35;
-        name = "APE";
-      }
-      {
-        id = 36;
-        name = "WavPack";
-      }
-      {
-        id = 21;
-        name = "FLAC 24bit";
-      }
-      {
-        id = 37;
-        name = "ALAC 24bit";
-      }
-      {
-        id = 13;
-        name = "WAV";
-      }
-    ];
 in {
   imports = [
     ./options.nix
   ];
 
   config = lib.mkIf cfg.enable {
-    systemd = {
-      services = {
-        lidarr-custom-formats = {
-          description = "Configure Lidarr custom formats via API";
-          requires = ["lidarr-config.service"];
-          after = ["lidarr-config.service"];
-          before = ["lidarr-qualityprofiles.service"];
-          wantedBy = ["multi-user.target"];
-          serviceConfig = {
-            ExecStart = lidarrCustomFormatsScript;
-            Type = "oneshot";
-            RemainAfterExit = true;
-          };
-        };
-
-        lidarr-qualityprofiles = {
-          requires = ["lidarr-custom-formats.service"];
-          after = ["lidarr-custom-formats.service"];
-        };
-      };
-    };
-
     nixflix = {
       enable = true;
 
@@ -566,9 +331,6 @@ in {
             // lib.optionalAttrs cfg.sonarr.enable {
               sonarr = "${qbtDownloadsDir}/sonarr";
             }
-            // lib.optionalAttrs cfg.lidarr.enable {
-              lidarr = "${qbtDownloadsDir}/lidarr";
-            }
             // lib.optionalAttrs cfg.prowlarr.enable {
               prowlarr = "${qbtDownloadsDir}/prowlarr";
             }
@@ -725,105 +487,49 @@ in {
         };
       };
 
-      lidarr = lib.mkIf cfg.lidarr.enable {
+      # Prowlarr, SABnzbd and slskd are wired by nixflix's defaults: it turns each
+      # integration on with its app and takes the URL and API key from that app.
+      aurral = lib.mkIf cfg.aurral.enable {
         enable = true;
-        package = lidarrPackage;
+        package = aurralPackage;
+        port = number "aurral" "http";
 
-        mediaDirs = ["${cfg.mediaDir}/music"];
+        apiKey = {
+          _secret = config.sops.secrets."aurral/api-key".path;
+        };
 
-        config = {
-          apiKey = {
-            _secret = config.sops.secrets."arr/lidarr/api-key".path;
-          };
-
-          hostConfig = {
-            bindAddress = "0.0.0.0";
-            username = "lidarr";
-            password = "unused-authenticationMethod-is-external";
-            authenticationMethod = "external";
-            port = number "lidarr" "http";
-            applicationUrl = "https://lidarr.${domain}";
-          };
-
-          # nixflix sets only these three and merges them onto Lidarr's stored
-          # naming config, so replaceIllegalCharacters and artistFolderFormat
-          # ({Artist CleanName}) keep the values already stored on heartbeat.
-          naming = {
-            renameTracks = true;
-            standardTrackFormat = "{Album CleanTitle} ({Release Year})/{Artist CleanName} - {Album CleanTitle} - {track:00} - {Track CleanTitle}";
-            multiDiscTrackFormat = "{Album CleanTitle} ({Release Year})/{Medium Format} {medium:00}/{Artist CleanName} - {Album CleanTitle} - {track:00} - {Track CleanTitle}";
-          };
-
-          qualityProfiles = [
-            {
-              name = "Any";
-              upgradeAllowed = true;
-              cutoff = 21;
-              items = lidarrQualityItems;
-              minFormatScore = 0;
-              formatItems = [
-                {
-                  format = 5;
-                  name = "Vinyl";
-                  score = -1000;
-                }
-                {
-                  format = 4;
-                  name = "Lossless";
-                  score = 0;
-                }
-                {
-                  format = 3;
-                  name = "WEB";
-                  score = 0;
-                }
-                {
-                  format = 2;
-                  name = "CD";
-                  score = 0;
-                }
-                {
-                  format = 1;
-                  name = "Preferred Groups";
-                  score = 0;
-                }
-              ];
-            }
-          ];
-
-          metadataProfiles = [
-            {
-              name = "Standard";
-
-              primaryAlbumTypes = {
-                enableAlbum = true;
+        # nixflix needs one local admin with a password to finish Aurral's
+        # onboarding; people sign in through Authentik instead. The password is
+        # the API key, which already carries full admin rights. nixflix sets it
+        # only when it creates the account, so rotating the key leaves the old
+        # value working as this password: change it in Aurral's UI as well.
+        # An SSO login is not matched to a local account by name, so this one
+        # stays separate from everyone's own unless someone links it by hand.
+        settings = {
+          users = {
+            bootstrap = {
+              role = "admin";
+              password = {
+                _secret = config.sops.secrets."aurral/api-key".path;
               };
-
-              secondaryAlbumTypes = {
-                enableStudio = true;
-              };
-
-              releaseStatuses = {
-                enableOfficial = true;
-              };
-            }
-          ];
-
-          mediaManagement = {
-            rescanAfterRefresh = "afterManual";
+            };
           };
         };
-      };
 
-      navidrome = lib.mkIf cfg.navidrome.enable {
-        enable = true;
-        vpn.enable = false;
+        oidc = {
+          enable = true;
+          issuer = "https://auth.${domain}/application/o/aurral/";
+          clientId = "aurral";
 
-        settings = {
-          MusicFolder = "${cfg.mediaDir}/music";
+          clientSecret = {
+            _secret = config.sops.secrets."aurral/oidc-client-secret".path;
+          };
 
-          Port = number "navidrome" "http";
-          "Scanner.PurgeMissing" = "full";
+          # nixflix derives this from its own reverse proxy, which is off here
+          # (this repo's Caddy serves the vhost), and its publicUrl is read-only.
+          redirectUri = "https://aurral.${domain}/sso/callback";
+          scopes = ["openid" "profile" "email" "groups"];
+          adminGroups = ["homelab-admins"];
         };
       };
 
@@ -1071,12 +777,6 @@ in {
           };
         };
 
-        lidarr = lib.mkIf cfg.lidarr.enable {
-          serviceConfig = {
-            TimeoutStartSec = 180;
-          };
-        };
-
         prowlarr = lib.mkIf cfg.prowlarr.enable {
           serviceConfig = {
             TimeoutStartSec = 180;
@@ -1099,20 +799,36 @@ in {
       };
     };
 
-    # nixflix's slskd module sets `users.groups.media = mkForce {}`, which drops
-    # the gid; a restore without heartbeat's gid-map would then give media a
-    # dynamic one. Forced at the same priority so the two merge. The number is the
-    # Registry's `media` group, so a nixflix bump cannot renumber it while this
-    # applies.
-    # Recheck on nixflix bumps: the condition copies when nixflix wipes the group
-    # but cannot tell whether it still does. If the wipe goes away, this force
-    # discards nixflix's own definition, including its mediaUsers. The media
-    # assertions below catch what that can break.
     users = {
-      groups = lib.mkIf (config.nixflix.enable && config.nixflix.slskd.enable && config.nixflix.slskd.group == "media") {
-        media = lib.mkForce {
-          gid = mediaGid;
+      # nixflix forces the aurral user to a bare {group, isSystemUser}, which drops
+      # any uid set at normal priority. Forced at the same priority so the two
+      # merge, as for media below. The primary group stays nixflix's default,
+      # media, so Jellyfin and slskd can read the library Aurral writes.
+      users = lib.mkIf cfg.aurral.enable {
+        aurral = lib.mkForce {
+          uid = aurral.entry.uid.number;
         };
+      };
+
+      groups = {
+        # Nothing runs as this group; it keeps the GID the Registry holds for
+        # aurral pinned, since the service itself runs as media.
+        aurral = lib.mkIf cfg.aurral.enable {
+          inherit (aurral) gid;
+        };
+
+        # nixflix's slskd module sets `users.groups.media = mkForce {}`, which drops
+        # the gid; a restore without heartbeat's gid-map would then give media a
+        # dynamic one. Forced at the same priority so the two merge. The number is the
+        # Registry's `media` group, so a nixflix bump cannot renumber it while this
+        # applies.
+        # Recheck on nixflix bumps: the condition copies when nixflix wipes the group
+        # but cannot tell whether it still does. If the wipe goes away, this force
+        # discards nixflix's own definition, including its mediaUsers. The media
+        # assertions below catch what that can break.
+        media = lib.mkIf (config.nixflix.enable && config.nixflix.slskd.enable && config.nixflix.slskd.group == "media") (lib.mkForce {
+          gid = mediaGid;
+        });
       };
     };
 
@@ -1121,16 +837,14 @@ in {
     # internal_host — it needs to reach this machine's backends itself, not go through
     # Caddy. Scoped to the tailscale0 interface, matching the LDAP outpost's port-3389
     # rule on accesscontrolsystem (machines/accesscontrolsystem/_config.nix).
-    networking.firewall = lib.mkIf (cfg.sabnzbd.enable || cfg.sonarr.enable || cfg.radarr.enable || cfg.lidarr.enable || cfg.prowlarr.enable || cfg.navidrome.enable || cfg.slskd.enable) {
+    networking.firewall = lib.mkIf (cfg.sabnzbd.enable || cfg.sonarr.enable || cfg.radarr.enable || cfg.prowlarr.enable || cfg.slskd.enable) {
       interfaces = {
         tailscale0 = {
           allowedTCPPorts =
             lib.optional cfg.sabnzbd.enable config.nixflix.usenetClients.sabnzbd.settings.misc.port
             ++ lib.optional cfg.sonarr.enable config.nixflix.sonarr.config.hostConfig.port
             ++ lib.optional cfg.radarr.enable config.nixflix.radarr.config.hostConfig.port
-            ++ lib.optional cfg.lidarr.enable config.nixflix.lidarr.config.hostConfig.port
             ++ lib.optional cfg.prowlarr.enable config.nixflix.prowlarr.config.hostConfig.port
-            ++ lib.optional cfg.navidrome.enable config.nixflix.navidrome.settings.Port
             ++ lib.optional cfg.slskd.enable config.nixflix.slskd.settings.web.port;
         };
       };
@@ -1159,10 +873,6 @@ in {
         message = "homelab.services.arr.qbittorrent.enable requires nixflix.vpn.enable; qBittorrent must never run outside the WireGuard namespace.";
       }
       {
-        assertion = !cfg.navidrome.enable || cfg.lidarr.enable;
-        message = "homelab.services.arr.navidrome.enable requires homelab.services.arr.lidarr.enable so both services share the music directory.";
-      }
-      {
         assertion = !(cfg.jellyfin.enable && cfg.jellyfin.hardwareAcceleration) || config.homelab.hardware.graphics.enable;
         message = ''
           homelab.services.arr.jellyfin.hardwareAcceleration is on but homelab.hardware.graphics.enable
@@ -1189,8 +899,7 @@ in {
               ++ lib.optional cfg.prowlarr.enable "prowlarr.service"
               ++ lib.optional cfg.sabnzbd.enable "sabnzbd.service"
               ++ lib.optional cfg.seerr.enable "seerr.service"
-              ++ lib.optional cfg.lidarr.enable "lidarr.service"
-              ++ lib.optional cfg.navidrome.enable "navidrome.service"
+              ++ lib.optional cfg.aurral.enable "aurral.service"
               ++ lib.optional cfg.slskd.enable "slskd.service"
               ++ lib.optional cfg.qbittorrent.enable "qbittorrent.service";
 
@@ -1210,8 +919,7 @@ in {
             ++ lib.optional cfg.prowlarr.enable "prowlarr.service"
             ++ lib.optional cfg.sabnzbd.enable "sabnzbd.service"
             ++ lib.optional cfg.seerr.enable "seerr.service"
-            ++ lib.optional cfg.lidarr.enable "lidarr.service"
-            ++ lib.optional cfg.navidrome.enable "navidrome.service"
+            ++ lib.optional cfg.aurral.enable "aurral.service"
             ++ lib.optional cfg.qbittorrent.enable "qbittorrent.service";
         };
       };
@@ -1264,13 +972,13 @@ in {
               '';
             };
           })
-          (lib.mkIf cfg.lidarr.enable {
-            "lidarr.${domain}" = {
+          (lib.mkIf cfg.aurral.enable {
+            "aurral.${domain}" = {
               useACMEHost = domain;
+              # No Authentik outpost in front: Aurral signs people in over OIDC
+              # itself, and Subsonic players need to reach it directly.
               extraConfig = ''
-                reverse_proxy https://auth.${domain} {
-                  header_up Host {http.request.host}
-                }
+                reverse_proxy http://127.0.0.1:${toString config.nixflix.aurral.port}
               '';
             };
           })
@@ -1316,14 +1024,6 @@ in {
               useACMEHost = domain;
               extraConfig = ''
                 reverse_proxy http://127.0.0.1:${toString config.nixflix.seerr.port}
-              '';
-            };
-          })
-          (lib.mkIf cfg.navidrome.enable {
-            "navidrome.${domain}" = {
-              useACMEHost = domain;
-              extraConfig = ''
-                reverse_proxy http://127.0.0.1:${toString config.nixflix.navidrome.settings.Port}
               '';
             };
           })

@@ -314,7 +314,7 @@ directories and Prev for PDF/image viewing and editing; the Epson ET-8550 on
 usul is configured through CUPS and SANE using its DNS name.
 
 The nixflix notification provisioning service can still fail when an existing
-Sonarr/Radarr/Lidarr notification is rejected with HTTP 400. Deleting the
+Sonarr/Radarr notification is rejected with HTTP 400. Deleting the
 affected connection and allowing the service to recreate it is the current
 recovery procedure.
 
