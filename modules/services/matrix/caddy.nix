@@ -93,7 +93,6 @@ in {
         certs = {
           "${cfg.rootDomain}" = {
             extraDomainNames = [
-              "${cfg.rootDomain}"
               "*.${cfg.rootDomain}"
             ];
           };

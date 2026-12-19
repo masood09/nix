@@ -52,7 +52,6 @@ in {
     security = lib.mkIf (caddyEnabled && cfg.enable) {
       acme.certs."${cfg.webDomain}" = {
         extraDomainNames = [
-          "${cfg.webDomain}"
           "*.${cfg.webDomain}"
         ];
       };
