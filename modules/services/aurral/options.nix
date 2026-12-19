@@ -1,10 +1,16 @@
 # Options — Aurral music discovery and playlist manager.
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
 }: let
+  # Stable's Aurral 3.2.0 no longer builds: a test in .tests/discovery/
+  # mixes.test.ts pins NOW to 5 Nov 2026 but draws the mix cover against the
+  # real clock, so the check phase fails on any rebuild past that window.
+  # Unstable's 3.4.0 builds and is cached.
+  unstablePkgs = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   zfsOpts = (import ../../../lib/zfs-options.nix {inherit lib;}).mkZfsOptions;
   registry = (import ../../../lib/registry-option.nix {inherit lib;}).forIdentity "aurral";
 in {
@@ -14,7 +20,7 @@ in {
         aurral = {
           enable = lib.mkEnableOption "Aurral music discovery and playlist manager.";
 
-          package = lib.mkPackageOption pkgs "aurral" {};
+          package = lib.mkPackageOption unstablePkgs "aurral" {};
 
           dataDir = lib.mkOption {
             type = lib.types.path;
