@@ -28,6 +28,7 @@ def card(title, dbid):
     item.setProperty("facts", "  ·  ".join(filter(None, [title["date"][:4], "Movie" if kind == "movie" else "Series", state])))
     item.setProperty("plot", title["plot"])
     item.setProperty("key", "%s:%d" % (kind, title["id"]))
+    item.setProperty("detailed", "1")
     item.setProperty("badge", "owned" if here else "wanted" if state else "")
     item.setProperty("open", "%d:%s:%d" % (title["id"], kind, dbid))
     return item

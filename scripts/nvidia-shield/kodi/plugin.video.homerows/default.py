@@ -30,6 +30,15 @@ def library_facts(item, kind):
     return parts + ["%d min%s" % (left, " left" if seen else "") if left else ""]
 
 
+def library_extra(item, kind):
+    """What the library knows and Seerr does not: how far along you are."""
+    if kind == "tvshow":
+        unwatched = item["episode"] - item["watchedepisodes"]
+        return "%d Unwatched" % unwatched if unwatched else "Watched"
+    seen = item["resume"]["position"]
+    return "%d min left" % round((item["resume"]["total"] - seen) / 60) if seen else ""
+
+
 def library_entry(item, numbers, answers):
     kind = next(k for k in ("episode", "movie", "tvshow") if k + "id" in item)
     dbid, art = item[kind + "id"], item["art"]
@@ -50,6 +59,9 @@ def library_entry(item, numbers, answers):
     row.setArt({"card": wide, "poster": art.get("poster", ""), "backdrop": behind})
     row.setProperty("facts", "  ·  ".join(part for part in library_facts(item, kind) if part))
     row.setProperty("key", scores.key(media, tmdb))
+    if kind != "episode":  # an episode is described by itself, not by its show
+        row.setProperty("detailed", "1")
+        row.setProperty("extra", library_extra(item, kind))
     # A film's landscape thumbnail has its title printed on it, so the card adds none.
     if kind != "episode" and art.get("landscape") == wide:
         row.setProperty("lettered", "1")
@@ -70,6 +82,7 @@ def title_entry(title, owned):
     facts = [title["date"][:4], "Movie" if kind == "movie" else "Series", state]
     row.setProperty("facts", "  ·  ".join(fact for fact in facts if fact))
     row.setProperty("key", scores.key(kind, title["id"]))
+    row.setProperty("detailed", "1")
     row.setProperty("badge", "owned" if here else "wanted" if state else "")
     row.getVideoInfoTag().setPlot(title["plot"])
     return link(do="info", kind=kind, id=title["id"], dbid=dbid or 0), row, False

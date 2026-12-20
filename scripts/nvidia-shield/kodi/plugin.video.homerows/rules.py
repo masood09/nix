@@ -1,4 +1,5 @@
 """What belongs in each row. Plain data in and out, so it runs without Kodi."""
+import datetime
 import re
 
 
@@ -153,3 +154,38 @@ def open_seasons(show):
         if request["status"] in (1, 2):  # waiting or approved
             taken.update(s["seasonNumber"] for s in request.get("seasons") or [])
     return [s for s in show["seasons"] if s["seasonNumber"] > 0 and s["seasonNumber"] not in taken]
+
+
+def running_time(minutes):
+    """"2h 47m": how long you would be sitting down for."""
+    hours, rest = divmod(int(minutes), 60)
+    return " ".join(filter(None, ["%dh" % hours if hours else "", "%dm" % rest if rest else ""]))
+
+
+def day(text):
+    try:
+        year, month, date = (int(part) for part in text[:10].split("-"))
+        return "%s %d, %d" % (datetime.date(year, month, date).strftime("%B"), date, year) if year > 1900 else text[:10]  # Android has no %-d
+    except ValueError:
+        return ""
+
+
+# Seerr's words for a series, in plainer ones where they differ
+SERIES = {"Returning Series": "Ongoing", "Ended": "Ended", "Canceled": "Cancelled", "In Production": "In Production", "Planned": "Planned"}
+
+
+def released(date):
+    """The release date, marked when it is still to come."""
+    if date[:10] > datetime.date.today().isoformat():
+        return "Releases " + day(date)
+    return day(date)
+
+
+def facts_line(kind, details):
+    """"2h 47m  ·  Science Fiction, Adventure  ·  February 27, 2024": the line under a title."""
+    date = details.get("releaseDate") or details.get("firstAirDate") or ""
+    minutes = details.get("runtime") or 0
+    seasons = details.get("numberOfSeasons") or 0
+    length = running_time(minutes) if minutes else "%d Season%s" % (seasons, "" if seasons == 1 else "s") if seasons else ""
+    genres = ", ".join(genre["name"] for genre in (details.get("genres") or [])[:3])
+    return "  ·  ".join(filter(None, [length, genres, released(date), SERIES.get(details.get("status"), "") if kind == "tv" else ""]))

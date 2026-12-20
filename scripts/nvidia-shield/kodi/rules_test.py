@@ -99,4 +99,17 @@ class Requests(unittest.TestCase):
         self.assertFalse(rules.requestable(rules.BLOCKLISTED))
 
 
+class Facts(unittest.TestCase):
+    def test_a_film_reads_run_time_genres_and_date(self):
+        film = {"runtime": 167, "genres": [{"name": "Science Fiction"}, {"name": "Adventure"}], "releaseDate": "2024-02-27"}
+        self.assertEqual("2h 47m  ·  Science Fiction, Adventure  ·  February 27, 2024", rules.facts_line("movie", film))
+
+    def test_a_series_reads_seasons_genres_date_and_state(self):
+        show = {"numberOfSeasons": 8, "genres": [{"name": "Comedy"}, {"name": "Crime"}], "firstAirDate": "2013-09-17", "status": "Ended"}
+        self.assertEqual("8 Seasons  ·  Comedy, Crime  ·  September 17, 2013  ·  Ended", rules.facts_line("tv", show))
+
+    def test_a_whole_hour_has_no_minutes(self):
+        self.assertEqual("2h", rules.running_time(120))
+
+
 unittest.main()

@@ -3,6 +3,7 @@ import threading
 import time
 import urllib.error
 
+import rules
 import seerr
 
 KEEP = 7 * 24 * 3600
@@ -32,6 +33,7 @@ def read(client, kind, tmdb, details=None):
     critics, audience = tomatoes.get("criticsScore"), tomatoes.get("audienceScore")
     return {
         "cert": certification(kind, details),
+        "facts": rules.facts_line(kind, details),
         "backdrop": details.get("backdropPath") or "",
         "rt": "%d%%" % critics if critics is not None else "",
         "rt_icon": ICONS.get(tomatoes.get("criticsRating"), "rt_fresh"),
@@ -45,7 +47,7 @@ def read(client, kind, tmdb, details=None):
 def saved(key):
     """A card's scores if a recent answer is on disk, without asking Seerr."""
     found = (seerr.cached("scores") or {}).get(key)
-    fresh = found and time.time() - found["at"] < KEEP and "backdrop" in found["scores"]
+    fresh = found and time.time() - found["at"] < KEEP and "facts" in found["scores"]
     return found["scores"] if fresh else None
 
 
@@ -64,7 +66,7 @@ def get(key):
 
 
 def show(window, key, scores):
-    for name in ("cert", "rt", "rt_icon", "aud", "aud_icon", "imdb", "tmdb"):
+    for name in ("cert", "facts", "rt", "rt_icon", "aud", "aud_icon", "imdb", "tmdb"):
         window.setProperty("score." + name, scores.get(name, ""))
     window.setProperty("score.key", key)
 

@@ -11,6 +11,7 @@ import pages
 import rules
 import scores
 import stream
+from rules import day, running_time
 from seerr import ADDON, Seerr, SignedOut, identifiers
 
 PLAY, RESTART, REQUEST, EPISODES, TRAILER, STREAM = 20, 21, 22, 23, 24, 25
@@ -53,31 +54,6 @@ def quick_connect():
                 return
     finally:
         box.close()
-
-
-def running_time(minutes):
-    """"2h 47m": how long you would be sitting down for."""
-    hours, rest = divmod(int(minutes), 60)
-    return " ".join(filter(None, ["%dh" % hours if hours else "", "%dm" % rest if rest else ""]))
-
-
-def day(text):
-    try:
-        year, month, date = (int(part) for part in text[:10].split("-"))
-        return "%s %d, %d" % (datetime.date(year, month, date).strftime("%B"), date, year) if year > 1900 else text[:10]  # Android has no %-d
-    except ValueError:
-        return ""
-
-
-# Seerr's words for a series, in plainer ones where they differ
-SERIES = {"Returning Series": "Ongoing", "Ended": "Ended", "Canceled": "Cancelled", "In Production": "In Production", "Planned": "Planned"}
-
-
-def released(date):
-    """The release date, marked when it is still to come."""
-    if date[:10] > datetime.date.today().isoformat():
-        return "Releases " + day(date)
-    return day(date)
 
 
 def crew(kind, details):
@@ -193,14 +169,10 @@ class Page(xbmcgui.WindowXMLDialog):
         kind = self.kind
         status = (details.get("mediaInfo") or {}).get("status", 1)
         date = details.get("releaseDate") or details.get("firstAirDate") or ""
-        minutes = details.get("runtime") or 0
-        genres = ", ".join(genre["name"] for genre in details["genres"][:3])
-        seasons = details.get("numberOfSeasons") or 0
-        length = running_time(minutes) if minutes else "%d Season%s" % (seasons, "" if seasons == 1 else "s") if seasons else ""
         self.set(
             title=details.get("title") or details.get("name"),
             year=date[:4],
-            facts="  ·  ".join(filter(None, [length, genres, released(date), SERIES.get(details.get("status"), "") if kind == "tv" else ""])),
+            facts=rules.facts_line(kind, details),
             tagline=details.get("tagline"),
             plot=details.get("overview") or (local or {}).get("plot"),
             poster=rules.picture(details.get("posterPath"), "w500") or self.getProperty("poster"),

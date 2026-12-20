@@ -241,8 +241,8 @@
 					<width>660</width><height>56</height><font>font45_title</font>
 					<label>$INFO[Container(9200).ListItem.Label]</label><scroll>true</scroll>
 				</control>
-				<control type="label">
-					<width>660</width><height>36</height><font>font27</font><textcolor>selected</textcolor>
+				<control type="textbox">
+					<width>660</width><height>72</height><font>font27</font><textcolor>selected</textcolor>
 					<label>$VAR[SunsetWallFacts]</label>
 				</control>
 				<control type="grouplist">
@@ -428,7 +428,9 @@
 		<value>$INFO[Container(5003).ListItem.Label]</value>
 	</variable>
 	<variable name="SunsetFacts">
+		<value condition="ControlGroup(5000).HasFocus + String.IsEqual(Window(Home).Property(score.key),ListItem.Property(key)) + !String.IsEmpty(ListItem.Property(detailed)) + !String.IsEmpty(Window(Home).Property(score.facts))">$INFO[Window(Home).Property(score.facts)]$INFO[ListItem.Property(extra),  ·  ]</value>
 		<value condition="ControlGroup(5000).HasFocus">$INFO[ListItem.Property(facts)]</value>
+		<value condition="String.IsEqual(Window(Home).Property(score.key),Container(5001).ListItem.Property(key)) + !String.IsEmpty(Container(5001).ListItem.Property(detailed)) + !String.IsEmpty(Window(Home).Property(score.facts))">$INFO[Window(Home).Property(score.facts)]$INFO[Container(5001).ListItem.Property(extra),  ·  ]</value>
 		<value condition="Integer.IsGreater(Container(5001).NumItems,0)">$INFO[Container(5001).ListItem.Property(facts)]</value>
 		<value>$INFO[Container(5003).ListItem.Property(facts)]</value>
 	</variable>
@@ -438,6 +440,7 @@
 		<value>$INFO[Container(5003).ListItem.Plot]</value>
 	</variable>
 	<variable name="SunsetWallFacts">
+		<value condition="String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key)) + !String.IsEmpty(Container(9200).ListItem.Property(detailed)) + !String.IsEmpty(Window(Home).Property(score.facts))">$INFO[Window(Home).Property(score.facts)]$INFO[Container(9200).ListItem.Property(extra),  ·  ]</value>
 		<value condition="!String.IsEmpty(Container(9200).ListItem.Property(facts))">$INFO[Container(9200).ListItem.Property(facts)]</value>
 		<value>$INFO[Container(9200).ListItem.Year,,  ·  ]$INFO[Container(9200).ListItem.Duration(m),, min]$INFO[Container(9200).ListItem.Rating,  ·  ]</value>
 	</variable>

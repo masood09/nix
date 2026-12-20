@@ -62,8 +62,8 @@
 					<width>660</width><height>56</height><font>font45_title</font>
 					<label>$INFO[Container(9200).ListItem.Label]</label><scroll>true</scroll>
 				</control>
-				<control type="label">
-					<width>660</width><height>36</height><font>font27</font><textcolor>selected</textcolor>
+				<control type="textbox">
+					<width>660</width><height>72</height><font>font27</font><textcolor>selected</textcolor>
 					<label>$VAR[SunsetWallFacts]</label>
 				</control>
 				<control type="grouplist">
