@@ -74,7 +74,7 @@
 			</include>
 			<control type="button" id="5020">
 				<left>134</left><width>420</width><include>SunsetButton</include>
-				<label>Connect Seerr</label>
+				<label>$VAR[SunsetConnect]</label>
 				<onclick>RunPlugin(plugin://plugin.video.homerows/?do=signin)</onclick>
 				<visible>!String.IsEmpty(Window(Home).Property(homerows_signin))</visible>
 			</control>
@@ -137,7 +137,7 @@
 			</control>
 			<control type="button" id="9010">
 				<left>134</left><top>500</top><width>420</width><include>SunsetButton</include>
-				<label>Open Jellyfin</label>
+				<label>$VAR[SunsetJellyfin]</label>
 				<onup>9000</onup>
 				<onclick>RunAddon(plugin.video.jellyfin)</onclick>
 			</control>

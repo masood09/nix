@@ -289,13 +289,22 @@
 			</control>
 		</definition>
 	</include>
-	<include name="SunsetButton">
+	<include name="SunsetPageButton">
 		<height>64</height>
 		<align>center</align>
 		<font>font27</font>
 		<focusedcolor>FF241A14</focusedcolor>
-		<texturefocus colordiffuse="selected" border="27">sunset/pill.png</texturefocus>
-		<texturenofocus colordiffuse="FF3C2F2A" border="27">sunset/pill.png</texturenofocus>
+		<texturefocus colordiffuse="selected" border="10">sunset/button.png</texturefocus>
+		<texturenofocus colordiffuse="FF3C2F2A" border="10">sunset/button.png</texturenofocus>
+	</include>
+	<include name="SunsetButton">
+		<height>64</height>
+		<align>left</align>
+		<textoffsetx>0</textoffsetx>
+		<font>font27</font>
+		<focusedcolor>selected</focusedcolor>
+		<texturefocus></texturefocus>
+		<texturenofocus></texturenofocus>
 	</include>
 	<include name="SunsetMenuButton">
 		<param name="here">false</param>
@@ -354,5 +363,25 @@
 	<variable name="SunsetWallFacts">
 		<value condition="!String.IsEmpty(Container(9200).ListItem.Property(facts))">$INFO[Container(9200).ListItem.Property(facts)]</value>
 		<value>$INFO[Container(9200).ListItem.Year,,  ·  ]$INFO[Container(9200).ListItem.Duration(m),, min]$INFO[Container(9200).ListItem.Rating,  ·  ]</value>
+	</variable>
+	<variable name="SunsetSeasonRequest">
+		<value condition="Control.HasFocus(800)">[B]$INFO[Window.Property(request)][/B]</value>
+		<value>$INFO[Window.Property(request)]</value>
+	</variable>
+	<variable name="SunsetActed">
+		<value condition="Control.HasFocus(510) | String.IsEqual(Window.Property(tab),510)">[COLOR selected][B]$INFO[Window.Property(acted)][/B][/COLOR]</value>
+		<value>[COLOR grey]$INFO[Window.Property(acted)][/COLOR]</value>
+	</variable>
+	<variable name="SunsetWorked">
+		<value condition="Control.HasFocus(511) | String.IsEqual(Window.Property(tab),511)">[COLOR selected][B]$INFO[Window.Property(worked)][/B][/COLOR]</value>
+		<value>[COLOR grey]$INFO[Window.Property(worked)][/COLOR]</value>
+	</variable>
+	<variable name="SunsetConnect">
+		<value condition="Control.HasFocus(5020)">[B]Connect Seerr[/B]</value>
+		<value>Connect Seerr</value>
+	</variable>
+	<variable name="SunsetJellyfin">
+		<value condition="Control.HasFocus(9010)">[B]Open Jellyfin[/B]</value>
+		<value>Open Jellyfin</value>
 	</variable>
 </includes>

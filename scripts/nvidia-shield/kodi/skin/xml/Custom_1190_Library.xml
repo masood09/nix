@@ -26,25 +26,13 @@
 				</control>
 			</itemlayout>
 			<focusedlayout width="220" height="56">
-				<control type="image">
-					<width>205</width><height>56</height>
-					<texture colordiffuse="selected" border="27">sunset/pill.png</texture>
-					<visible>Control.HasFocus(9100)</visible>
-				</control>
-				<control type="image">
-					<width>205</width><height>56</height>
-					<texture colordiffuse="button_focus" border="27">sunset/pill.png</texture>
-					<visible>!Control.HasFocus(9100)</visible>
+				<control type="label">
+					<width>205</width><height>56</height><align>center</align><aligny>center</aligny>
+					<font>font30_title</font><textcolor>selected</textcolor><label>$INFO[ListItem.Label]</label><visible>Control.HasFocus(9100)</visible>
 				</control>
 				<control type="label">
 					<width>205</width><height>56</height><align>center</align><aligny>center</aligny>
-					<font>font27</font><textcolor>FF241A14</textcolor><label>$INFO[ListItem.Label]</label>
-					<visible>Control.HasFocus(9100)</visible>
-				</control>
-				<control type="label">
-					<width>205</width><height>56</height><align>center</align><aligny>center</aligny>
-					<font>font27</font><label>$INFO[ListItem.Label]</label>
-					<visible>!Control.HasFocus(9100)</visible>
+					<font>font30_title</font><textcolor>selected</textcolor><label>$INFO[ListItem.Label]</label><visible>!Control.HasFocus(9100)</visible>
 				</control>
 			</focusedlayout>
 			<content>

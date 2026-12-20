@@ -60,10 +60,6 @@ class Page(xbmcgui.WindowXMLDialog):
             item.setProperty("badge", "owned" if here else "wanted" if title["status"] in rules.STATES else "")
             items.append(item)
         panel.addItems(items)
-        # the list being shown is in full colour and bold, the other one dimmed
-        for name, label, mine in (("acted", "Appears in", ACTED), ("worked", "Crew", WORKED)):
-            if self.lists[mine]:
-                self.setProperty(name, ("[B]%s[/B]" if mine == tab else "[COLOR grey]%s[/COLOR]") % label)
         if items:
             self.setFocusId(APPEARANCES)
 

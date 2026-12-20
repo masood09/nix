@@ -26,16 +26,16 @@
 		</control>
 		<control type="grouplist" id="501">
 			<left>80</left><top>428</top><width>1200</width><height>64</height>
-			<orientation>horizontal</orientation><itemgap>14</itemgap><ondown>500</ondown>
+			<orientation>horizontal</orientation><itemgap>48</itemgap><ondown>500</ondown>
 			<control type="button" id="510">
-				<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
-				<label>$INFO[Window.Property(acted)]</label>
+				<include>SunsetButton</include><width>auto</width>
+				<label>$VAR[SunsetActed]</label>
 				<visible>!String.IsEmpty(Window.Property(acted))</visible>
 				<ondown>500</ondown>
 			</control>
 			<control type="button" id="511">
-				<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
-				<label>$INFO[Window.Property(worked)]</label>
+				<include>SunsetButton</include><width>auto</width>
+				<label>$VAR[SunsetWorked]</label>
 				<visible>!String.IsEmpty(Window.Property(worked))</visible>
 				<ondown>500</ondown>
 			</control>

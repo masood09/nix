@@ -61,6 +61,8 @@ magick "$here/../../../nix/wallpapers/cosy-retreat-sunset.png" -resize 1920x1080
 badge=(magick -size 72x72 xc:none -stroke none)
 "${badge[@]}" -fill "#b8bb26" -draw "circle 35.5,35.5 35.5,2" -fill none -stroke "$dark" -strokewidth 8 -draw "polyline 20,37 31,48 52,25" "$art/badge-owned.png"
 "${badge[@]}" -fill "#fabd2f" -draw "circle 35.5,35.5 35.5,2" -fill none -stroke "$dark" -strokewidth 7 -draw "polyline 36,17 36,38 50,46" "$art/badge-wanted.png"
+# the buttons on a title's page: corners only slightly rounded
+magick -size 40x40 xc:none -fill white -draw "roundrectangle 0,0,39,39,8,8" "$art/button.png"
 # a line along the bottom, for the highlighted name on a title's page
 magick -size 8x32 "xc:#ffffff00" -fill "#ffffffff" -draw "rectangle 0,29 7,31" "PNG32:$art/underline.png"
 # the file line: lettering and boxes to match the logos Kodi's skin draws

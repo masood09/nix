@@ -145,27 +145,27 @@
 					<orientation>horizontal</orientation><itemgap>14</itemgap>
 					<ondown>700</ondown>
 					<control type="button" id="20">
-						<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
+						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
 						<label>$INFO[Window.Property(play)]</label>
 						<visible>!String.IsEmpty(Window.Property(play))</visible>
 					</control>
 					<control type="button" id="21">
-						<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
+						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
 						<label>$INFO[Window.Property(restart)]</label>
 						<visible>!String.IsEmpty(Window.Property(restart))</visible>
 					</control>
 					<control type="button" id="22">
-						<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
+						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
 						<label>$INFO[Window.Property(request)]</label>
 						<visible>!String.IsEmpty(Window.Property(request))</visible>
 					</control>
 					<control type="button" id="23">
-						<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
+						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
 						<label>$INFO[Window.Property(episodes)]</label>
 						<visible>!String.IsEmpty(Window.Property(episodes))</visible>
 					</control>
 					<control type="button" id="24">
-						<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
+						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
 						<label>$INFO[Window.Property(trailer)]</label>
 						<visible>!String.IsEmpty(Window.Property(trailer))</visible>
 					</control>
