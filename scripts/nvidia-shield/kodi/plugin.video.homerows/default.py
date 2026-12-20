@@ -1,5 +1,5 @@
 import sys
-from urllib.parse import parse_qsl, urlencode
+from urllib.parse import parse_qsl, quote, urlencode
 
 import xbmcgui
 import xbmcplugin
@@ -121,8 +121,22 @@ def entries(asked):
     return [title_entry(title, owned) for title in titles]
 
 
+def search():
+    """Seerr only: ask for a name, and list what it finds."""
+    text = xbmcgui.Dialog().input("Search Seerr").strip()
+    if not text:
+        return
+    import browse
+    import pages
+
+    # Encoded here, with %20 for a space: Seerr refuses the "+" that urlencode writes.
+    pages.run(browse.show, path="search?query=" + quote(text, safe=""), name="Results for " + text)
+
+
 def act(asked):
-    if asked["do"] == "browse":
+    if asked["do"] == "search":
+        search()
+    elif asked["do"] == "browse":
         import browse  # a pop-up: Kodi refuses to change screens while this script's spinner is up
         import pages
 

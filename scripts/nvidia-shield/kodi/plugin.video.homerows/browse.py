@@ -1,4 +1,4 @@
-"""A studio's or network's titles, over the page it was chosen on, so Back returns there.
+"""A studio's, network's or search's titles, over the page it was opened from.
 
 The posters are added here rather than loaded by the skin: a pop-up screen whose list the
 skin loads crashed Kodi as it closed.
@@ -38,6 +38,10 @@ class Page(xbmcgui.WindowXMLDialog):
             titles = Seerr().titles(self.path, 3)
         except (SignedOut, OSError) as error:
             info.failed("Could not reach Seerr", error)
+            self.close()
+            return
+        if not titles:
+            info.notify("Nothing found")
             self.close()
             return
         owned = library.owned()

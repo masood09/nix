@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <includes>
+	<include name="SunsetKeyboardButton">
+		<param name="width">350</param>
+		<param name="label"></param>
+		<definition>
+			<control type="button" id="$PARAM[id]">
+				<width>$PARAM[width]</width>
+				<height>72</height>
+				<label>$PARAM[label]</label>
+				<align>center</align>
+				<font>font27</font>
+				<focusedcolor>FF241A14</focusedcolor>
+				<texturefocus colordiffuse="selected" border="10">sunset/button.png</texturefocus>
+				<texturenofocus colordiffuse="FF3C2F2A" border="10">sunset/button.png</texturenofocus>
+			</control>
+		</definition>
+	</include>
 	<!-- A video backed out of plays on behind the screen, dimmed so the text stays readable. -->
 	<include name="SunsetPlayingBehind">
 		<control type="group">
@@ -342,7 +358,7 @@
 				<include content="SunsetMenuButton"><param name="id" value="9001"/><param name="label" value="SunsetMenuHome"/><param name="action" value="ActivateWindow(Home)"/></include>
 				<include content="SunsetMenuButton"><param name="id" value="9002"/><param name="label" value="SunsetMenuLibrary"/><param name="action" value="ActivateWindow(1190)"/></include>
 				<include content="SunsetMenuButton"><param name="id" value="9003"/><param name="label" value="SunsetMenuYouTube"/><param name="action" value="StartAndroidActivity(org.smarttube.stable)"/></include>
-				<include content="SunsetMenuButton"><param name="id" value="9004"/><param name="label" value="SunsetMenuSearch"/><param name="action" value="ActivateWindow(1107)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9004"/><param name="label" value="SunsetMenuSearch"/><param name="action" value="RunPlugin(plugin://plugin.video.homerows/?do=search)"/></include>
 				<include content="SunsetMenuButton"><param name="id" value="9005"/><param name="label" value="SunsetMenuSettings"/><param name="action" value="ActivateWindow(Settings)"/></include>
 			</control>
 			<control type="label">

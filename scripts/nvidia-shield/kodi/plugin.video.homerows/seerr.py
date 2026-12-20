@@ -50,7 +50,7 @@ class Seerr:
     def call(self, path, body=None, **query):
         url = "%s/api/v1/%s" % (ADDON.getSetting("url").rstrip("/"), path)
         if query:
-            url += "?" + urllib.parse.urlencode(query)
+            url += ("&" if "?" in url else "?") + urllib.parse.urlencode(query)
         data = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(url, data, {"Content-Type": "application/json"})
         try:

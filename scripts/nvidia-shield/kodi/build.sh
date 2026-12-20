@@ -67,6 +67,21 @@ magick -size 40x40 xc:none -fill white -draw "roundrectangle 0,0,39,39,8,8" "$ar
 magick -size 8x32 "xc:#ffffff00" -fill "#ffffffff" -draw "rectangle 0,29 7,31" "PNG32:$art/underline.png"
 # toasts: a dark rounded card with a faint yellow edge
 magick -size 80x80 xc:none -fill '#282828f5' -stroke '#fabd2f80' -strokewidth 2 -draw "roundrectangle 1,1,78,78,18,18" "PNG32:$art/toast.png"
+# the keyboard: Estuary's, with the title page's buttons in place of its orange ones
+# a key is 120 wide on a 90 pitch, so its highlight has to sit inside it
+magick -size 120x120 xc:none -fill white -draw "roundrectangle 18,18,101,101,12,12" "PNG32:$art/key.png"
+kb=$out/xml/DialogKeyboard.xml
+sed -i 's|<texturefocus colordiffuse="button_focus">buttons/roundbutton-fo.png</texturefocus>|<texturefocus colordiffuse="selected">sunset/key.png</texturefocus>\n<focusedcolor>FF241A14</focusedcolor>|
+    s|\(<textureradioo[nf]*focus\) colordiffuse="FFFFFFFF"|\1 colordiffuse="FF241A14"|
+    s|\(<textureradioo[nf]*nofocus\) colordiffuse="FFFFFFFF"|\1 colordiffuse="white"|
+    s|colordiffuse="button_focus">colors/grey.png|colordiffuse="60FABD2F">colors/white.png|
+    s|colordiffuse="button_focus"|colordiffuse="selected"|g
+    s|content="DefaultDialogButton"|content="SunsetKeyboardButton"|
+    s|<itemgap>dialogbuttons_itemgap</itemgap>|<itemgap>16</itemgap>|
+    s|<texture border="40">buttons/button-alt-nofo.png</texture>|<texture colordiffuse="FF3C2F2A" border="10">sunset/button.png</texture>|
+    /<top>184<\/top>/,+3 s|<texture colordiffuse="dialog_tint">colors/white.png</texture>|<texture />|' "$kb"
+sed -i '/<include name="KeyboardButton">/,/<\/include>/ s|<texturefocus colordiffuse="button_focus">buttons/roundbutton-fo.png</texturefocus>|<texturefocus colordiffuse="selected">sunset/key.png</texturefocus>\n<focusedcolor>FF241A14</focusedcolor>|' "$out/xml/Includes_Buttons.xml"
+grep -q 'sunset/key.png' "$kb" || { echo "keyboard not restyled: has Estuary changed?" >&2; exit 1; }
 # the file line: lettering and boxes to match the logos Kodi's skin draws
 sed -i '/<name>font_flag<\/name>/i\<name>font_badge</name>\n\t\t\t<filename>NotoSans-Regular.ttf</filename>\n\t\t\t<size>15</size>\n\t\t</font>\n\t\t<font>' "$out/xml/Font.xml"
 grep -q font_badge "$out/xml/Font.xml"
