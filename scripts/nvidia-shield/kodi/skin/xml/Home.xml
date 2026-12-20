@@ -65,12 +65,12 @@
 			<ondown>noop</ondown>
 			<include content="SunsetWideRow">
 				<param name="id" value="5001"/>
-				<param name="title" value="Continue watching"/>
+				<param name="title" value="Continue Watching"/>
 				<param name="content" value="plugin://plugin.video.homerows/?row=continue&amp;r=$INFO[Window(Home).Property(homerows)]"/>
 			</include>
 			<include content="SunsetWideRow">
 				<param name="id" value="5002"/>
-				<param name="title" value="Next episodes"/>
+				<param name="title" value="Next Episodes"/>
 				<param name="content" value="plugin://plugin.video.homerows/?row=next&amp;r=$INFO[Window(Home).Property(homerows)]"/>
 			</include>
 			<control type="button" id="5020">
@@ -90,17 +90,17 @@
 			</include>
 			<include content="SunsetPosterRow">
 				<param name="id" value="5004"/>
-				<param name="title" value="Popular movies"/>
+				<param name="title" value="Popular Movies"/>
 				<param name="content" value="plugin://plugin.video.homerows/?row=movies&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
 			</include>
 			<include content="SunsetWideRow">
 				<param name="id" value="5005"/>
-				<param name="title" value="Movie genres"/>
+				<param name="title" value="Movie Genres"/>
 				<param name="content" value="plugin://plugin.video.homerows/?row=genres-movie&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
 			</include>
 			<include content="SunsetPosterRow">
 				<param name="id" value="5006"/>
-				<param name="title" value="Upcoming movies"/>
+				<param name="title" value="Upcoming Movies"/>
 				<param name="content" value="plugin://plugin.video.homerows/?row=movies-upcoming&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
 			</include>
 			<include content="SunsetTileRow">
@@ -110,17 +110,17 @@
 			</include>
 			<include content="SunsetPosterRow">
 				<param name="id" value="5008"/>
-				<param name="title" value="Popular series"/>
+				<param name="title" value="Popular Series"/>
 				<param name="content" value="plugin://plugin.video.homerows/?row=tv&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
 			</include>
 			<include content="SunsetWideRow">
 				<param name="id" value="5009"/>
-				<param name="title" value="Series genres"/>
+				<param name="title" value="Series Genres"/>
 				<param name="content" value="plugin://plugin.video.homerows/?row=genres-tv&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
 			</include>
 			<include content="SunsetPosterRow">
 				<param name="id" value="5010"/>
-				<param name="title" value="Upcoming series"/>
+				<param name="title" value="Upcoming Series"/>
 				<param name="content" value="plugin://plugin.video.homerows/?row=tv-upcoming&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
 			</include>
 			<include content="SunsetTileRow">

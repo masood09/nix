@@ -41,14 +41,10 @@ def sign_in():
         box.close()
 
 
-def short(value):
-    """$715M rather than $714,844,358, so the line under the title stays short."""
-    if not value:
-        return ""
-    for size, letter in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
-        if value >= size:
-            return "$%s%s" % (("%.1f" % (value / size)).replace(".0", ""), letter)
-    return "$%d" % value
+def running_time(minutes):
+    """"2h 47m": how long you would be sitting down for."""
+    hours, rest = divmod(int(minutes), 60)
+    return " ".join(filter(None, ["%dh" % hours if hours else "", "%dm" % rest if rest else ""]))
 
 
 def day(text):
@@ -60,7 +56,7 @@ def day(text):
 
 
 # Seerr's words for a series, in plainer ones where they differ
-SERIES = {"Returning Series": "Ongoing", "Ended": "Ended", "Canceled": "Cancelled", "In Production": "In production", "Planned": "Planned"}
+SERIES = {"Returning Series": "Ongoing", "Ended": "Ended", "Canceled": "Cancelled", "In Production": "In Production", "Planned": "Planned"}
 
 
 def released(date):
@@ -142,7 +138,7 @@ class Page(xbmcgui.WindowXMLDialog):
         self.set(
             title=local["title"],
             year=str(local.get("year") or ""),
-            facts="  ·  ".join(filter(None, ["%d min" % (local["runtime"] / 60) if local.get("runtime") else "", ", ".join(local["genre"][:3])])),
+            facts="  ·  ".join(filter(None, [running_time(local.get("runtime", 0) / 60), ", ".join(local["genre"][:3])])),
             plot=local["plot"],
             poster=art.get("poster"),
             backdrop=art.get("fanart"),
@@ -152,8 +148,8 @@ class Page(xbmcgui.WindowXMLDialog):
             self.episode = target["id"]
             label = "Resume" if target["position"] else "Play"
             where = " S%d E%d" % (target["season"], target["episode"]) if self.kind == "tv" else ""
-            left = "  ·  %d min left" % ((target["total"] - target["position"]) / 60) if target["position"] else ""
-            self.set(play=label + where + left, restart="From beginning" if target["position"] else "")
+            left = " (%d min left)" % ((target["total"] - target["position"]) / 60) if target["position"] else ""
+            self.set(play=label + where + left, restart="From Beginning" if target["position"] else "")
         self.set(episodes="Episodes" if self.kind == "tv" else "")
         if target:
             self.file_facts(target["id"])
@@ -185,11 +181,11 @@ class Page(xbmcgui.WindowXMLDialog):
         minutes = details.get("runtime") or 0
         genres = ", ".join(genre["name"] for genre in details["genres"][:3])
         seasons = details.get("numberOfSeasons") or 0
-        length = "%d min" % minutes if minutes else "%d season%s" % (seasons, "" if seasons == 1 else "s") if seasons else ""
+        length = running_time(minutes) if minutes else "%d Season%s" % (seasons, "" if seasons == 1 else "s") if seasons else ""
         self.set(
             title=details.get("title") or details.get("name"),
             year=date[:4],
-            facts="  ·  ".join(filter(None, [length, genres, released(date), SERIES.get(details.get("status"), "") if kind == "tv" else "", "Revenue " + short(details.get("revenue")) if details.get("revenue") else "", "Budget " + short(details.get("budget")) if details.get("budget") else ""])),
+            facts="  ·  ".join(filter(None, [length, genres, released(date), SERIES.get(details.get("status"), "") if kind == "tv" else ""])),
             tagline=details.get("tagline"),
             plot=details.get("overview") or (local or {}).get("plot"),
             poster=rules.picture(details.get("posterPath"), "w500") or self.getProperty("poster"),
@@ -203,7 +199,7 @@ class Page(xbmcgui.WindowXMLDialog):
         if not state and not local and date[:10] > datetime.date.today().isoformat():
             state = "Out on " + day(date)
         can_request = rules.requestable(status) if kind == "movie" else status != rules.BLOCKLISTED and bool(rules.open_seasons(details))
-        self.set(state=state, request=("Request" if kind == "movie" else "Request seasons") if can_request and not (local and kind == "movie") else "")
+        self.set(state=state, request=("Request" if kind == "movie" else "Request Seasons") if can_request and not (local and kind == "movie") else "")
         if not local:
             # Not in the library, but watchable now: the streaming add-on takes it from there.
             # A series starts at its first episode, since nothing here knows what is watched.
@@ -214,7 +210,7 @@ class Page(xbmcgui.WindowXMLDialog):
             self.set(stream="Stream" if kind == "movie" else "Stream S01E01")
         videos = [v for v in details.get("relatedVideos", []) if v.get("site") == "YouTube"]
         self.trailer = next((v["url"] for kind_ in ("Trailer", "Teaser") for v in videos if v.get("type") == kind_), "")
-        self.set(trailer="Watch trailer" if self.trailer else "")
+        self.set(trailer="Watch Trailer" if self.trailer else "")
         scores.show(self, scores.key(kind, self.tmdb), scores.read(seerr, kind, self.tmdb, details))
 
         cast = [entry(p["name"], p.get("character", ""), rules.picture(p.get("profilePath"), "w185"), str(p["id"])) for p in details["credits"]["cast"][:20]]
@@ -270,8 +266,8 @@ class Page(xbmcgui.WindowXMLDialog):
         body = {"mediaType": self.kind, "mediaId": self.tmdb}
         if self.kind == "tv":
             open_ = rules.open_seasons(self.details)
-            names = ["%s, %d episodes" % (season["name"], season["episodeCount"]) for season in open_]
-            picked = xbmcgui.Dialog().multiselect("Which seasons?", names)
+            names = ["%s, %d Episodes" % (season["name"], season["episodeCount"]) for season in open_]
+            picked = xbmcgui.Dialog().multiselect("Which Seasons?", names)
             body["seasons"] = [open_[index]["seasonNumber"] for index in picked or []]
             if not body["seasons"]:
                 return

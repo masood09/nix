@@ -25,7 +25,7 @@ def library_facts(item, kind):
         parts = [str(item["year"] or "")] + item["genre"][:1]
     if kind == "tvshow":
         unwatched = item["episode"] - item["watchedepisodes"]
-        return parts + ["%d unwatched" % unwatched if unwatched else "watched"]
+        return parts + ["%d Unwatched" % unwatched if unwatched else "Watched"]
     seen = item["resume"]["position"]
     left = round(((item["resume"]["total"] - seen) if seen else item["runtime"]) / 60)
     return parts + ["%d min%s" % (left, " left" if seen else "") if left else ""]

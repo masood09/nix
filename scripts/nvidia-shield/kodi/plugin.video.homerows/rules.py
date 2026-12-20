@@ -129,10 +129,10 @@ def next_episode(episodes):
 
 PENDING, PROCESSING, PARTIAL, AVAILABLE, BLOCKLISTED = 2, 3, 4, 5, 6  # Seerr's media status
 STATES = {
-    PENDING: "Waiting for approval",
-    PROCESSING: "On its way",
-    PARTIAL: "Partly here",
-    AVAILABLE: "In your library",
+    PENDING: "Waiting for Approval",
+    PROCESSING: "On Its Way",
+    PARTIAL: "Partly Here",
+    AVAILABLE: "In Your Library",
     BLOCKLISTED: "Blocked in Seerr",
 }
 

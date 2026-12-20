@@ -54,11 +54,11 @@ class Page(xbmcgui.WindowXMLDialog):
         here = sum(1 for e in self.local if e["season"] == number)
         total = next((s["episodeCount"] for s in self.details.get("seasons") or [] if s["seasonNumber"] == number), here)
         if here and here >= total:
-            return "In your library"
+            return "In Your Library"
         if here:
-            return "%d of %d here" % (here, total)
+            return "%d of %d Here" % (here, total)
         asked = any(number in [s["seasonNumber"] for s in r.get("seasons") or []] for r in media.get("requests") or [] if r["status"] in (1, 2))
-        return "Requested" if asked or status in (rules.PENDING, rules.PROCESSING) else "%d episodes" % total
+        return "Requested" if asked or status in (rules.PENDING, rules.PROCESSING) else "%d Episodes" % total
 
     def episodes_of(self, number):
         if number not in self.fetched and self.seerr:
@@ -79,7 +79,7 @@ class Page(xbmcgui.WindowXMLDialog):
             item.setProperty("plot", episode["plot"])
             seen = here["resume"]["position"] if here else 0
             if not here:
-                state = "Not in your library"
+                state = "Not in Your Library"
                 # The label says which episode Stream starts, so it cannot be mistaken
                 # for the season that is on screen.
                 item.setProperty("stream", "S%02dE%02d" % (number, episode["number"]))
@@ -87,7 +87,7 @@ class Page(xbmcgui.WindowXMLDialog):
                 state = "%d min left" % ((here["resume"]["total"] - seen) / 60)
                 item.setProperty("percent", str(round(100 * seen / here["resume"]["total"])))
             else:
-                state = "Watched" if here["playcount"] else "In your library"
+                state = "Watched" if here["playcount"] else "In Your Library"
             item.setProperty("facts", "  ·  ".join(filter(None, [info.day(episode["date"]), state])))
             item.setProperty("here", str(here["episodeid"]) if here else "")
             items.append(item)
@@ -101,7 +101,7 @@ class Page(xbmcgui.WindowXMLDialog):
             control.selectItem((pending or unseen)[0])
         wanted = next((s for s in rules.open_seasons(self.details) if s["seasonNumber"] == number), None) if self.details else None
         missing = not all(e["here"] for e in self.episodes_of(number))
-        self.setProperty("request", "Request this season" if wanted and missing else "")
+        self.setProperty("request", "Request This Season" if wanted and missing else "")
 
     def onAction(self, action):
         if action.getId() in (xbmcgui.ACTION_PREVIOUS_MENU, xbmcgui.ACTION_NAV_BACK):

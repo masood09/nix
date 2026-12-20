@@ -41,7 +41,7 @@ class Page(xbmcgui.WindowXMLDialog):
         for tab, credit_list, part in ((ACTED, credits.get("cast", []), "character"), (WORKED, credits.get("crew", []), "job")):
             self.lists[tab] = [(slim(credit), what) for credit, what in rules.appearances(credit_list, part)]
         self.owned = owned
-        self.setProperty("acted", "Appears in" if self.lists[ACTED] else "")
+        self.setProperty("acted", "Appears In" if self.lists[ACTED] else "")
         self.setProperty("worked", "Crew" if self.lists[WORKED] else "")
         # as Seerr does: what they are known for comes first
         first = ACTED if person.get("knownForDepartment") == "Acting" else WORKED

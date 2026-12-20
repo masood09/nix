@@ -393,9 +393,9 @@
 		<value>Home</value>
 	</variable>
 	<variable name="SunsetMenuLibrary">
-		<value condition="Control.HasFocus(9002)">[COLOR selected][B]My library[/B][/COLOR]</value>
-		<value condition="Window.IsActive(1190) + !ControlGroup(9000).HasFocus">[COLOR selected]My library[/COLOR]</value>
-		<value>My library</value>
+		<value condition="Control.HasFocus(9002)">[COLOR selected][B]My Library[/B][/COLOR]</value>
+		<value condition="Window.IsActive(1190) + !ControlGroup(9000).HasFocus">[COLOR selected]My Library[/COLOR]</value>
+		<value>My Library</value>
 	</variable>
 	<variable name="SunsetMenuYouTube">
 		<value condition="Control.HasFocus(9003)">[COLOR selected][B]YouTube[/B][/COLOR]</value>

@@ -42,9 +42,9 @@
 				</control>
 			</focusedlayout>
 			<content>
-				<item><label>Recently added</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=added</property></item>
+				<item><label>Recently Added</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=added</property></item>
 				<item><label>$LOCALIZE[342]</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=all-movies</property></item>
-				<item><label>$LOCALIZE[20343]</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=all-shows</property></item>
+				<item><label>TV Shows</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=all-shows</property></item>
 				<item><label>$LOCALIZE[16101]</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=unwatched</property></item>
 			</content>
 		</control>
