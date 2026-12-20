@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="plugin.video.homerows" name="Home rows" version="1.0.0" provider-name="masood09">
+  <requires>
+    <import addon="xbmc.python" version="3.0.1"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video</provides>
+  </extension>
+  <extension point="xbmc.service" library="service.py"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Continue watching and next episodes for the home page</summary>
+    <description lang="en_GB">Reads only Kodi's own library. Also starts the next episode when one ends.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+  </extension>
+</addon>

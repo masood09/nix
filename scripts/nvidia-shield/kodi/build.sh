@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Builds the Sunset skin from the Estuary that ships inside Kodi.
+#
+#   ./build.sh <skin.estuary folder> <plugin.video.jellyfin folder> <output folder>
+#
+# Needs ImageMagick: nix shell nixpkgs#imagemagick
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+estuary=$1 jellyfin=$2/resources/skins/default out=$3/skin.sunset
+wallpaper=$here/../projectivy/wallpapers/cosy-retreat-sunset.jpg
+[ -f "$estuary/xml/Home.xml" ] || { echo "no Estuary in $estuary" >&2; exit 1; }
+[ -d "$jellyfin/1080i" ] || { echo "no Jellyfin add-on in $2" >&2; exit 1; }
+rm -rf "$out"
+mkdir -p "$out"/media/sunset
+cp -r "$estuary"/. "$out"
+rm -rf "$out"/colors/* "$out"/themes "$out"/resources/screenshot-* "$out"/media/{curial,flat}.xbt "$out"/extras/backgrounds/*
+cp -r "$here"/skin/. "$out"
+
+sed -i -e 's/id="skin.estuary"/id="skin.sunset"/' -e 's/name="Estuary"/name="Sunset"/' "$out/addon.xml"
+sed -i '/<assets>/,/<\/assets>/{/screenshot/d}' "$out/addon.xml"
+sed -i '0,/<include file=/s//<include file="Includes_Sunset.xml"\/>\n\t&/' "$out/xml/Includes.xml"
+# Estuary tints its background picture; the sunset already has its colours.
+sed -i 's/<texture colordiffuse="primary_background">special:\/\/skin\/extras/<texture>special:\/\/skin\/extras/' "$out/xml/Includes.xml"
+grep -q 'id="skin.sunset"' "$out/addon.xml"
+grep -q 'Includes_Sunset' "$out/xml/Includes.xml"
+grep -q '<texture>special://skin/extras/backgrounds/primary.jpg' "$out/xml/Includes.xml"
+
+# The Jellyfin add-on fixes the colours in its own windows. Kodi prefers the skin's copy.
+mkdir -p "$out"/media/jellyfin
+cp -r "$jellyfin"/media/. "$out"/media/jellyfin
+for window in "$jellyfin"/1080i/*.xml; do
+    sed -E -e 's/ff222326/FF2E2320/Ig; s/ff303034/FF3C2F2A/Ig; s/ff(464646|525252|404040)/FF504540/Ig' \
+        -e 's/ff(00a4dc|0288d1)/FFAF3A03/Ig; s/ffe1e1e1/FFEBDBB2/Ig' \
+        -e 's#>([a-z_/-]+\.(png|gif))<#>jellyfin/\1<#g; s#diffuse="([a-z_/-]+\.png)"#diffuse="jellyfin/\1"#g' \
+        "$window" >"$out/xml/${window##*/}"
+done
+
+bg=$out/extras/backgrounds art=$out/media/sunset dark='#1d1512'
+# The shading is part of the picture, so the Shield has one layer to draw.
+magick "$wallpaper" -resize 1920x1080! \
+    \( -size 1080x1920 gradient:"$dark"-'#1d151200' -rotate -90 -channel A -evaluate multiply .85 +channel \) -composite \
+    \( -size 1920x1080 gradient:'#1d151200'-"$dark" \) -composite -quality 92 "$bg/home.jpg"
+magick "$wallpaper" -resize 1920x1080! -fill "$dark" -colorize 84 -quality 92 "$bg/primary.jpg"
+# laid over a title's artwork on the home page: dark on the left for text, and behind the rows
+magick \( -size 1080x1920 gradient:'#1d1512f0'-'#1d151200' -rotate -90 \) \
+    \( -size 1920x1080 gradient:'#1d151210'-'#1d1512f5' \) -compose Over -composite "$art/backdrop-shade.png"
+for shape in "wide 355 200" "poster 184 276" "tile 260 120"; do
+    read -r name w h <<<"$shape"
+    box="roundrectangle 0,0,$((w - 1)),$((h - 1)),15,15"
+    magick -size "${w}x$h" xc:none -fill white -draw "$box" "$art/mask-$name.png"
+    magick \( -size "${w}x$h" gradient:'#1a110e00'-'#1a110ef0' \) "$art/mask-$name.png" -compose DstIn -composite "$art/shade-$name.png"
+    edge="roundrectangle 22,22,$((w + 25)),$((h + 25)),17,17"
+    # Gruvbox yellow, soft and narrow, with no edge
+    magick -size "$((w + 48))x$((h + 48))" xc:none -fill none -stroke '#fabd2f90' \
+        \( +clone -strokewidth 4 -draw "$edge" -channel RGBA -blur 0x2.5 \) \
+        -delete 0 -background none -compose Over -flatten "$art/focus-$name.png"
+done
+magick -size 56x56 xc:none -fill white -draw "circle 27.5,27.5 27.5,0" "$art/pill.png"
+# Kodi shows this while it starts if it is at .kodi/media/splash.jpg
+magick "$here/../../../nix/wallpapers/cosy-retreat-sunset.png" -resize 1920x1080^ -gravity center -extent 1920x1080 -quality 92 "$3/splash.jpg"
+badge=(magick -size 72x72 xc:none -stroke none)
+"${badge[@]}" -fill "#b8bb26" -draw "circle 35.5,35.5 35.5,2" -fill none -stroke "$dark" -strokewidth 8 -draw "polyline 20,37 31,48 52,25" "$art/badge-owned.png"
+"${badge[@]}" -fill "#fabd2f" -draw "circle 35.5,35.5 35.5,2" -fill none -stroke "$dark" -strokewidth 7 -draw "polyline 36,17 36,38 50,46" "$art/badge-wanted.png"
+# a line along the bottom, for the highlighted name on a title's page
+magick -size 8x32 "xc:#ffffff00" -fill "#ffffffff" -draw "rectangle 0,29 7,31" "PNG32:$art/underline.png"
+# the file line: lettering and boxes to match the logos Kodi's skin draws
+sed -i '/<name>font_flag<\/name>/i\<name>font_badge</name>\n\t\t\t<filename>NotoSans-Regular.ttf</filename>\n\t\t\t<size>15</size>\n\t\t</font>\n\t\t<font>' "$out/xml/Font.xml"
+grep -q font_badge "$out/xml/Font.xml"
+magick -size 50x22 xc:none -fill none -stroke white -strokewidth 2 -draw "rectangle 6,1 43,20" "$art/box.png"
+magick -size 60x44 xc:none -fill white -draw "polygon 4,15 16,15 30,3 30,41 16,29 4,29" -fill none -stroke white -strokewidth 4 \
+    -draw "arc 26,14 42,30 -55,55" -draw "arc 24,4 54,40 -55,55" "$art/speaker.png"
+magick -size 60x44 xc:none -fill none -stroke white -strokewidth 4 -draw "rectangle 3,3 56,40" \
+    -draw "arc 12,13 28,31 45,315" -draw "arc 33,13 49,31 45,315" "$art/cc.png"
+echo "built $out"

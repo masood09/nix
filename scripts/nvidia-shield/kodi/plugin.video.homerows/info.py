@@ -1,0 +1,282 @@
+"""A title's own page, laid out like Seerr's."""
+import datetime
+import math
+import urllib.parse
+
+import xbmc
+import xbmcgui
+
+import jellyfin
+import library
+import rules
+import scores
+from seerr import ADDON, Seerr, SignedOut
+
+PLAY, RESTART, REQUEST, EPISODES, TRAILER = 20, 21, 22, 23, 24
+CAST, MORE = 300, 400
+HERO = 90
+CREW = 600
+DISCOVER = xbmcgui.Window(10000)
+def notify(text):
+    xbmcgui.Dialog().notification("Seerr", text, xbmcgui.NOTIFICATION_INFO, 4000, False)
+
+
+def sign_in():
+    """Quick Connect: show a code and wait until it is approved in Jellyfin."""
+    seerr = Seerr()
+    started = seerr.call("auth/jellyfin/quickconnect/initiate", {})
+    box, monitor = xbmcgui.DialogProgress(), xbmc.Monitor()
+    box.create("Connect Seerr", "In Jellyfin, open your profile, choose Quick Connect and enter:[CR][CR][B]%s[/B]" % started["code"])
+    try:
+        for second in range(0, 600, 3):
+            if box.iscanceled() or monitor.waitForAbort(3):
+                return
+            box.update(100 - second // 6)
+            if seerr.call("auth/jellyfin/quickconnect/check", secret=started["secret"])["authenticated"]:
+                seerr.sign_in(started["secret"])
+                DISCOVER.setProperty("homerows_fetch", "1")
+                notify("Connected")
+                return
+    finally:
+        box.close()
+
+
+def short(value):
+    """$715M rather than $714,844,358, so the line under the title stays short."""
+    if not value:
+        return ""
+    for size, letter in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
+        if value >= size:
+            return "$%s%s" % (("%.1f" % (value / size)).replace(".0", ""), letter)
+    return "$%d" % value
+
+
+def day(text):
+    try:
+        year, month, date = (int(part) for part in text[:10].split("-"))
+        return "%s %d, %d" % (datetime.date(year, month, date).strftime("%B"), date, year) if year > 1900 else text[:10]  # Android has no %-d
+    except ValueError:
+        return ""
+
+
+def released(date):
+    """The release date, marked when it is still to come."""
+    if date[:10] > datetime.date.today().isoformat():
+        return "Releases " + day(date)
+    return day(date)
+
+
+def crew(kind, details):
+    """The people behind the camera and the studios: a heading each, over names that open a page."""
+    people = [("Creator", [(p["name"], "person:%d" % p["id"])]) for p in details.get("createdBy", [])] if kind == "tv" else []
+    jobs = ("Director", "Screenplay", "Writer", "Novel", "Original Music Composer", "Director of Photography")
+    short = {"Original Music Composer": "Music", "Director of Photography": "Photography"}
+    for job in jobs:
+        people += [(short.get(job, job), [(p["name"], "person:%d" % p["id"])]) for p in details["credits"]["crew"] if p.get("job") == job][:2]
+    studios = details.get("networks" if kind == "tv" else "productionCompanies", [])[:2]
+    if studios:
+        where = "discover/tv/network/%d" if kind == "tv" else "discover/movies/studio/%d"
+        names = [(s["name"], "browse:%s=%s" % (where % s["id"], s["name"])) for s in studios]
+        people = people[:7] + [("Network" if kind == "tv" else "Studios", names)]
+    return people[:8]
+
+
+def entry(name, second, picture, path=""):
+    item = xbmcgui.ListItem(name, second, offscreen=True)
+    item.setArt({"thumb": picture})
+    item.setProperty("open", path)
+    return item
+
+
+class Page(xbmcgui.WindowXMLDialog):
+    def prepare(self, kind, tmdb, dbid, episode):
+        self.kind, self.tmdb, self.dbid, self.episode = kind, tmdb, dbid, episode
+        self.details, self.action = None, None
+
+    def set(self, **values):
+        for name, value in values.items():
+            self.setProperty(name, value or "")
+
+    def onInit(self):
+        if getattr(self, "filled", False):
+            return
+        self.filled = True
+        local = library.details(self.kind, self.dbid) if self.dbid else None
+        if local:
+            self.from_library(local)
+        if self.tmdb:
+            try:
+                self.from_seerr(Seerr(), local)
+            except SignedOut:
+                if not local:
+                    self.close()
+                    sign_in()
+                    return
+            except OSError as error:
+                xbmc.log("homerows: Seerr: %r" % error, xbmc.LOGWARNING)
+        self.close_up()
+        if self.focused() not in (CAST, MORE):  # leave a highlight that was moved while this loaded
+            self.setFocusId(PLAY if self.getProperty("play") else REQUEST if self.getProperty("request") else TRAILER)
+
+    def close_up(self):
+        """Bring Cast up by whatever this title lacks. The skin cannot size a list to its
+        contents, so the lines of the description are estimated."""
+        missing = (0 if self.getProperty("file_resolution") else 55) + (0 if self.getProperty("state") else 34)
+        missing += 0 if self.getProperty("tagline") else 38
+        lines = min(4, max(1, math.ceil(len(self.getProperty("plot")) / 108)))
+        missing += (4 - lines) * 42 + (86 if not self.getProperty("crew4job") else 0)
+        self.getControl(HERO).setHeight(max(700, 925 - missing))
+
+    def focused(self):
+        try:
+            return self.getFocusId()
+        except RuntimeError:  # nothing has the focus yet
+            return 0
+
+    def from_library(self, local):
+        art = local["art"]
+        self.set(
+            title=local["title"],
+            year=str(local.get("year") or ""),
+            facts="  ·  ".join(filter(None, ["%d min" % (local["runtime"] / 60) if local.get("runtime") else "", ", ".join(local["genre"][:3])])),
+            plot=local["plot"],
+            poster=art.get("poster"),
+            backdrop=art.get("fanart"),
+        )
+        target = library.target(self.kind, self.dbid, self.episode)
+        if target:
+            self.episode = target["id"]
+            label = "Resume" if target["position"] else "Play"
+            where = " S%d E%d" % (target["season"], target["episode"]) if self.kind == "tv" else ""
+            left = "  ·  %d min left" % ((target["total"] - target["position"]) / 60) if target["position"] else ""
+            self.set(play=label + where + left, restart="From beginning" if target["position"] else "")
+        self.set(episodes="Episodes" if self.kind == "tv" else "")
+        if target:
+            self.file_facts(target["id"])
+
+    def file_facts(self, dbid):
+        """Picture, sound and subtitles of what Play would start."""
+        number = rules.item_id(library.path_of(self.kind, dbid))
+        try:
+            found = rules.describe(jellyfin.streams(number))
+        except (OSError, ValueError, KeyError) as error:
+            xbmc.log("homerows: Jellyfin: %r" % error, xbmc.LOGWARNING)
+            return
+        self.set(**{"file_" + name: value.upper() for name, value in found.items() if name in ("language", "subtitles")})
+        self.set(**{"file_" + name: value for name, value in found.items() if name not in ("language", "subtitles")})
+
+    def from_seerr(self, seerr, local):
+        details = self.details = seerr.call("%s/%d" % (self.kind, self.tmdb))
+        if not local:
+            # reached from somewhere that did not know it is in the library
+            number = ((details.get("mediaInfo") or {}).get("jellyfinMediaId") or "").replace("-", "")
+            self.dbid = library.owned().get(number, 0) if number else 0
+            local = library.details(self.kind, self.dbid) if self.dbid else None
+            if local:
+                self.from_library(local)
+        kind = self.kind
+        status = (details.get("mediaInfo") or {}).get("status", 1)
+        date = details.get("releaseDate") or details.get("firstAirDate") or ""
+        minutes = details.get("runtime") or 0
+        genres = ", ".join(genre["name"] for genre in details["genres"][:3])
+        seasons = details.get("numberOfSeasons") or 0
+        length = "%d min" % minutes if minutes else "%d season%s" % (seasons, "" if seasons == 1 else "s") if seasons else ""
+        self.set(
+            title=details.get("title") or details.get("name"),
+            year=date[:4],
+            facts="  ·  ".join(filter(None, [length, genres, released(date), "Revenue " + short(details.get("revenue")) if details.get("revenue") else "", "Budget " + short(details.get("budget")) if details.get("budget") else ""])),
+            tagline=details.get("tagline"),
+            plot=details.get("overview") or (local or {}).get("plot"),
+            poster=rules.picture(details.get("posterPath"), "w500") or self.getProperty("poster"),
+            backdrop=rules.picture(details.get("backdropPath"), "w1280") or self.getProperty("backdrop"),
+        )
+        for number, (job, names) in enumerate(crew(kind, details)):
+            self.set(**{"crew%djob" % number: job})
+            for letter, (name, opens) in zip("ab", names):
+                self.set(**{"crew%d%s" % (number, letter): name, "crew%d%sopen" % (number, letter): opens})
+        state = rules.STATES.get(status, "")
+        if not state and not local and date[:10] > datetime.date.today().isoformat():
+            state = "Out on " + day(date)
+        can_request = rules.requestable(status) if kind == "movie" else status != rules.BLOCKLISTED and bool(rules.open_seasons(details))
+        self.set(state=state, request=("Request" if kind == "movie" else "Request seasons") if can_request and not (local and kind == "movie") else "")
+        videos = [v for v in details.get("relatedVideos", []) if v.get("site") == "YouTube"]
+        self.trailer = next((v["url"] for kind_ in ("Trailer", "Teaser") for v in videos if v.get("type") == kind_), "")
+        self.set(trailer="Watch trailer" if self.trailer else "")
+        scores.show(self, scores.key(kind, self.tmdb), scores.read(seerr, kind, self.tmdb, details))
+
+        cast = [entry(p["name"], p.get("character", ""), rules.picture(p.get("profilePath"), "w185"), str(p["id"])) for p in details["credits"]["cast"][:20]]
+        self.getControl(CAST).addItems(cast)
+        owned = library.owned()
+        more = []
+        for title in seerr.titles("%s/%d/recommendations" % (kind, self.tmdb)):
+            here = owned.get(title["jellyfin"])
+            path = "%d:%s:%d" % (title["id"], title["type"], here or 0)
+            more.append(entry(title["title"], title["date"][:4], rules.picture(title["poster"], "w342"), path))
+        self.getControl(MORE).addItems(more)
+        self.set(has_cast="1" if cast else "", has_more="1" if more else "")
+
+    def onClick(self, control):
+        if control == CAST:
+            import person  # it opens this page in turn
+
+            person.show(int(self.getControl(CAST).getSelectedItem().getProperty("open")))
+        elif CREW <= control < CREW + 16:
+            number, second = divmod(control - CREW, 2)
+            self.open_crew(self.getProperty("crew%d%sopen" % (number, "ab"[second])))
+        elif control == MORE:
+            tmdb, kind, dbid = self.getControl(MORE).getSelectedItem().getProperty("open").split(":")
+            show(kind, int(tmdb), int(dbid))
+        elif control in (PLAY, RESTART):
+            self.action = "play" if control == PLAY else "restart"
+            self.close()
+        elif control == EPISODES:
+            self.action = "episodes"
+            self.close()
+        elif control == TRAILER:
+            xbmc.executebuiltin("StartAndroidActivity(org.smarttube.stable,android.intent.action.VIEW,,%s)" % self.trailer)
+        elif control == REQUEST:
+            self.request()
+
+    def open_crew(self, opens):
+        kind, value = opens.split(":", 1)
+        if kind == "person":
+            import person
+
+            person.show(int(value))
+            return
+        self.action, self.browse = "browse", value.split("=", 1)
+        self.close()
+
+    def request(self):
+        body = {"mediaType": self.kind, "mediaId": self.tmdb}
+        if self.kind == "tv":
+            open_ = rules.open_seasons(self.details)
+            names = ["%s, %d episodes" % (season["name"], season["episodeCount"]) for season in open_]
+            picked = xbmcgui.Dialog().multiselect("Which seasons?", names)
+            body["seasons"] = [open_[index]["seasonNumber"] for index in picked or []]
+            if not body["seasons"]:
+                return
+        Seerr().call("request", body)
+        DISCOVER.setProperty("homerows_fetch", "1")
+        self.set(request="", state="Requested")
+        notify("Requested " + self.getProperty("title"))
+
+
+def show(kind, tmdb, dbid=0, episode=0):
+    page = Page("script-homerows-info.xml", ADDON.getAddonInfo("path"))
+    page.prepare(kind, tmdb, dbid, episode)
+    page.doModal()
+    action = page.action
+    if not action:
+        return
+    xbmc.executebuiltin("Dialog.Close(all,true)")
+    if action == "browse":
+        path, name = page.browse
+        DISCOVER.setProperty("homerows_list", "plugin://plugin.video.homerows/?" + urllib.parse.urlencode({"list": path}))
+        DISCOVER.setProperty("homerows_list_title", name)
+        xbmc.executebuiltin("ActivateWindow(1191)")
+        return
+    if action == "episodes":
+        xbmc.executebuiltin("ActivateWindow(Videos,videodb://tvshows/titles/%d/,return)" % page.dbid)
+    elif library.claim():
+        library.play("movie" if kind == "movie" else "episode", page.episode if kind == "tv" else page.dbid, action == "play")

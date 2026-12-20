@@ -1,0 +1,48 @@
+# Kodi on the NVIDIA Shield
+
+A home screen for Kodi 21: your own rows from the Jellyfin library, Seerr's Discover rows
+under them, and pages for titles and people laid out like Seerr's.
+
+```text
+kodi/
+├── build.sh               # makes the Sunset skin out of the Estuary inside Kodi
+├── skin/                  # what Sunset changes in Estuary
+├── plugin.video.homerows/ # the rows, the pages, Seerr, scores and the next episode
+└── rules_test.py          # python3 rules_test.py
+```
+
+## Build
+
+`./build.sh <skin.estuary folder> <plugin.video.jellyfin folder> <output folder>`, with
+`nix shell nixpkgs#imagemagick`. It writes `skin.sunset/` and `splash.jpg`.
+
+Estuary is `assets/addons/skin.estuary` inside Kodi's APK. The Jellyfin add-on comes from
+`https://kodi.jellyfin.org`. Neither is kept here.
+
+## Install
+
+There is no install script yet. With Kodi closed, copy into
+`/sdcard/Android/data/org.xbmc.kodi/files/.kodi/`:
+
+1. `skin.sunset/`, `plugin.video.homerows/`, the Jellyfin add-on and what it needs into
+   `addons/`: `script.module.` certifi, chardet, dateutil, idna, requests, six,
+   typing_extensions, urllib3 and websocket, from Kodi's mirror.
+2. `splash.jpg` into `media/`.
+
+Then in Kodi:
+
+- Enable the add-ons and choose the Sunset skin.
+- Sign in to Jellyfin, in "Add-on" mode.
+- Set Home rows' "Address" setting to Seerr's, then choose "Connect Seerr" on the home page
+  and approve the code in Jellyfin.
+- Audio: device and passthrough device "Kodi IEC packer", 7.1 channels, passthrough for
+  AC3, E-AC3, DTS, DTS-HD and TrueHD. Video: adjust refresh rate on start and stop.
+
+YouTube and trailers open SmartTube, which has to be installed.
+
+## What stays on the Shield
+
+The Seerr session, and the Jellyfin add-on's sign-in, which Home rows also reads to ask
+Jellyfin what is in a file.
+
+The score icons are from Seerr (MIT); the marks belong to their owners.

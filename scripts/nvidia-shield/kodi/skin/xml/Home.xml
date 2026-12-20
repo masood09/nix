@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol>5001</defaultcontrol>
+	<backgroundcolor>background</backgroundcolor>
+	<controls>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<texture>special://skin/extras/backgrounds/home.jpg</texture>
+		</control>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<aspectratio>scale</aspectratio>
+			<fadetime>400</fadetime>
+			<texture background="true">$INFO[ListItem.Art(backdrop)]</texture>
+			<visible>!Player.HasVideo + ControlGroup(5000).HasFocus + !String.IsEmpty(ListItem.Art(backdrop))</visible>
+		</control>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<texture>sunset/backdrop-shade.png</texture>
+			<visible>!Player.HasVideo + ControlGroup(5000).HasFocus + !String.IsEmpty(ListItem.Art(backdrop))</visible>
+		</control>
+		<control type="group">
+			<visible>Player.HasVideo</visible>
+			<control type="videowindow">
+				<include>FullScreenDimensions</include>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<texture colordiffuse="D01D1512">colors/white.png</texture>
+			</control>
+		</control>
+		<control type="label">
+			<left>134</left><top>150</top><width>1150</width><height>80</height>
+			<aligny>center</aligny>
+			<font>font52_title</font>
+			<label>$VAR[SunsetTitle]</label>
+		</control>
+		<control type="label">
+			<left>134</left><top>232</top><width>1150</width><height>40</height>
+			<aligny>center</aligny>
+			<font>font27</font>
+			<textcolor>selected</textcolor>
+			<label>$VAR[SunsetFacts]</label>
+		</control>
+		<control type="grouplist">
+			<left>134</left><top>278</top><width>1200</width><height>36</height>
+			<orientation>horizontal</orientation><itemgap>8</itemgap>
+			<include content="SunsetCert"><param name="win" value="Window(Home)"/><param name="when" value="[ControlGroup(5000).HasFocus + String.IsEqual(Window(Home).Property(score.key),ListItem.Property(key))]"/></include>
+			<include content="SunsetTomatoes"><param name="win" value="Window(Home)"/><param name="when" value="[ControlGroup(5000).HasFocus + String.IsEqual(Window(Home).Property(score.key),ListItem.Property(key))]"/></include>
+			<include content="SunsetOthers"><param name="win" value="Window(Home)"/><param name="when" value="[ControlGroup(5000).HasFocus + String.IsEqual(Window(Home).Property(score.key),ListItem.Property(key))]"/></include>
+		</control>
+		<control type="textbox">
+			<left>134</left><top>322</top><width>900</width><height>70</height>
+			<font>font27</font>
+			<label>$VAR[SunsetPlot]</label>
+		</control>
+		<control type="grouplist" id="5000">
+			<left>0</left><top>402</top><width>1920</width><height>678</height>
+			<orientation>vertical</orientation>
+			<itemgap>-60</itemgap>
+			<usecontrolcoords>true</usecontrolcoords>
+			<scrolltime tween="cubic" easing="out">200</scrolltime>
+			<onup>9000</onup>
+			<ondown>noop</ondown>
+			<include content="SunsetWideRow">
+				<param name="id" value="5001"/>
+				<param name="title" value="Continue watching"/>
+				<param name="content" value="plugin://plugin.video.homerows/?row=continue&amp;r=$INFO[Window(Home).Property(homerows)]"/>
+			</include>
+			<include content="SunsetWideRow">
+				<param name="id" value="5002"/>
+				<param name="title" value="Next episodes"/>
+				<param name="content" value="plugin://plugin.video.homerows/?row=next&amp;r=$INFO[Window(Home).Property(homerows)]"/>
+			</include>
+			<control type="button" id="5020">
+				<left>134</left><width>420</width><include>SunsetButton</include>
+				<label>Connect Seerr</label>
+				<onclick>RunPlugin(plugin://plugin.video.homerows/?do=signin)</onclick>
+				<visible>!String.IsEmpty(Window(Home).Property(homerows_signin))</visible>
+			</control>
+			<control type="label" id="5020666">
+				<height>150</height>
+				<visible>!String.IsEmpty(Window(Home).Property(homerows_signin))</visible>
+			</control>
+			<include content="SunsetPosterRow">
+				<param name="id" value="5003"/>
+				<param name="title" value="Trending"/>
+				<param name="content" value="plugin://plugin.video.homerows/?row=trending&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
+			</include>
+			<include content="SunsetPosterRow">
+				<param name="id" value="5004"/>
+				<param name="title" value="Popular movies"/>
+				<param name="content" value="plugin://plugin.video.homerows/?row=movies&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
+			</include>
+			<include content="SunsetWideRow">
+				<param name="id" value="5005"/>
+				<param name="title" value="Movie genres"/>
+				<param name="content" value="plugin://plugin.video.homerows/?row=genres-movie&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
+			</include>
+			<include content="SunsetPosterRow">
+				<param name="id" value="5006"/>
+				<param name="title" value="Upcoming movies"/>
+				<param name="content" value="plugin://plugin.video.homerows/?row=movies-upcoming&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
+			</include>
+			<include content="SunsetTileRow">
+				<param name="id" value="5007"/>
+				<param name="title" value="Studios"/>
+				<param name="content" value="plugin://plugin.video.homerows/?row=studios&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
+			</include>
+			<include content="SunsetPosterRow">
+				<param name="id" value="5008"/>
+				<param name="title" value="Popular series"/>
+				<param name="content" value="plugin://plugin.video.homerows/?row=tv&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
+			</include>
+			<include content="SunsetWideRow">
+				<param name="id" value="5009"/>
+				<param name="title" value="Series genres"/>
+				<param name="content" value="plugin://plugin.video.homerows/?row=genres-tv&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
+			</include>
+			<include content="SunsetPosterRow">
+				<param name="id" value="5010"/>
+				<param name="title" value="Upcoming series"/>
+				<param name="content" value="plugin://plugin.video.homerows/?row=tv-upcoming&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
+			</include>
+			<include content="SunsetTileRow">
+				<param name="id" value="5011"/>
+				<param name="title" value="Networks"/>
+				<param name="content" value="plugin://plugin.video.homerows/?row=networks&amp;r=$INFO[Window(Home).Property(homerows_discover)]"/>
+			</include>
+		</control>
+		<control type="group">
+			<visible>!Library.HasContent(movies) + !Library.HasContent(tvshows)</visible>
+			<control type="label">
+				<left>134</left><top>420</top><width>1200</width><height>50</height>
+				<font>font37</font>
+				<label>Your library is empty. Sign in to Jellyfin to fill it.</label>
+			</control>
+			<control type="button" id="9010">
+				<left>134</left><top>500</top><width>420</width><include>SunsetButton</include>
+				<label>Open Jellyfin</label>
+				<onup>9000</onup>
+				<onclick>RunAddon(plugin.video.jellyfin)</onclick>
+			</control>
+		</control>
+		<include content="SunsetBar"><param name="down" value="5000"/></include>
+	</controls>
+</window>

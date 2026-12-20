@@ -57,6 +57,10 @@ screen; choose OK there. It replaces the settings and rows but keeps the licence
 - `look.sh` always writes 4.74's format. If a later version rejects it, set the look by hand
   and export it again.
 
+## Kodi
+
+Kodi's home screen has its own notes in [`kodi/`](kodi/README.md).
+
 ## Not covered
 
 - Kodi and SmartTube: their logins and settings. A Kodi copy holds passwords,

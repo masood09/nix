@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+	<!-- The label sits over the top 60px of its list, so a row scrolls into view with its title. -->
+	<include name="SunsetRowLabel">
+		<definition>
+			<control type="label" id="$PARAM[id]666">
+				<left>134</left>
+				<width>1200</width>
+				<height>60</height>
+				<aligny>center</aligny>
+				<font>font27</font>
+				<textcolor>white</textcolor>
+				<label>$PARAM[title]</label>
+				<visible>Integer.IsGreater(Container($PARAM[id]).NumItems,0)</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="SunsetCard">
+		<param name="focused">false</param>
+		<param name="logo">false</param>
+		<definition>
+			<control type="image">
+				<left>24</left><top>64</top><width>$PARAM[w]</width><height>$PARAM[h]</height>
+				<texture colordiffuse="primary_background">sunset/mask-$PARAM[shape].png</texture>
+			</control>
+			<control type="image">
+				<left>24</left><top>64</top><width>$PARAM[w]</width><height>$PARAM[h]</height>
+				<aspectratio aligny="center">scale</aspectratio>
+				<texture background="true" diffuse="sunset/mask-$PARAM[shape].png">$PARAM[art]</texture>
+				<visible>!$PARAM[logo]</visible>
+			</control>
+			<control type="textbox">
+				<left>36</left><top>80</top><width>160</width><height>240</height>
+				<font>font25_title</font>
+				<label>$INFO[ListItem.Label]</label>
+				<visible>String.IsEmpty(ListItem.Art(poster)) + !$PARAM[titled] + !$PARAM[logo]</visible>
+			</control>
+			<control type="image">
+				<left>59</left><top>89</top><width>190</width><height>70</height>
+				<aspectratio>keep</aspectratio>
+				<texture background="true">$PARAM[art]</texture>
+				<visible>$PARAM[logo]</visible>
+			</control>
+			<control type="image">
+				<left>164</left><top>72</top><width>36</width><height>36</height>
+				<texture>$INFO[ListItem.Property(badge),sunset/badge-,.png]</texture>
+				<visible>!String.IsEmpty(ListItem.Property(badge))</visible>
+			</control>
+			<control type="group">
+				<visible>$PARAM[titled]</visible>
+				<control type="image">
+					<left>24</left><top>64</top><width>$PARAM[w]</width><height>$PARAM[h]</height>
+					<texture>sunset/shade-$PARAM[shape].png</texture>
+				</control>
+				<control type="label">
+					<left>42</left><top>208</top><width>320</width><height>40</height>
+					<aligny>center</aligny>
+					<font>font25_title</font>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Property(lettered))</visible>
+				</control>
+			</control>
+			<control type="progress">
+				<left>40</left><top>253</top><width>323</width><height>5</height>
+				<texturebg colordiffuse="60EBDBB2">colors/white.png</texturebg>
+				<midtexture colordiffuse="progress">colors/white.png</midtexture>
+				<lefttexture></lefttexture>
+				<righttexture></righttexture>
+				<overlaytexture></overlaytexture>
+				<info>ListItem.Property(percent)</info>
+				<visible>!String.IsEmpty(ListItem.Property(percent)) + $PARAM[titled]</visible>
+			</control>
+			<control type="image">
+				<left>0</left><top>40</top><width>$PARAM[fw]</width><height>$PARAM[fh]</height>
+				<texture>sunset/focus-$PARAM[shape].png</texture>
+				<visible>$PARAM[focused] + Control.HasFocus($PARAM[id])</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="SunsetRow">
+		<param name="logo">false</param>
+		<definition>
+			<include content="SunsetRowLabel">
+				<param name="id" value="$PARAM[id]"/>
+				<param name="title" value="$PARAM[title]"/>
+			</include>
+			<control type="list" id="$PARAM[id]">
+				<left>110</left>
+				<width>1810</width>
+				<height>$PARAM[height]</height>
+				<orientation>horizontal</orientation>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onback>SetFocus(9001)</onback>
+				<preloaditems>2</preloaditems>
+				<visible>Integer.IsGreater(Container($PARAM[id]).NumItems,0) | Container($PARAM[id]).IsUpdating | !String.IsEmpty(Window(Home).Property(homerows_loading))</visible>
+				<itemlayout width="$PARAM[step]" height="$PARAM[height]">
+					<include content="SunsetCard">
+						<param name="id" value="$PARAM[id]"/><param name="logo" value="$PARAM[logo]"/><param name="shape" value="$PARAM[shape]"/><param name="titled" value="$PARAM[titled]"/>
+						<param name="art" value="$PARAM[art]"/><param name="w" value="$PARAM[w]"/><param name="h" value="$PARAM[h]"/>
+						<param name="fw" value="$PARAM[fw]"/><param name="fh" value="$PARAM[fh]"/>
+					</include>
+				</itemlayout>
+				<focusedlayout width="$PARAM[step]" height="$PARAM[height]">
+					<include content="SunsetCard">
+						<param name="focused" value="true"/>
+						<param name="id" value="$PARAM[id]"/><param name="logo" value="$PARAM[logo]"/><param name="shape" value="$PARAM[shape]"/><param name="titled" value="$PARAM[titled]"/>
+						<param name="art" value="$PARAM[art]"/><param name="w" value="$PARAM[w]"/><param name="h" value="$PARAM[h]"/>
+						<param name="fw" value="$PARAM[fw]"/><param name="fh" value="$PARAM[fh]"/>
+					</include>
+				</focusedlayout>
+				<content target="videos" limit="20">$PARAM[content]</content>
+			</control>
+		</definition>
+	</include>
+	<include name="SunsetWideRow">
+		<definition>
+			<include content="SunsetRow">
+				<param name="id" value="$PARAM[id]"/><param name="title" value="$PARAM[title]"/><param name="content" value="$PARAM[content]"/>
+				<param name="shape" value="wide"/><param name="titled" value="true"/><param name="art" value="$INFO[ListItem.Art(card)]"/>
+				<param name="w" value="355"/><param name="h" value="200"/><param name="fw" value="403"/><param name="fh" value="248"/>
+				<param name="step" value="378"/><param name="height" value="346"/>
+			</include>
+		</definition>
+	</include>
+	<include name="SunsetPosterRow">
+		<definition>
+			<include content="SunsetRow">
+				<param name="id" value="$PARAM[id]"/><param name="title" value="$PARAM[title]"/><param name="content" value="$PARAM[content]"/>
+				<param name="shape" value="poster"/><param name="titled" value="false"/><param name="art" value="$INFO[ListItem.Art(poster)]"/>
+				<param name="w" value="184"/><param name="h" value="276"/><param name="fw" value="232"/><param name="fh" value="324"/>
+				<param name="step" value="207"/><param name="height" value="422"/>
+			</include>
+		</definition>
+	</include>
+	<include name="SunsetTileRow">
+		<definition>
+			<include content="SunsetRow">
+				<param name="id" value="$PARAM[id]"/><param name="title" value="$PARAM[title]"/><param name="content" value="$PARAM[content]"/>
+				<param name="shape" value="tile"/><param name="titled" value="false"/><param name="logo" value="true"/><param name="art" value="$INFO[ListItem.Art(card)]"/>
+				<param name="w" value="260"/><param name="h" value="120"/><param name="fw" value="308"/><param name="fh" value="168"/>
+				<param name="step" value="283"/><param name="height" value="266"/>
+			</include>
+		</definition>
+	</include>
+	<!-- A wall of posters with the selected title's details beside it. -->
+	<include name="SunsetWall">
+		<definition>
+			<control type="panel" id="9200">
+				<left>110</left><top>180</top><width>1260</width><height>900</height>
+				<orientation>vertical</orientation>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<onup>$PARAM[up]</onup>
+				<onright>noop</onright>
+				<onleft>noop</onleft>
+				<onback>$PARAM[back]</onback>
+				<preloaditems>2</preloaditems>
+				<itemlayout width="207" height="299">
+					<include content="SunsetCard">
+						<param name="id" value="9200"/><param name="shape" value="poster"/><param name="titled" value="false"/><param name="art" value="$INFO[ListItem.Art(poster)]"/>
+						<param name="w" value="184"/><param name="h" value="276"/><param name="fw" value="232"/><param name="fh" value="324"/>
+					</include>
+				</itemlayout>
+				<focusedlayout width="207" height="299">
+					<include content="SunsetCard">
+						<param name="focused" value="true"/>
+						<param name="id" value="9200"/><param name="shape" value="poster"/><param name="titled" value="false"/><param name="art" value="$INFO[ListItem.Art(poster)]"/>
+						<param name="w" value="184"/><param name="h" value="276"/><param name="fw" value="232"/><param name="fh" value="324"/>
+					</include>
+				</focusedlayout>
+				<content target="videos" sortby="$PARAM[sort]">$PARAM[content]</content>
+			</control>
+			<control type="label">
+				<left>134</left><top>244</top><width>900</width><height>60</height>
+				<font>font37</font><textcolor>grey</textcolor>
+				<label>Loading...</label>
+				<visible>Container(9200).IsUpdating + !Integer.IsGreater(Container(9200).NumItems,0)</visible>
+			</control>
+			<control type="group">
+				<left>1410</left><top>244</top>
+				<control type="textbox">
+					<width>382</width><height>130</height>
+					<font>font45_title</font>
+					<label>$INFO[Container(9200).ListItem.Label]</label>
+				</control>
+				<control type="textbox">
+					<top>140</top><width>382</width><height>80</height>
+					<font>font27</font><textcolor>selected</textcolor>
+					<label>$VAR[SunsetWallFacts]</label>
+				</control>
+		<control type="grouplist">
+			<left>0</left><top>222</top><width>382</width><height>36</height>
+			<orientation>horizontal</orientation><itemgap>8</itemgap>
+			<include content="SunsetCert"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
+			<include content="SunsetTomatoes"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
+		</control>
+		<control type="grouplist">
+			<left>0</left><top>266</top><width>382</width><height>36</height>
+			<orientation>horizontal</orientation><itemgap>8</itemgap>
+			<include content="SunsetOthers"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
+		</control>
+				<control type="textbox">
+					<top>318</top><width>382</width><height>320</height>
+					<font>font12</font>
+					<label>$INFO[Container(9200).ListItem.Plot]</label>
+				</control>
+				
+			</control>
+		</definition>
+	</include>
+	<include name="SunsetCert">
+		<param name="when">true</param>
+		<definition>
+			<control type="label">
+				<width>auto</width><height>36</height><aligny>center</aligny><font>font27</font>
+				<label>$INFO[$PARAM[win].Property(score.cert)]</label>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.cert))</visible>
+			</control>
+			<control type="image">
+				<width>18</width><height>36</height>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.cert))</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="SunsetTomatoes">
+		<param name="when">true</param>
+		<definition>
+			<control type="image">
+				<width>36</width><height>36</height><aspectratio>keep</aspectratio>
+				<texture>$INFO[$PARAM[win].Property(score.rt_icon),scores/,.png]</texture>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.rt))</visible>
+			</control>
+			<control type="label">
+				<width>auto</width><height>36</height><aligny>center</aligny><font>font27</font>
+				<label>$INFO[$PARAM[win].Property(score.rt)]</label>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.rt))</visible>
+			</control>
+			<control type="image">
+				<width>18</width><height>36</height>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.rt))</visible>
+			</control>
+			<control type="image">
+				<width>36</width><height>36</height><aspectratio>keep</aspectratio>
+				<texture>$INFO[$PARAM[win].Property(score.aud_icon),scores/,.png]</texture>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.aud))</visible>
+			</control>
+			<control type="label">
+				<width>auto</width><height>36</height><aligny>center</aligny><font>font27</font>
+				<label>$INFO[$PARAM[win].Property(score.aud)]</label>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.aud))</visible>
+			</control>
+			<control type="image">
+				<width>18</width><height>36</height>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.aud))</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="SunsetOthers">
+		<param name="when">true</param>
+		<definition>
+			<control type="image">
+				<width>36</width><height>36</height><aspectratio>keep</aspectratio>
+				<texture>scores/imdb.png</texture>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.imdb))</visible>
+			</control>
+			<control type="label">
+				<width>auto</width><height>36</height><aligny>center</aligny><font>font27</font>
+				<label>$INFO[$PARAM[win].Property(score.imdb)]</label>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.imdb))</visible>
+			</control>
+			<control type="image">
+				<width>18</width><height>36</height>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.imdb))</visible>
+			</control>
+			<control type="image">
+				<width>36</width><height>36</height><aspectratio>keep</aspectratio>
+				<texture>scores/tmdb.png</texture>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.tmdb))</visible>
+			</control>
+			<control type="label">
+				<width>auto</width><height>36</height><aligny>center</aligny><font>font27</font>
+				<label>$INFO[$PARAM[win].Property(score.tmdb)]</label>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.tmdb))</visible>
+			</control>
+			<control type="image">
+				<width>18</width><height>36</height>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.tmdb))</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="SunsetButton">
+		<height>64</height>
+		<align>center</align>
+		<font>font27</font>
+		<focusedcolor>FF241A14</focusedcolor>
+		<texturefocus colordiffuse="selected" border="27">sunset/pill.png</texturefocus>
+		<texturenofocus colordiffuse="FF3C2F2A" border="27">sunset/pill.png</texturenofocus>
+	</include>
+	<include name="SunsetMenuButton">
+		<param name="here">false</param>
+		<definition>
+			<control type="button" id="$PARAM[id]">
+				<width>auto</width>
+				<height>56</height>
+				<font>font30_title</font>
+				<textcolor>grey</textcolor>
+				<focusedcolor>selected</focusedcolor>
+				<textoffsetx>0</textoffsetx>
+				<texturefocus></texturefocus>
+				<texturenofocus></texturenofocus>
+				<label>$PARAM[label]</label>
+				<onclick>$PARAM[action]</onclick>
+			</control>
+		</definition>
+	</include>
+	<include name="SunsetBar">
+		<definition>
+			<control type="grouplist" id="9000">
+				<left>134</left><top>54</top><width>1150</width><height>56</height>
+				<orientation>horizontal</orientation>
+				<itemgap>46</itemgap>
+				<ondown>$PARAM[down]</ondown>
+				<include content="SunsetMenuButton"><param name="id" value="9001"/><param name="label" value="Home"/><param name="action" value="ActivateWindow(Home)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9002"/><param name="label" value="My library"/><param name="action" value="ActivateWindow(1190)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9003"/><param name="label" value="YouTube"/><param name="action" value="StartAndroidActivity(org.smarttube.stable)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9004"/><param name="label" value="$LOCALIZE[137]"/><param name="action" value="ActivateWindow(1107)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9005"/><param name="label" value="$LOCALIZE[5]"/><param name="action" value="ActivateWindow(Settings)"/></include>
+			</control>
+			<control type="label">
+				<right>128</right><top>54</top><width>600</width><height>56</height>
+				<align>right</align><aligny>center</aligny>
+				<font>font13</font>
+				<label>$INFO[System.Date(ddd)], $INFO[System.Date(mmm d yyyy)]  $INFO[System.Time]</label>
+			</control>
+		</definition>
+	</include>
+	<!-- The focused row decides what the top of the page says; from the menu it is the first row. -->
+	<variable name="SunsetTitle">
+		<value condition="ControlGroup(5000).HasFocus">$INFO[ListItem.Label]</value>
+		<value condition="Integer.IsGreater(Container(5001).NumItems,0)">$INFO[Container(5001).ListItem.Label]</value>
+		<value>$INFO[Container(5003).ListItem.Label]</value>
+	</variable>
+	<variable name="SunsetFacts">
+		<value condition="ControlGroup(5000).HasFocus">$INFO[ListItem.Property(facts)]</value>
+		<value condition="Integer.IsGreater(Container(5001).NumItems,0)">$INFO[Container(5001).ListItem.Property(facts)]</value>
+		<value>$INFO[Container(5003).ListItem.Property(facts)]</value>
+	</variable>
+	<variable name="SunsetPlot">
+		<value condition="ControlGroup(5000).HasFocus">$INFO[ListItem.Plot]</value>
+		<value condition="Integer.IsGreater(Container(5001).NumItems,0)">$INFO[Container(5001).ListItem.Plot]</value>
+		<value>$INFO[Container(5003).ListItem.Plot]</value>
+	</variable>
+	<variable name="SunsetWallFacts">
+		<value condition="!String.IsEmpty(Container(9200).ListItem.Property(facts))">$INFO[Container(9200).ListItem.Property(facts)]</value>
+		<value>$INFO[Container(9200).ListItem.Year,,  ·  ]$INFO[Container(9200).ListItem.Duration(m),, min]$INFO[Container(9200).ListItem.Rating,  ·  ]</value>
+	</variable>
+</includes>

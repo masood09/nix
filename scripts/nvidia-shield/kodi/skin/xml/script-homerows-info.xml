@@ -1,0 +1,457 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="false">24</defaultcontrol>
+	<controls>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<texture colordiffuse="background">colors/white.png</texture>
+		</control>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<aspectratio>scale</aspectratio>
+			<fadetime>200</fadetime>
+			<texture background="true" colordiffuse="48FFFFFF">$INFO[Window.Property(backdrop)]</texture>
+		</control>
+		<control type="grouplist" id="100">
+			<left>0</left><top>0</top><width>1920</width><height>1080</height>
+			<orientation>vertical</orientation><itemgap>0</itemgap><scrolltime>200</scrolltime>
+			<usecontrolcoords>true</usecontrolcoords>
+			<control type="group" id="90">
+				<width>1920</width><height>925</height>
+				<control type="image">
+					<left>80</left><top>60</top><width>390</width><height>585</height>
+					<aspectratio aligny="top">scale</aspectratio>
+					<texture background="true" diffuse="sunset/mask-poster.png" fallback="DefaultVideo.png">$INFO[Window.Property(poster)]</texture>
+				</control>
+				<control type="label">
+					<left>520</left><top>60</top><width>1320</width><height>80</height><font>font52_title</font><aligny>center</aligny>
+					<label>$INFO[Window.Property(title)]$INFO[Window.Property(year), (,)]</label><scroll>true</scroll>
+				</control>
+				<control type="label">
+					<left>520</left><top>148</top><width>1320</width><height>40</height><font>font27</font><textcolor>grey</textcolor>
+					<label>$INFO[Window.Property(facts)]</label><scroll>true</scroll>
+				</control>
+		<control type="grouplist">
+			<left>520</left><top>206</top><width>1300</width><height>36</height>
+			<orientation>horizontal</orientation><itemgap>8</itemgap>
+			<include content="SunsetCert"><param name="win" value="Window"/><param name="when" value="true"/></include>
+			<include content="SunsetTomatoes"><param name="win" value="Window"/><param name="when" value="true"/></include>
+			<include content="SunsetOthers"><param name="win" value="Window"/><param name="when" value="true"/></include>
+		</control>
+				<!-- A list, so that whatever a title lacks closes up and the gaps stay the same. -->
+				<control type="grouplist" id="8">
+					<left>520</left><top>262</top><width>1360</width><height>700</height>
+					<orientation>vertical</orientation><itemgap>0</itemgap><usecontrolcoords>true</usecontrolcoords>
+					<ondown>700</ondown>
+					<control type="group">
+						<width>1360</width><height>85</height>
+						<visible>!String.IsEmpty(Window.Property(file_resolution))</visible>
+				<control type="grouplist">
+					<left>0</left><top>7</top><width>1360</width><height>22</height>
+					<orientation>horizontal</orientation><itemgap>12</itemgap><usecontrolcoords>true</usecontrolcoords>
+					<control type="image">
+						<top>-7</top><width>84</width><height>36</height><aspectratio align="left">keep</aspectratio>
+						<texture>$INFO[Window.Property(file_resolution),flags/videoresolution/,.png]</texture>
+						<visible>!String.IsEmpty(Window.Property(file_resolution))</visible>
+					</control>
+					<control type="image">
+						<top>-7</top><width>84</width><height>36</height><aspectratio align="left">keep</aspectratio>
+						<texture>$INFO[Window.Property(file_hdr),flags/videohdr/,.png]</texture>
+						<visible>!String.IsEmpty(Window.Property(file_hdr))</visible>
+					</control>
+					<control type="image">
+						<top>-7</top><width>84</width><height>36</height><aspectratio align="left">keep</aspectratio>
+						<texture>$INFO[Window.Property(file_vcodec),flags/videocodec/,.png]</texture>
+						<visible>!String.IsEmpty(Window.Property(file_vcodec))</visible>
+					</control>
+					<control type="image">
+						<top>-7</top><width>84</width><height>36</height><aspectratio align="left">keep</aspectratio>
+						<texture>$INFO[Window.Property(file_acodec),flags/audiocodec/,.png]</texture>
+						<visible>!String.IsEmpty(Window.Property(file_acodec))</visible>
+					</control>
+					<control type="image">
+						<top>-7</top><width>84</width><height>36</height><aspectratio align="left">keep</aspectratio>
+						<texture>$INFO[Window.Property(file_channels),flags/audiochannel/,.png]</texture>
+						<visible>!String.IsEmpty(Window.Property(file_channels))</visible>
+					</control>
+					<control type="button">
+						<top>0</top><width>auto</width><height>22</height><textoffsetx>16</textoffsetx><align>center</align><aligny>center</aligny><font>font_badge</font>
+						<texturenofocus border="9,4,9,4">sunset/box.png</texturenofocus>
+						<label>ATMOS</label><enable>false</enable><disabledcolor>FFFFFFFF</disabledcolor>
+						<visible>!String.IsEmpty(Window.Property(file_atmos))</visible>
+					</control>
+					<control type="image">
+						<top>0</top><width>39</width><height>22</height><aspectratio>keep</aspectratio>
+						<texture>sunset/speaker.png</texture>
+						<visible>!String.IsEmpty(Window.Property(file_language))</visible>
+					</control>
+					<control type="button">
+						<top>0</top><width>auto</width><height>22</height><textoffsetx>16</textoffsetx><align>center</align><aligny>center</aligny><font>font_badge</font>
+						<texturenofocus border="9,4,9,4">sunset/box.png</texturenofocus>
+						<label>$INFO[Window.Property(file_language)]</label><enable>false</enable><disabledcolor>FFFFFFFF</disabledcolor>
+						<visible>!String.IsEmpty(Window.Property(file_language))</visible>
+					</control>
+					<control type="image">
+						<top>0</top><width>39</width><height>22</height><aspectratio>keep</aspectratio>
+						<texture>sunset/cc.png</texture>
+						<visible>!String.IsEmpty(Window.Property(file_subtitles))</visible>
+					</control>
+					<control type="button">
+						<top>0</top><width>auto</width><height>22</height><textoffsetx>16</textoffsetx><align>center</align><aligny>center</aligny><font>font_badge</font>
+						<texturenofocus border="9,4,9,4">sunset/box.png</texturenofocus>
+						<label>$INFO[Window.Property(file_subtitles)]</label><enable>false</enable><disabledcolor>FFFFFFFF</disabledcolor>
+						<visible>!String.IsEmpty(Window.Property(file_subtitles))</visible>
+					</control>
+				</control>
+					</control>
+					<control type="image">
+						<width>10</width><height>30</height>
+						<visible>String.IsEmpty(Window.Property(file_resolution))</visible>
+					</control>
+				<control type="grouplist" id="9">
+					<width>1340</width><height>64</height>
+					<orientation>horizontal</orientation><itemgap>14</itemgap>
+					<ondown>700</ondown>
+					<control type="button" id="20">
+						<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
+						<label>$INFO[Window.Property(play)]</label>
+						<visible>!String.IsEmpty(Window.Property(play))</visible>
+					</control>
+					<control type="button" id="21">
+						<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
+						<label>$INFO[Window.Property(restart)]</label>
+						<visible>!String.IsEmpty(Window.Property(restart))</visible>
+					</control>
+					<control type="button" id="22">
+						<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
+						<label>$INFO[Window.Property(request)]</label>
+						<visible>!String.IsEmpty(Window.Property(request))</visible>
+					</control>
+					<control type="button" id="23">
+						<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
+						<label>$INFO[Window.Property(episodes)]</label>
+						<visible>!String.IsEmpty(Window.Property(episodes))</visible>
+					</control>
+					<control type="button" id="24">
+						<include>SunsetButton</include><width>auto</width><textoffsetx>36</textoffsetx>
+						<label>$INFO[Window.Property(trailer)]</label>
+						<visible>!String.IsEmpty(Window.Property(trailer))</visible>
+					</control>
+				</control>
+					<control type="image">
+						<width>10</width><height>48</height>
+					</control>
+					<control type="label">
+						<width>1310</width><height>34</height><font>font27</font><textcolor>FFB8BB26</textcolor>
+						<label>$INFO[Window.Property(state)]</label>
+						<visible>!String.IsEmpty(Window.Property(state))</visible>
+					</control>
+					<control type="label">
+						<width>1310</width><height>38</height><font>font27</font><textcolor>selected</textcolor>
+						<label>[I]$INFO[Window.Property(tagline)][/I]</label>
+						<visible>!String.IsEmpty(Window.Property(tagline))</visible>
+					</control>
+					<control type="textbox">
+						<width>1310</width><height max="170">auto</height><font>font13</font>
+						<label>$INFO[Window.Property(plot)]</label>
+						<autoscroll delay="6000" time="3000" repeat="10000">true</autoscroll>
+					</control>
+					<control type="image">
+						<width>10</width><height>32</height>
+					</control>
+					<control type="group">
+						<width>1340</width><height>180</height><defaultcontrol>700</defaultcontrol>
+							<control type="label">
+								<left>0</left><top>0</top><width>300</width><height>30</height><font>font12</font>
+								<label>[B]$INFO[Window.Property(crew0job)][/B]</label>
+							</control>
+							<control type="grouplist" id="700">
+								<left>0</left><top>32</top><width>660</width><height>32</height>
+								<orientation>horizontal</orientation><itemgap>24</itemgap>
+								<onup>9</onup><ondown>704</ondown><onleft>700</onleft><onright>701</onright>
+								<visible>!String.IsEmpty(Window.Property(crew0job))</visible>
+								<control type="button" id="600">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew0a)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew0a))</visible>
+								</control>
+								<control type="button" id="601">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew0b)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew0b))</visible>
+								</control>
+							</control>
+							<control type="label">
+								<left>334</left><top>0</top><width>300</width><height>30</height><font>font12</font>
+								<label>[B]$INFO[Window.Property(crew1job)][/B]</label>
+							</control>
+							<control type="grouplist" id="701">
+								<left>334</left><top>32</top><width>660</width><height>32</height>
+								<orientation>horizontal</orientation><itemgap>24</itemgap>
+								<onup>9</onup><ondown>705</ondown><onleft>700</onleft><onright>702</onright>
+								<visible>!String.IsEmpty(Window.Property(crew1job))</visible>
+								<control type="button" id="602">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew1a)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew1a))</visible>
+								</control>
+								<control type="button" id="603">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew1b)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew1b))</visible>
+								</control>
+							</control>
+							<control type="label">
+								<left>668</left><top>0</top><width>300</width><height>30</height><font>font12</font>
+								<label>[B]$INFO[Window.Property(crew2job)][/B]</label>
+							</control>
+							<control type="grouplist" id="702">
+								<left>668</left><top>32</top><width>660</width><height>32</height>
+								<orientation>horizontal</orientation><itemgap>24</itemgap>
+								<onup>9</onup><ondown>706</ondown><onleft>701</onleft><onright>703</onright>
+								<visible>!String.IsEmpty(Window.Property(crew2job))</visible>
+								<control type="button" id="604">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew2a)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew2a))</visible>
+								</control>
+								<control type="button" id="605">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew2b)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew2b))</visible>
+								</control>
+							</control>
+							<control type="label">
+								<left>1002</left><top>0</top><width>300</width><height>30</height><font>font12</font>
+								<label>[B]$INFO[Window.Property(crew3job)][/B]</label>
+							</control>
+							<control type="grouplist" id="703">
+								<left>1002</left><top>32</top><width>326</width><height>32</height>
+								<orientation>horizontal</orientation><itemgap>24</itemgap>
+								<onup>9</onup><ondown>707</ondown><onleft>702</onleft><onright>704</onright>
+								<visible>!String.IsEmpty(Window.Property(crew3job))</visible>
+								<control type="button" id="606">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew3a)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew3a))</visible>
+								</control>
+								<control type="button" id="607">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew3b)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew3b))</visible>
+								</control>
+							</control>
+							<control type="label">
+								<left>0</left><top>86</top><width>300</width><height>30</height><font>font12</font>
+								<label>[B]$INFO[Window.Property(crew4job)][/B]</label>
+							</control>
+							<control type="grouplist" id="704">
+								<left>0</left><top>118</top><width>660</width><height>32</height>
+								<orientation>horizontal</orientation><itemgap>24</itemgap>
+								<onup>700</onup><ondown>300</ondown><onleft>703</onleft><onright>705</onright>
+								<visible>!String.IsEmpty(Window.Property(crew4job))</visible>
+								<control type="button" id="608">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew4a)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew4a))</visible>
+								</control>
+								<control type="button" id="609">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew4b)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew4b))</visible>
+								</control>
+							</control>
+							<control type="label">
+								<left>334</left><top>86</top><width>300</width><height>30</height><font>font12</font>
+								<label>[B]$INFO[Window.Property(crew5job)][/B]</label>
+							</control>
+							<control type="grouplist" id="705">
+								<left>334</left><top>118</top><width>660</width><height>32</height>
+								<orientation>horizontal</orientation><itemgap>24</itemgap>
+								<onup>701</onup><ondown>300</ondown><onleft>704</onleft><onright>706</onright>
+								<visible>!String.IsEmpty(Window.Property(crew5job))</visible>
+								<control type="button" id="610">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew5a)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew5a))</visible>
+								</control>
+								<control type="button" id="611">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew5b)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew5b))</visible>
+								</control>
+							</control>
+							<control type="label">
+								<left>668</left><top>86</top><width>300</width><height>30</height><font>font12</font>
+								<label>[B]$INFO[Window.Property(crew6job)][/B]</label>
+							</control>
+							<control type="grouplist" id="706">
+								<left>668</left><top>118</top><width>660</width><height>32</height>
+								<orientation>horizontal</orientation><itemgap>24</itemgap>
+								<onup>702</onup><ondown>300</ondown><onleft>705</onleft><onright>707</onright>
+								<visible>!String.IsEmpty(Window.Property(crew6job))</visible>
+								<control type="button" id="612">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew6a)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew6a))</visible>
+								</control>
+								<control type="button" id="613">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew6b)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew6b))</visible>
+								</control>
+							</control>
+							<control type="label">
+								<left>1002</left><top>86</top><width>300</width><height>30</height><font>font12</font>
+								<label>[B]$INFO[Window.Property(crew7job)][/B]</label>
+							</control>
+							<control type="grouplist" id="707">
+								<left>1002</left><top>118</top><width>326</width><height>32</height>
+								<orientation>horizontal</orientation><itemgap>24</itemgap>
+								<onup>703</onup><ondown>300</ondown><onleft>706</onleft><onright>707</onright>
+								<visible>!String.IsEmpty(Window.Property(crew7job))</visible>
+								<control type="button" id="614">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew7a)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew7a))</visible>
+								</control>
+								<control type="button" id="615">
+									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
+									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<label>$INFO[Window.Property(crew7b)]</label>
+									<visible>!String.IsEmpty(Window.Property(crew7b))</visible>
+								</control>
+							</control>
+					</control>
+				</control>
+			</control>
+			<control type="group">
+				<width>1920</width><height>380</height>
+				<visible>!String.IsEmpty(Window.Property(has_cast))</visible>
+				<control type="label">
+					<left>80</left><top>0</top><width>800</width><height>50</height><font>font30_title</font>
+					<label>Cast</label>
+				</control>
+				<control type="list" id="300">
+					<onup>700</onup><ondown>400</ondown>
+					<left>56</left><top>50</top><width>1864</width><height>320</height>
+					<orientation>horizontal</orientation><scrolltime>200</scrolltime>
+					<itemlayout width="197" height="320">
+						<control type="image">
+							<left>24</left><top>10</top><width>150</width><height>225</height>
+							<aspectratio aligny="top">scale</aspectratio>
+							<texture background="true" diffuse="sunset/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
+						</control>
+						<control type="label">
+							<left>24</left><top>242</top><width>160</width><height>30</height><font>font12</font>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<control type="label">
+							<left>24</left><top>272</top><width>160</width><height>30</height><font>font10</font><textcolor>grey</textcolor>
+							<label>$INFO[ListItem.Label2]</label>
+						</control>
+					</itemlayout>
+					<focusedlayout width="197" height="320">
+						<control type="image">
+							<left>24</left><top>10</top><width>150</width><height>225</height>
+							<aspectratio aligny="top">scale</aspectratio>
+							<texture background="true" diffuse="sunset/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
+						</control>
+						<control type="label">
+							<left>24</left><top>242</top><width>160</width><height>30</height><font>font12</font>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<control type="label">
+							<left>24</left><top>272</top><width>160</width><height>30</height><font>font10</font><textcolor>grey</textcolor>
+							<label>$INFO[ListItem.Label2]</label>
+						</control>
+						<control type="image">
+							<left>4</left><top>-10</top><width>189</width><height>264</height>
+							<texture>sunset/focus-poster.png</texture>
+							<visible>Control.HasFocus(300)</visible>
+						</control>
+					</focusedlayout>
+				</control>
+			</control>
+			<control type="group">
+				<width>1920</width><height>380</height>
+				<visible>!String.IsEmpty(Window.Property(has_more))</visible>
+				<control type="label">
+					<left>80</left><top>0</top><width>800</width><height>50</height><font>font30_title</font>
+					<label>Recommendations</label>
+				</control>
+				<control type="list" id="400">
+					<onup>300</onup><ondown>noop</ondown>
+					<left>56</left><top>50</top><width>1864</width><height>320</height>
+					<orientation>horizontal</orientation><scrolltime>200</scrolltime>
+					<itemlayout width="197" height="320">
+						<control type="image">
+							<left>24</left><top>10</top><width>150</width><height>225</height>
+							<aspectratio aligny="top">scale</aspectratio>
+							<texture background="true" diffuse="sunset/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
+						</control>
+						<control type="label">
+							<left>24</left><top>242</top><width>160</width><height>30</height><font>font12</font>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<control type="label">
+							<left>24</left><top>272</top><width>160</width><height>30</height><font>font10</font><textcolor>grey</textcolor>
+							<label>$INFO[ListItem.Label2]</label>
+						</control>
+					</itemlayout>
+					<focusedlayout width="197" height="320">
+						<control type="image">
+							<left>24</left><top>10</top><width>150</width><height>225</height>
+							<aspectratio aligny="top">scale</aspectratio>
+							<texture background="true" diffuse="sunset/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
+						</control>
+						<control type="label">
+							<left>24</left><top>242</top><width>160</width><height>30</height><font>font12</font>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<control type="label">
+							<left>24</left><top>272</top><width>160</width><height>30</height><font>font10</font><textcolor>grey</textcolor>
+							<label>$INFO[ListItem.Label2]</label>
+						</control>
+						<control type="image">
+							<left>4</left><top>-10</top><width>189</width><height>264</height>
+							<texture>sunset/focus-poster.png</texture>
+							<visible>Control.HasFocus(400)</visible>
+						</control>
+					</focusedlayout>
+				</control>
+			</control>
+		</control>
+	</controls>
+</window>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="window" id="1190">
+	<defaultcontrol always="true">9100</defaultcontrol>
+	<backgroundcolor>background</backgroundcolor>
+	<controls>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<texture>special://skin/extras/backgrounds/primary.jpg</texture>
+		</control>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<aspectratio>scale</aspectratio>
+			<fadetime>400</fadetime>
+			<texture background="true" colordiffuse="48FFFFFF">$INFO[Container(9200).ListItem.Art(backdrop)]</texture>
+			<visible>!Player.HasVideo + true + !String.IsEmpty(Container(9200).ListItem.Art(backdrop))</visible>
+		</control>
+		<control type="list" id="9100">
+			<left>134</left><top>140</top><width>1500</width><height>56</height>
+			<orientation>horizontal</orientation>
+			<onup>9000</onup>
+			<ondown>9200</ondown>
+			<itemlayout width="220" height="56">
+				<control type="label">
+					<width>205</width><height>56</height><align>center</align><aligny>center</aligny>
+					<font>font27</font><textcolor>grey</textcolor><label>$INFO[ListItem.Label]</label>
+				</control>
+			</itemlayout>
+			<focusedlayout width="220" height="56">
+				<control type="image">
+					<width>205</width><height>56</height>
+					<texture colordiffuse="selected" border="27">sunset/pill.png</texture>
+					<visible>Control.HasFocus(9100)</visible>
+				</control>
+				<control type="image">
+					<width>205</width><height>56</height>
+					<texture colordiffuse="button_focus" border="27">sunset/pill.png</texture>
+					<visible>!Control.HasFocus(9100)</visible>
+				</control>
+				<control type="label">
+					<width>205</width><height>56</height><align>center</align><aligny>center</aligny>
+					<font>font27</font><textcolor>FF241A14</textcolor><label>$INFO[ListItem.Label]</label>
+					<visible>Control.HasFocus(9100)</visible>
+				</control>
+				<control type="label">
+					<width>205</width><height>56</height><align>center</align><aligny>center</aligny>
+					<font>font27</font><label>$INFO[ListItem.Label]</label>
+					<visible>!Control.HasFocus(9100)</visible>
+				</control>
+			</focusedlayout>
+			<content>
+				<item><label>Recently added</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=added</property></item>
+				<item><label>$LOCALIZE[342]</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=all-movies</property></item>
+				<item><label>$LOCALIZE[20343]</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=all-shows</property></item>
+				<item><label>$LOCALIZE[20434]</label><onclick>SetFocus(9200)</onclick><property name="path">videodb://movies/sets/</property></item>
+				<item><label>$LOCALIZE[16101]</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=unwatched</property></item>
+				<item><label>Requested</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=requests</property></item>
+			</content>
+		</control>
+		<include content="SunsetWall">
+			<param name="up" value="9100"/><param name="back" value="SetFocus(9100)"/><param name="sort" value=""/>
+			<param name="content" value="$INFO[Container(9100).ListItem.Property(path)]"/>
+		</include>
+		<include content="SunsetBar"><param name="down" value="9100"/></include>
+	</controls>
+</window>
