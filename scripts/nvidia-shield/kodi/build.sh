@@ -74,4 +74,8 @@ magick -size 60x44 xc:none -fill white -draw "polygon 4,15 16,15 30,3 30,41 16,2
     -draw "arc 26,14 42,30 -55,55" -draw "arc 24,4 54,40 -55,55" "$art/speaker.png"
 magick -size 60x44 xc:none -fill none -stroke white -strokewidth 6 \
     -draw "arc 5,9 30,35 45,315" -draw "arc 33,9 58,35 45,315" "$art/subtitles.png"
+# The library's posters load after its page opens; move to the first once they are there.
+sed -i 's|</timers>|    <timer>\n        <name>library_first_card</name>\n        <start reset="true">Window.IsActive(1190) + Integer.IsGreater(Container(9200).NumItems,0)</start>\n        <stop>!Window.IsActive(1190)</stop>\n        <onstart>SetFocus(9200,0,absolute)</onstart>\n    </timer>\n</timers>|' "$out/xml/Timers.xml"
+grep -q library_first_card "$out/xml/Timers.xml"
+
 echo "built $out"

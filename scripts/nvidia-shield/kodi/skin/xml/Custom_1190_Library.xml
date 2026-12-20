@@ -1,17 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window type="window" id="1190">
-	<defaultcontrol always="true">9100</defaultcontrol>
+	<defaultcontrol always="true">9200</defaultcontrol>
 	<backgroundcolor>background</backgroundcolor>
 	<controls>
 		<control type="image">
 			<include>FullScreenDimensions</include>
 			<texture>special://skin/extras/backgrounds/primary.jpg</texture>
 		</control>
+		<!-- The faint artwork must not mix with the wallpaper. -->
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<texture colordiffuse="background">colors/white.png</texture>
+			<visible>!String.IsEmpty(Container(9200).ListItem.Art(backdrop))</visible>
+		</control>
 		<control type="image">
 			<include>FullScreenDimensions</include>
 			<aspectratio>scale</aspectratio>
 			<fadetime>400</fadetime>
-			<texture background="true" colordiffuse="48FFFFFF">$INFO[Container(9200).ListItem.Art(backdrop)]</texture>
+			<texture background="true" colordiffuse="60FFFFFF">$INFO[Container(9200).ListItem.Art(backdrop)]</texture>
 			<visible>!Player.HasVideo + true + !String.IsEmpty(Container(9200).ListItem.Art(backdrop))</visible>
 		</control>
 		<control type="list" id="9100">

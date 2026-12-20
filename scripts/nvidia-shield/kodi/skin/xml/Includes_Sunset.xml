@@ -148,7 +148,7 @@
 	<include name="SunsetWall">
 		<definition>
 			<control type="panel" id="9200">
-				<left>110</left><top>180</top><width>1260</width><height>900</height>
+				<left>110</left><top>180</top><width>1040</width><height>900</height>
 				<orientation>vertical</orientation>
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
 				<onup>$PARAM[up]</onup>
@@ -177,35 +177,29 @@
 				<label>Loading...</label>
 				<visible>Container(9200).IsUpdating + !Integer.IsGreater(Container(9200).NumItems,0)</visible>
 			</control>
-			<control type="group">
-				<left>1410</left><top>244</top>
+			<!-- A list, so that each part starts right under the one above, however long it is. -->
+			<control type="grouplist">
+				<left>1205</left><top>244</top><width>660</width><height>720</height>
+				<orientation>vertical</orientation><itemgap>16</itemgap>
 				<control type="textbox">
-					<width>382</width><height>130</height>
-					<font>font45_title</font>
+					<width>660</width><height max="124">auto</height><font>font45_title</font>
 					<label>$INFO[Container(9200).ListItem.Label]</label>
 				</control>
 				<control type="textbox">
-					<top>140</top><width>382</width><height>80</height>
-					<font>font27</font><textcolor>selected</textcolor>
+					<width>660</width><height max="84">auto</height><font>font27</font><textcolor>selected</textcolor>
 					<label>$VAR[SunsetWallFacts]</label>
 				</control>
-		<control type="grouplist">
-			<left>0</left><top>222</top><width>382</width><height>36</height>
-			<orientation>horizontal</orientation><itemgap>8</itemgap>
-			<include content="SunsetCert"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
-			<include content="SunsetTomatoes"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
-		</control>
-		<control type="grouplist">
-			<left>0</left><top>266</top><width>382</width><height>36</height>
-			<orientation>horizontal</orientation><itemgap>8</itemgap>
-			<include content="SunsetOthers"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
-		</control>
+				<control type="grouplist">
+					<width>660</width><height>36</height>
+					<orientation>horizontal</orientation><itemgap>8</itemgap>
+					<include content="SunsetCert"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
+					<include content="SunsetTomatoes"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
+					<include content="SunsetOthers"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
+				</control>
 				<control type="textbox">
-					<top>318</top><width>382</width><height>320</height>
-					<font>font12</font>
+					<width>660</width><height max="340">auto</height><font>font12</font>
 					<label>$INFO[Container(9200).ListItem.Plot]</label>
 				</control>
-				
 			</control>
 		</definition>
 	</include>
