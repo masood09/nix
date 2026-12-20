@@ -11,8 +11,8 @@
 	<color name="grey">FFBDAE93</color>
 	<color name="blue">FF83A598</color>
 	<color name="red">FFFB4934</color>
-	<color name="button_focus">FFAF3A03</color>
-	<color name="button_alt_focus">80AF3A03</color>
+	<color name="button_focus">FFB57614</color>
+	<color name="button_alt_focus">80B57614</color>
 	<color name="text_shadow">22000000</color>
 	<color name="border_alpha">60EBDBB2</color>
 	<color name="disabled">40EBDBB2</color>
