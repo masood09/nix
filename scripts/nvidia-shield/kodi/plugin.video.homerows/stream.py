@@ -96,14 +96,15 @@ def owned(title, year):
     return ""
 
 
-def play(kind, tmdb, title, year="", showtitle="", season=0, episode=0, imdb=""):
+def play(kind, tmdb, title, year="", showtitle="", season=0, episode=0, imdb="", tvdb="", premiered=""):
     """Ask the streaming add-on to play one title. An episode wants the show's name, its
     season and its number; the add-on finds the episode itself.
 
     The identifiers travel with it: the providers that index cached releases can only be
-    searched by IMDb id, and without one the add-on is left with title searches over the
-    public trackers. Seerr only carries imdbId for movies, so a show reaches the add-on with
-    nothing and resolves the title itself.
+    searched by those ids, and without one the add-on is left with title searches over the
+    public trackers. Seerr carries an IMDb id for movies, and for a show only its TVDb id and
+    the show's IMDb id, which is why an episode is asked for under its show's names and
+    numbers rather than its own.
 
     Only a movie is looked for in the account. A show's rows are named per episode, and the
     search path finds episodes as well as it finds anything else."""
@@ -121,11 +122,11 @@ def play(kind, tmdb, title, year="", showtitle="", season=0, episode=0, imdb="")
         "year": year,
         "tmdb": tmdb,
         "imdb": imdb,
-        "tvdb": "",
+        "tvdb": tvdb,
         "season": season,
         "episode": episode,
         "tvshowtitle": showtitle,
-        "premiered": "",
+        "premiered": premiered,
         "meta": "",
         # select=0 shows the source list, so the file is chosen by hand; select=1 would take
         # what the add-on rates as best, which has been too large for this device.

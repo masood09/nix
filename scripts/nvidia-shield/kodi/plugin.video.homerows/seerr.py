@@ -87,6 +87,15 @@ class Seerr:
         return any(changed)
 
 
+def identifiers(details):
+    """The ids a title is known by outside Seerr, from its details. A movie's IMDb id is on the
+    top level as well; a show's appears only under externalIds, so reading the top level alone
+    sends a show to the providers with no id at all."""
+    found = details.get("externalIds") or {}
+    return {"imdb": found.get("imdbId") or details.get("imdbId") or "",
+            "tvdb": str(found.get("tvdbId") or "")}
+
+
 def slim(title):
     media = title.get("mediaInfo") or {}
     return {

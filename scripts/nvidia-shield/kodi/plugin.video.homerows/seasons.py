@@ -6,7 +6,7 @@ import info
 import library
 import rules
 import stream
-from seerr import ADDON, Seerr, SignedOut
+from seerr import ADDON, Seerr, SignedOut, identifiers
 
 SEASONS, EPISODES, REQUEST, STREAM = 600, 700, 800, 900
 
@@ -30,6 +30,9 @@ class Page(xbmcgui.WindowXMLDialog):
                 info.failed("Could not reach Seerr", error)
                 self.seerr = None
         local = library.details("tv", self.dbid) if self.dbid else None
+        # An episode is only findable through its show: these are the ids the search runs on.
+        self.ids = identifiers(self.details)
+        self.year = (self.details.get("firstAirDate") or "")[:4]
         self.showtitle = self.details.get("name") or (local or {}).get("title", "")
         self.setProperty("title", self.showtitle)
         backdrop = rules.picture(self.details.get("backdropPath"), "w1280") or (local or {}).get("art", {}).get("fanart", "")
@@ -145,7 +148,7 @@ class Page(xbmcgui.WindowXMLDialog):
             info.notify("Requested season %d of %s" % (self.shown, self.getProperty("title")))
         elif control == STREAM:
             picked = self.episodes_of(self.shown)[self.getControl(EPISODES).getSelectedPosition()]
-            self.stream = (self.shown, picked["number"], picked["title"])
+            self.stream = (self.shown, picked["number"], picked["title"], picked["date"])
             self.close()
 
 
@@ -155,8 +158,9 @@ def show(tmdb, dbid, season=1):
     page.doModal()
     if page.stream:
         xbmc.executebuiltin("Dialog.Close(all,true)")
-        season, number, title = page.stream
-        stream.play("tv", tmdb, title, showtitle=page.showtitle, season=season, episode=number)
+        season, number, title, aired = page.stream
+        stream.play("tv", tmdb, title, year=page.year, showtitle=page.showtitle, season=season, episode=number,
+                    imdb=page.ids["imdb"], tvdb=page.ids["tvdb"], premiered=aired[:10])
         return
     if page.play:
         xbmc.executebuiltin("Dialog.Close(all,true)")

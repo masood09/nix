@@ -10,7 +10,7 @@ import library
 import rules
 import scores
 import stream
-from seerr import ADDON, Seerr, SignedOut
+from seerr import ADDON, Seerr, SignedOut, identifiers
 
 PLAY, RESTART, REQUEST, EPISODES, TRAILER, STREAM = 20, 21, 22, 23, 24, 25
 CAST, MORE = 300, 400
@@ -209,7 +209,8 @@ class Page(xbmcgui.WindowXMLDialog):
         if not local:
             # Not in the library, but watchable now: the streaming add-on takes it from there.
             # A series starts at its first episode, since nothing here knows what is watched.
-            self.stream = {"kind": kind, "tmdb": self.tmdb, "title": details.get("title") or details.get("name") or "", "year": date[:4], "imdb": details.get("imdbId") or ""}
+            ids = identifiers(details)
+            self.stream = {"kind": kind, "tmdb": self.tmdb, "title": details.get("title") or details.get("name") or "", "year": date[:4], "imdb": ids["imdb"], "tvdb": ids["tvdb"], "premiered": date[:10]}
             if kind == "tv":
                 self.stream["showtitle"] = details.get("name") or self.stream["title"]
                 self.stream["season"], self.stream["episode"] = 1, 1
