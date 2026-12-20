@@ -389,7 +389,7 @@
 	</variable>
 	<variable name="SunsetMenuHome">
 		<value condition="Control.HasFocus(9001)">[COLOR selected][B]Home[/B][/COLOR]</value>
-		<value condition="[Window.IsActive(home) | Window.IsActive(1191)] + !ControlGroup(9000).HasFocus">[COLOR selected]Home[/COLOR]</value>
+		<value condition="Window.IsActive(home) + !ControlGroup(9000).HasFocus">[COLOR selected]Home[/COLOR]</value>
 		<value>Home</value>
 	</variable>
 	<variable name="SunsetMenuLibrary">

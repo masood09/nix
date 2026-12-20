@@ -1,7 +1,6 @@
 import sys
 from urllib.parse import parse_qsl, urlencode
 
-import xbmc
 import xbmcgui
 import xbmcplugin
 
@@ -117,17 +116,16 @@ def entries(asked):
             browse_entry(genre["name"], rules.picture(genre["picture"], "w780_filter(duotone,1d1512,%s)" % TONES[i % len(TONES)]), path % genre["id"], rules.picture(genre.get("backdrop"), "w1280"))
             for i, genre in enumerate(seerr.cached(name))
         ]
-    titles = seerr.Seerr().titles(asked["list"], 3) if "list" in asked else seerr.cached(name)
+    titles = seerr.cached(name)
     owned = library.owned()
     return [title_entry(title, owned) for title in titles]
 
 
 def act(asked):
     if asked["do"] == "browse":
-        home = xbmcgui.Window(10000)
-        home.setProperty("homerows_list", link(list=asked["path"]))
-        home.setProperty("homerows_list_title", asked["title"])
-        xbmc.executebuiltin("ActivateWindow(1191)")
+        import browse  # a pop-up: Kodi refuses to change screens while this script's spinner is up
+
+        browse.show(asked["path"], asked["title"])
     else:
         import info
 
