@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
 	<defaultcontrol>5001</defaultcontrol>
+	<onload condition="Window.Previous(1190)">SetFocus(5001,0,absolute)</onload>
 	<backgroundcolor>background</backgroundcolor>
 	<controls>
 		<control type="image">
