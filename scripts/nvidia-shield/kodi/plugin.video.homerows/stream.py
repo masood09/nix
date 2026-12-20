@@ -132,5 +132,6 @@ def play(kind, tmdb, title, year="", showtitle="", season=0, episode=0, imdb="",
         # what the add-on rates as best, which has been too large for this device.
         "select": "0",
     }
-    xbmc.executebuiltin("RunPlugin(plugin://plugin.video.umbrella/?%s)" % urlencode(args))
+    # PlayMedia, not RunPlugin: the file only arrives when the player owns the plugin path.
+    xbmc.executebuiltin("PlayMedia(plugin://plugin.video.umbrella/?%s)" % urlencode(args))
     return True
