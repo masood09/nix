@@ -20,38 +20,26 @@
 			<texture background="true" colordiffuse="60FFFFFF">$INFO[Container(9200).ListItem.Art(backdrop)]</texture>
 			<visible>!Player.HasVideo + true + !String.IsEmpty(Container(9200).ListItem.Art(backdrop))</visible>
 		</control>
-		<control type="list" id="9100">
-			<left>134</left><top>140</top><width>1500</width><height>56</height>
-			<orientation>horizontal</orientation>
-			<onup>9002</onup>
-			<ondown>9200</ondown>
-			<itemlayout width="270" height="56">
-				<control type="label">
-					<width>250</width><height>56</height><align>center</align><aligny>center</aligny>
-					<font>font27</font><textcolor>grey</textcolor><label>$INFO[ListItem.Label]</label>
-				</control>
-			</itemlayout>
-			<focusedlayout width="270" height="56">
-				<control type="label">
-					<width>250</width><height>56</height><align>center</align><aligny>center</aligny>
-					<font>font30_title</font><textcolor>selected</textcolor><label>$INFO[ListItem.Label]</label><visible>Control.HasFocus(9100)</visible>
-				</control>
-				<control type="label">
-					<width>250</width><height>56</height><align>center</align><aligny>center</aligny>
-					<font>font27</font><textcolor>selected</textcolor><label>$INFO[ListItem.Label]</label><visible>!Control.HasFocus(9100)</visible>
-				</control>
-			</focusedlayout>
-			<content>
-				<item><label>Recently Added</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=added</property></item>
-				<item><label>$LOCALIZE[342]</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=all-movies</property></item>
-				<item><label>TV Shows</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=all-shows</property></item>
-				<item><label>$LOCALIZE[16101]</label><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=unwatched</property></item>
-			</content>
-		</control>
 		<include content="SunsetWall">
-			<param name="up" value="9100"/><param name="back" value="SetFocus(9100)"/><param name="sort" value=""/>
+			<param name="up" value="9002"/><param name="back" value="SetFocus(9002)"/><param name="sort" value=""/>
+			<param name="left" value="SetFocus(9100)"/>
 			<param name="content" value="$INFO[Container(9100).ListItem.Property(path)]"/>
 		</include>
-		<include content="SunsetBar"><param name="down" value="9100"/></include>
+		<include content="SunsetBar"><param name="down" value="9200"/></include>
+		<include content="SunsetRailCard"><param name="id" value="9100"/><param name="top" value="348"/><param name="height" value="384"/></include>
+		<control type="list" id="9100">
+			<left>14</left><top>372</top><width>560</width><height>336</height>
+			<orientation>vertical</orientation>
+			<onleft>noop</onleft>
+			<onright>SetFocus(9200)</onright>
+			<onback>SetFocus(9200)</onback>
+			<include content="SunsetRailLayouts"><param name="id" value="9100"/><param name="tabs" value="true"/></include>
+			<content>
+				<item><label>Recently Added</label><property name="icon">added</property><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=added</property></item>
+				<item><label>$LOCALIZE[342]</label><property name="icon">movies</property><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=all-movies</property></item>
+				<item><label>TV Shows</label><property name="icon">shows</property><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=all-shows</property></item>
+				<item><label>$LOCALIZE[16101]</label><property name="icon">unwatched</property><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=unwatched</property></item>
+			</content>
+		</control>
 	</controls>
 </window>

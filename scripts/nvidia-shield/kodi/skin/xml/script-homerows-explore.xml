@@ -79,14 +79,6 @@
 				</control>
 			</control>
 		<control type="label">
-			<left>134</left><top>146</top><width>1000</width><height>40</height>
-			<aligny>center</aligny>
-			<font>font27</font>
-			<textcolor>grey</textcolor>
-			<label>$INFO[Window.Property(hint)]</label>
-			<visible>String.IsEmpty(Window.Property(filters))</visible>
-		</control>
-		<control type="label">
 			<left>134</left><top>244</top><width>900</width><height>60</height>
 			<font>font37</font><textcolor>grey</textcolor>
 			<label>Loading...</label>
@@ -99,32 +91,31 @@
 			<visible>!String.IsEmpty(Window.Property(empty))</visible>
 		</control>
 		<include content="SunsetBar"><param name="down" value="9200"/></include>
-		<!-- Waits off the left edge, so that it can have the focus; slides in when opened. -->
+		<!-- Eight rows for a film, nine for a series: the series' shifts up half a row to stay centred. -->
 		<control type="group">
-			<left>-620</left><top>0</top><width>620</width><height>1080</height>
-			<animation effect="slide" start="0,0" end="620,0" time="250" tween="cubic" easing="out" condition="!String.IsEmpty(Window.Property(filters))">Conditional</animation>
-			<control type="image">
-				<width>620</width><height>1080</height>
-				<texture colordiffuse="FF1D1512">colors/white.png</texture>
+			<animation effect="slide" end="0,-42" time="0" condition="!String.IsEmpty(Window.Property(is_tv))">Conditional</animation>
+			<control type="group">
+				<visible>String.IsEmpty(Window.Property(is_tv))</visible>
+				<include content="SunsetRailCard"><param name="id" value="9300"/><param name="top" value="180"/><param name="height" value="720"/></include>
 			</control>
-			<control type="label">
-				<left>60</left><top>70</top><width>500</width><height>60</height>
-				<aligny>center</aligny>
-				<font>font45_title</font>
-				<label>Filters</label>
+			<control type="group">
+				<visible>!String.IsEmpty(Window.Property(is_tv))</visible>
+				<include content="SunsetRailCard"><param name="id" value="9300"/><param name="top" value="180"/><param name="height" value="792"/></include>
 			</control>
 			<control type="grouplist" id="9300">
-				<left>60</left><top>160</top><width>500</width><height>800</height>
+				<left>34</left><top>204</top><width>540</width><height>760</height>
 				<orientation>vertical</orientation><itemgap>12</itemgap>
-				<include content="SunsetFilterRow"><param name="id" value="9310"/><param name="label" value="Sort"/><param name="prop" value="sort"/></include>
-				<include content="SunsetFilterRow"><param name="id" value="9311"/><param name="label" value="Genre"/><param name="prop" value="genre"/></include>
-				<include content="SunsetFilterRow"><param name="id" value="9312"/><param name="label" value="Year"/><param name="prop" value="year"/></include>
-				<include content="SunsetFilterRow"><param name="id" value="9313"/><param name="label" value="Rating"/><param name="prop" value="rating"/></include>
-				<include content="SunsetFilterRow"><param name="id" value="9314"/><param name="label" value="Language"/><param name="prop" value="language"/></include>
-				<include content="SunsetFilterRow"><param name="id" value="9315"/><param name="label" value="$INFO[Window.Property(company_name)]"/><param name="prop" value="company"/></include>
-				<include content="SunsetFilterRow"><param name="id" value="9316"/><param name="label" value="Where to Watch"/><param name="prop" value="providers"/></include>
-				<include content="SunsetFilterRow"><param name="id" value="9317"/><param name="label" value="Status"/><param name="prop" value="status"/><param name="visible" value="!String.IsEmpty(Window.Property(is_tv))"/></include>
-				<include content="SunsetFilterRow"><param name="id" value="9318"/><param name="label" value="Reset"/><param name="prop" value="none"/></include>
+				<onleft>noop</onleft>
+				<onright>SetFocus(9200)</onright>
+				<include content="SunsetRailRow"><param name="id" value="9310"/><param name="up" value="noop"/><param name="down" value="9311"/><param name="icon" value="sort"/><param name="label" value="Sort"/><param name="prop" value="sort"/></include>
+				<include content="SunsetRailRow"><param name="id" value="9311"/><param name="up" value="9310"/><param name="down" value="9312"/><param name="icon" value="genre"/><param name="label" value="Genre"/><param name="prop" value="genre"/></include>
+				<include content="SunsetRailRow"><param name="id" value="9312"/><param name="up" value="9311"/><param name="down" value="9313"/><param name="icon" value="year"/><param name="label" value="Year"/><param name="prop" value="year"/></include>
+				<include content="SunsetRailRow"><param name="id" value="9313"/><param name="up" value="9312"/><param name="down" value="9314"/><param name="icon" value="rating"/><param name="label" value="Rating"/><param name="prop" value="rating"/></include>
+				<include content="SunsetRailRow"><param name="id" value="9314"/><param name="up" value="9313"/><param name="down" value="9315"/><param name="icon" value="language"/><param name="label" value="Language"/><param name="prop" value="language"/></include>
+				<include content="SunsetRailRow"><param name="id" value="9315"/><param name="up" value="9314"/><param name="down" value="9316"/><param name="icon" value="company"/><param name="label" value="$INFO[Window.Property(company_name)]"/><param name="prop" value="company"/></include>
+				<include content="SunsetRailRow"><param name="id" value="9316"/><param name="up" value="9315"/><param name="down" value="9318"/><param name="downcond" value="!String.IsEmpty(Window.Property(is_tv))"/><param name="downalt" value="9317"/><param name="icon" value="providers"/><param name="label" value="Where to Watch"/><param name="prop" value="providers"/></include>
+				<include content="SunsetRailRow"><param name="id" value="9317"/><param name="up" value="9316"/><param name="down" value="9318"/><param name="icon" value="status"/><param name="label" value="Status"/><param name="prop" value="status"/><param name="visible" value="!String.IsEmpty(Window.Property(is_tv))"/></include>
+				<include content="SunsetRailRow"><param name="id" value="9318"/><param name="up" value="9316"/><param name="down" value="noop"/><param name="upcond" value="!String.IsEmpty(Window.Property(is_tv))"/><param name="upalt" value="9317"/><param name="icon" value="reset"/><param name="label" value="Reset"/><param name="prop" value="none"/></include>
 			</control>
 		</control>
 	</controls>

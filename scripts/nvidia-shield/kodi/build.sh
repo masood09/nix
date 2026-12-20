@@ -88,6 +88,22 @@ icon=(magick -size 112x112 xc:none -stroke white -fill none)
 "${icon[@]}" -strokewidth 10 -draw "circle 56,56 56,38" -strokewidth 11 \
     -draw "line 56,25 56,36 line 56,76 56,87 line 25,56 36,56 line 76,56 87,56" \
     -draw "line 34,34 42,42 line 70,70 78,78 line 78,34 70,42 line 42,70 34,78" -resize 56x56 "PNG32:$art/settings.png"
+# the side bar's icons, drawn at twice their size
+star=$(awk 'BEGIN{pi=3.14159265; for(k=0;k<10;k++){r=(k%2==0)?50:21; a=-pi/2+k*pi/5; printf "%.1f,%.1f ", 64+r*cos(a), 68+r*sin(a)}}')
+rail() { name=$1; shift; magick -size 128x128 xc:none -stroke white -fill none -strokewidth 8 -draw "stroke-linecap round stroke-linejoin round $*" -resize 64x64 "PNG32:$art/rail-$name.png"; }
+rail added "circle 64,64 64,18 line 64,64 64,36 line 64,64 84,78"
+rail movies "roundrectangle 28,14 100,114 8,8 line 28,44 100,44 line 28,84 100,84 line 64,44 64,84"
+rail shows "roundrectangle 14,32 114,96 12,12 line 44,114 84,114 line 50,14 64,32 line 78,14 64,32"
+rail unwatched "ellipse 64,64 50,30 0,360 circle 64,64 64,52"
+rail sort "line 38,22 38,106 polyline 20,42 38,22 56,42 line 90,22 90,106 polyline 72,86 90,106 108,86"
+rail genre "roundrectangle 18,18 56,56 6,6 roundrectangle 72,18 110,56 6,6 roundrectangle 18,72 56,110 6,6 roundrectangle 72,72 110,110 6,6"
+rail year "roundrectangle 16,26 112,112 10,10 line 16,54 112,54 line 42,12 42,38 line 86,12 86,38"
+rail rating "polygon $star"
+rail language "circle 64,64 64,16 ellipse 64,64 22,48 0,360 line 16,64 112,64"
+rail company "roundrectangle 26,18 102,112 6,6 line 26,48 102,48 rectangle 48,64 58,76 rectangle 70,64 80,76 rectangle 55,92 73,112"
+rail providers "circle 64,64 64,14 polygon 52,44 52,84 88,64"
+rail status "circle 64,64 64,14 line 64,58 64,92 circle 64,40 64,41"
+rail reset "circle 64,64 64,14 line 46,46 82,82 line 82,46 46,82"
 # the file line: lettering and boxes to match the logos Kodi's skin draws
 sed -i '/<name>font_flag<\/name>/i\<name>font_badge</name>\n\t\t\t<filename>NotoSans-Regular.ttf</filename>\n\t\t\t<size>15</size>\n\t\t</font>\n\t\t<font>' "$out/xml/Font.xml"
 grep -q font_badge "$out/xml/Font.xml"

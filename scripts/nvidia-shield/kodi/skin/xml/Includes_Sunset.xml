@@ -1,5 +1,144 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <includes>
+	<!-- The bar down the left: icons always, with their words while it has the focus. -->
+	<include name="SunsetRailCard">
+		<definition>
+			<control type="image">
+				<left>14</left><top>$PARAM[top]</top><width>78</width><height>$PARAM[height]</height>
+				<texture colordiffuse="E61D1512" border="10">sunset/button.png</texture>
+				<visible>![Control.HasFocus($PARAM[id]) | ControlGroup($PARAM[id]).HasFocus]</visible>
+				<animation effect="fade" time="150">Visible</animation>
+			</control>
+			<control type="image">
+				<left>14</left><top>$PARAM[top]</top><width>560</width><height>$PARAM[height]</height>
+				<texture colordiffuse="FF1D1512" border="10">sunset/button.png</texture>
+				<visible>Control.HasFocus($PARAM[id]) | ControlGroup($PARAM[id]).HasFocus</visible>
+				<animation effect="fade" time="150">Visible</animation>
+			</control>
+		</definition>
+	</include>
+	<!-- A row of the bar on a page the script runs, made of buttons so that it hears the clicks. -->
+	<include name="SunsetRailRow">
+		<param name="visible" value="true"/>
+		<param name="up" value="noop"/>
+		<param name="down" value="noop"/>
+		<param name="upcond" value="false"/>
+		<param name="upalt" value="noop"/>
+		<param name="downcond" value="false"/>
+		<param name="downalt" value="noop"/>
+		<definition>
+			<control type="group">
+				<height>72</height>
+				<visible>$PARAM[visible]</visible>
+				<control type="image">
+					<left>5</left><top>16</top><width>40</width><height>40</height>
+					<texture colordiffuse="grey">sunset/rail-$PARAM[icon].png</texture>
+					<visible>!Control.HasFocus($PARAM[id]) + ![!String.IsEmpty(Window.Property(f_$PARAM[prop])) + !String.IsEqual(Window.Property(f_$PARAM[prop]),Any) + !String.IsEqual(Window.Property(f_$PARAM[prop]),Popular)]</visible>
+				</control>
+				<control type="image">
+					<left>5</left><top>16</top><width>40</width><height>40</height>
+					<texture colordiffuse="selected">sunset/rail-$PARAM[icon].png</texture>
+					<visible>!Control.HasFocus($PARAM[id]) + !String.IsEmpty(Window.Property(f_$PARAM[prop])) + !String.IsEqual(Window.Property(f_$PARAM[prop]),Any) + !String.IsEqual(Window.Property(f_$PARAM[prop]),Popular)</visible>
+				</control>
+				<control type="button" id="$PARAM[id]">
+					<left>-8</left><top>0</top><width>548</width><height>72</height>
+					<label></label>
+					<texturefocus colordiffuse="selected" border="10">sunset/button.png</texturefocus>
+					<texturenofocus />
+					<onleft>noop</onleft>
+					<onright>SetFocus(9200)</onright>
+					<onup condition="$PARAM[upcond]">$PARAM[upalt]</onup>
+					<onup>$PARAM[up]</onup>
+					<ondown condition="$PARAM[downcond]">$PARAM[downalt]</ondown>
+					<ondown>$PARAM[down]</ondown>
+				</control>
+				<control type="image">
+					<left>5</left><top>16</top><width>40</width><height>40</height>
+					<texture colordiffuse="FF241A14">sunset/rail-$PARAM[icon].png</texture>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="label">
+					<left>70</left><width>250</width><height>72</height><aligny>center</aligny>
+					<font>font27</font><textcolor>grey</textcolor><label>$PARAM[label]</label>
+					<visible>ControlGroup(9300).HasFocus + !Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="label">
+					<left>70</left><width>250</width><height>72</height><aligny>center</aligny>
+					<font>font27</font><textcolor>FF241A14</textcolor><label>$PARAM[label]</label>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="label">
+					<left>70</left><width>440</width><height>72</height><aligny>center</aligny><align>right</align>
+					<font>font27</font><textcolor>selected</textcolor><label>$INFO[Window.Property(f_$PARAM[prop])]</label>
+					<visible>ControlGroup(9300).HasFocus + !Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="label">
+					<left>70</left><width>440</width><height>72</height><aligny>center</aligny><align>right</align>
+					<font>font27</font><textcolor>FF241A14</textcolor><label>$INFO[Window.Property(f_$PARAM[prop])]</label>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<!-- tabs: the highlighted one is the page shown; otherwise an icon is yellow when its filter is set. -->
+	<include name="SunsetRailLayouts">
+		<definition>
+			<itemlayout width="560" height="84">
+				<control type="image">
+					<left>19</left><top>22</top><width>40</width><height>40</height>
+					<texture colordiffuse="grey">$INFO[ListItem.Property(icon),sunset/rail-,.png]</texture>
+					<visible>![!String.IsEmpty(ListItem.Label2) + !String.IsEqual(ListItem.Label2,Any) + !String.IsEqual(ListItem.Label2,Popular)]</visible>
+				</control>
+				<control type="image">
+					<left>19</left><top>22</top><width>40</width><height>40</height>
+					<texture colordiffuse="selected">$INFO[ListItem.Property(icon),sunset/rail-,.png]</texture>
+					<visible>!String.IsEmpty(ListItem.Label2) + !String.IsEqual(ListItem.Label2,Any) + !String.IsEqual(ListItem.Label2,Popular)</visible>
+				</control>
+				<control type="label">
+					<left>84</left><width>250</width><height>84</height><aligny>center</aligny>
+					<font>font27</font><textcolor>grey</textcolor><label>$INFO[ListItem.Label]</label>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="label">
+					<left>84</left><width>440</width><height>84</height><aligny>center</aligny><align>right</align>
+					<font>font27</font><textcolor>selected</textcolor><label>$INFO[ListItem.Label2]</label>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+			</itemlayout>
+			<focusedlayout width="560" height="84">
+				<control type="image">
+					<left>6</left><top>6</top><width>548</width><height>72</height>
+					<texture colordiffuse="selected" border="10">sunset/button.png</texture>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="image">
+					<left>19</left><top>22</top><width>40</width><height>40</height>
+					<texture colordiffuse="FF241A14">$INFO[ListItem.Property(icon),sunset/rail-,.png]</texture>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="image">
+					<left>19</left><top>22</top><width>40</width><height>40</height>
+					<texture colordiffuse="selected">$INFO[ListItem.Property(icon),sunset/rail-,.png]</texture>
+					<visible>!Control.HasFocus($PARAM[id]) + [$PARAM[tabs] | !String.IsEmpty(ListItem.Label2) + !String.IsEqual(ListItem.Label2,Any) + !String.IsEqual(ListItem.Label2,Popular)]</visible>
+				</control>
+				<control type="image">
+					<left>19</left><top>22</top><width>40</width><height>40</height>
+					<texture colordiffuse="grey">$INFO[ListItem.Property(icon),sunset/rail-,.png]</texture>
+					<visible>!Control.HasFocus($PARAM[id]) + !$PARAM[tabs] + ![!String.IsEmpty(ListItem.Label2) + !String.IsEqual(ListItem.Label2,Any) + !String.IsEqual(ListItem.Label2,Popular)]</visible>
+				</control>
+				<control type="label">
+					<left>84</left><width>250</width><height>84</height><aligny>center</aligny>
+					<font>font27</font><textcolor>FF241A14</textcolor><label>$INFO[ListItem.Label]</label>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="label">
+					<left>84</left><width>440</width><height>84</height><aligny>center</aligny><align>right</align>
+					<font>font27</font><textcolor>FF241A14</textcolor><label>$INFO[ListItem.Label2]</label>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+			</focusedlayout>
+		</definition>
+	</include>
 	<!-- A row of the filter panel: its name, and the choice made on the right. -->
 	<include name="SunsetFilterRow">
 		<param name="visible">true</param>
@@ -195,6 +334,8 @@
 	</include>
 	<!-- A wall of posters with the selected title's details beside it. -->
 	<include name="SunsetWall">
+		<param name="left" value="noop"/>
+		<param name="left2" value="noop"/>
 		<definition>
 			<control type="panel" id="9200">
 				<!-- 41 lower than the cards, which are lifted as much: see the layouts. -->
@@ -203,7 +344,8 @@
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
 				<onup>$PARAM[up]</onup>
 				<onright>noop</onright>
-				<onleft>noop</onleft>
+				<onleft>$PARAM[left]</onleft>
+				<onleft>$PARAM[left2]</onleft>
 				<onback>$PARAM[back]</onback>
 				<preloaditems>2</preloaditems>
 				<itemlayout width="207" height="299">

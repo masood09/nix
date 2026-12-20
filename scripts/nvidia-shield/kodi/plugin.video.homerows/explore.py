@@ -2,8 +2,9 @@
 
 A page of its own, like Home and My Library: the top menu works from it.
 
-Left on the first column opens the panel; Right or Back closes it. Each row opens a list to
-choose from, and the posters start again at once. The choices are kept for next time.
+Left on the first column moves to the bar down the left, where each row opens a list to choose
+from and the posters start again at once; Right or Back returns to them. An icon is yellow
+while its filter is set. The choices are kept for next time.
 """
 import datetime
 import json
@@ -18,7 +19,7 @@ import info
 import pages
 from seerr import ADDON, DATA, Seerr, SignedOut
 
-FIRST, LAST = 9310, 9318
+ROWS = {9310: "sort", 9311: "genre", 9312: "year", 9313: "rating", 9314: "language", 9315: "company", 9316: "providers", 9317: "status", 9318: "reset"}
 MENU = {9001: "ActivateWindow(Home)", 9002: "ActivateWindow(1190)", 9003: "youtube", 9004: "search", 9005: "ActivateWindow(Settings)", 9007: "movie", 9008: "tv"}
 STORE = os.path.join(DATA, "filters.json")
 SORTS = {
@@ -110,8 +111,6 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
                  "providers": names(chosen["providers"]), "status": names(chosen["status"])}
         for name, value in shown.items():
             self.setProperty("f_" + name, value)
-        active = sum(1 for key, value in chosen.items() if value != fresh()[key])
-        self.setProperty("hint", "%d filter%s" % (active, "" if active == 1 else "s") if active else "")
 
     def reload(self):
         self.save()
@@ -126,17 +125,16 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         finally:
             self.clearProperty("loading")
 
-    # the panel
+    # the bar down the left
     def onAction(self, action):
         what = action.getId()
-        if self.getProperty("filters"):
+        focus = self.getFocusId()
+        if focus in ROWS:
             if what in (xbmcgui.ACTION_PREVIOUS_MENU, xbmcgui.ACTION_NAV_BACK, xbmcgui.ACTION_MOVE_RIGHT):
-                self.clearProperty("filters")
                 self.setFocusId(browse.GRID)
                 return
-        elif what == xbmcgui.ACTION_MOVE_LEFT and self.getFocusId() == browse.GRID and self.first_column():
-            self.setProperty("filters", "1")
-            self.setFocusId(FIRST)
+        elif what == xbmcgui.ACTION_MOVE_LEFT and focus == browse.GRID and self.first_column():
+            self.setFocusId(9310)
             return
         super().onAction(action)
 
@@ -151,7 +149,9 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
             return super().onClick(control)
         if control in MENU:
             return self.menu(control)
-        row = {9310: "sort", 9311: "genre", 9312: "year", 9313: "rating", 9314: "language", 9315: "company", 9316: "providers", 9317: "status", 9318: "reset"}.get(control)
+        row = ROWS.get(control)
+        if not row:
+            return None
         try:
             changed = getattr(self, "pick_" + row)()
         except (SignedOut, OSError) as error:
