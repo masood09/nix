@@ -20,7 +20,7 @@
 		<include>SunsetPlayingBehind</include>
 		<control type="panel" id="9200">
 				<!-- 41 lower than the cards, which are lifted as much: see the layouts. -->
-				<left>110</left><top>221</top><width>1040</width><height>900</height>
+				<left>110</left><top>145</top><width>1040</width><height>935</height>
 				<orientation>vertical</orientation>
 				<scrolltime tween="cubic" easing="out">200</scrolltime>
 				<onright>noop</onright>
@@ -49,14 +49,14 @@
 				</focusedlayout>
 			</control>
 			<control type="label">
-				<left>134</left><top>244</top><width>900</width><height>60</height>
+				<left>134</left><top>168</top><width>900</width><height>60</height>
 				<font>font37</font><textcolor>grey</textcolor>
 				<label>Loading...</label>
 				<visible>Container(9200).IsUpdating + !Integer.IsGreater(Container(9200).NumItems,0)</visible>
 			</control>
 			<!-- A list, so that each part starts right under the one above, however long it is. -->
 			<control type="grouplist">
-				<left>1205</left><top>244</top><width>660</width><height>720</height>
+				<left>1205</left><top>168</top><width>660</width><height>720</height>
 				<orientation>vertical</orientation><itemgap>16</itemgap>
 				<control type="label">
 					<width>660</width><height>56</height><font>font45_title</font>
@@ -79,13 +79,13 @@
 				</control>
 			</control>
 		<control type="label">
-			<left>134</left><top>244</top><width>900</width><height>60</height>
+			<left>134</left><top>168</top><width>900</width><height>60</height>
 			<font>font37</font><textcolor>grey</textcolor>
 			<label>Loading...</label>
 			<visible>!String.IsEmpty(Window.Property(loading))</visible>
 		</control>
 		<control type="label">
-			<left>134</left><top>244</top><width>900</width><height>60</height>
+			<left>134</left><top>168</top><width>900</width><height>60</height>
 			<font>font37</font><textcolor>grey</textcolor>
 			<label>Nothing matches these filters.</label>
 			<visible>!String.IsEmpty(Window.Property(empty))</visible>
