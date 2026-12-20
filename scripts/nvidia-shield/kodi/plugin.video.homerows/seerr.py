@@ -77,6 +77,15 @@ class Seerr:
         self.call("auth/jellyfin/quickconnect/authenticate", {"secret": secret})
         self.keep()
 
+    def page_of(self, path, number, **query):
+        """One page of titles, and how many pages there are."""
+        reply = self.call(path, page=number, **query)
+        found = {}
+        for title in reply["results"]:
+            if title.get("mediaType") in ("movie", "tv"):
+                found.setdefault((title["mediaType"], title["id"]), slim(title))
+        return list(found.values()), reply["totalPages"]
+
     def titles(self, path, pages=1):
         found = {}
         for page in range(1, pages + 1):

@@ -12,6 +12,7 @@ FAILED = "homerows_failed"  # set on the home window by whatever saw a video fai
 
 stack = []  # [show, arguments, window] of each page now open, the outermost first
 left = []  # the (show, arguments) to reopen after a video
+after = []  # a builtin for when the last page has closed: a window cannot be opened from under one
 
 
 @contextlib.contextmanager
@@ -50,6 +51,9 @@ def run(show, **arguments):
     while True:
         del left[:]
         show(then=then, **arguments)
+        if after:
+            xbmc.executebuiltin(after.pop())
+            return
         if not left or not wait_until_left():
             return
         (show, arguments), then = left[0], left[1:]

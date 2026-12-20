@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <includes>
+	<!-- A row of the filter panel: its name, and the choice made on the right. -->
+	<include name="SunsetFilterRow">
+		<param name="visible">true</param>
+		<definition>
+			<control type="button" id="$PARAM[id]">
+				<width>500</width>
+				<height>72</height>
+				<label>$PARAM[label]</label>
+				<label2>$INFO[Window.Property(f_$PARAM[prop])]</label2>
+				<align>left</align>
+				<textoffsetx>24</textoffsetx>
+				<font>font27</font>
+				<focusedcolor>FF241A14</focusedcolor>
+				<texturefocus colordiffuse="selected" border="10">sunset/button.png</texturefocus>
+				<texturenofocus colordiffuse="FF3C2F2A" border="10">sunset/button.png</texturenofocus>
+				<onleft>noop</onleft>
+				<visible>$PARAM[visible]</visible>
+			</control>
+		</definition>
+	</include>
 	<include name="SunsetKeyboardButton">
 		<param name="width">350</param>
 		<param name="label"></param>
@@ -351,7 +371,7 @@
 				<!-- A page remembers its highlight, so leave it on this page's own entry. -->
 				<onclick condition="Window.IsActive(home)">SetFocus(9001)</onclick>
 				<onclick condition="Window.IsActive(1190)">SetFocus(9002)</onclick>
-				<onclick>$PARAM[action]</onclick>
+				<onclick condition="String.IsEmpty(Window.Property(scriptbar))">$PARAM[action]</onclick>
 			</control>
 		</definition>
 	</include>
@@ -363,7 +383,7 @@
 				<label></label>
 				<texturefocus colordiffuse="selected">sunset/$PARAM[icon].png</texturefocus>
 				<texturenofocus colordiffuse="grey">sunset/$PARAM[icon].png</texturenofocus>
-				<onclick>$PARAM[action]</onclick>
+				<onclick condition="String.IsEmpty(Window.Property(scriptbar))">$PARAM[action]</onclick>
 			</control>
 		</definition>
 	</include>
@@ -377,6 +397,8 @@
 				<ondown>$PARAM[down]</ondown>
 				<include content="SunsetMenuButton"><param name="id" value="9001"/><param name="label" value="SunsetMenuHome"/><param name="action" value="ActivateWindow(Home)"/></include>
 				<include content="SunsetMenuButton"><param name="id" value="9002"/><param name="label" value="SunsetMenuLibrary"/><param name="action" value="ActivateWindow(1190)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9007"/><param name="label" value="SunsetMenuMovies"/><param name="action" value="RunPlugin(plugin://plugin.video.homerows/?do=explore&amp;kind=movie)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9008"/><param name="label" value="SunsetMenuTv"/><param name="action" value="RunPlugin(plugin://plugin.video.homerows/?do=explore&amp;kind=tv)"/></include>
 				<include content="SunsetMenuButton"><param name="id" value="9003"/><param name="label" value="SunsetMenuYouTube"/><param name="action" value="StartAndroidActivity(org.smarttube.stable)"/></include>
 			</control>
 			<!-- One row, aligned right, so the icons stay beside the clock whatever the date's width. -->
@@ -446,6 +468,16 @@
 		<value condition="Control.HasFocus(9002)">[COLOR selected][B]My Library[/B][/COLOR]</value>
 		<value condition="Window.IsActive(1190) + !ControlGroup(9000).HasFocus">[COLOR selected]My Library[/COLOR]</value>
 		<value>My Library</value>
+	</variable>
+	<variable name="SunsetMenuMovies">
+		<value condition="Control.HasFocus(9007)">[COLOR selected][B]Movies[/B][/COLOR]</value>
+		<value condition="String.IsEqual(Window.Property(page),movie) + !ControlGroup(9000).HasFocus">[COLOR selected]Movies[/COLOR]</value>
+		<value>Movies</value>
+	</variable>
+	<variable name="SunsetMenuTv">
+		<value condition="Control.HasFocus(9008)">[COLOR selected][B]TV Series[/B][/COLOR]</value>
+		<value condition="String.IsEqual(Window.Property(page),tv) + !ControlGroup(9000).HasFocus">[COLOR selected]TV Series[/COLOR]</value>
+		<value>TV Series</value>
 	</variable>
 	<variable name="SunsetMenuYouTube">
 		<value condition="Control.HasFocus(9003)">[COLOR selected][B]YouTube[/B][/COLOR]</value>

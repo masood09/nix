@@ -136,6 +136,11 @@ def search():
 def act(asked):
     if asked["do"] == "search":
         search()
+    elif asked["do"] == "explore":
+        import explore
+        import pages
+
+        pages.run(explore.show, kind=asked["kind"])
     elif asked["do"] == "browse":
         import browse  # a pop-up: Kodi refuses to change screens while this script's spinner is up
         import pages
