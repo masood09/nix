@@ -9,6 +9,8 @@
 #           every mode at once, so run it once per mode; README.md lists them.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source-path=SCRIPTDIR source=../adb-tv.sh
+. "$here/../adb-tv.sh"
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 . "$here/lib.sh"
 what=${1:-}
@@ -20,26 +22,8 @@ apply=
 data=${1:-$here/data}
 
 restore_settings() {
-    [ -s "$data/settings.tsv" ] || die "no $data/settings.tsv"
-    local space key value n=0
-    read_settings >"$work/now"
-    comm -23 <(sort "$data/settings.tsv") "$work/now" >"$work/diff"
-    while IFS=$'\t' read -r space key value; do
-        # The key is written unquoted, so it is checked apart from the value.
-        [[ $space =~ ^(system|secure|global)$ && $key =~ ^[a-z0-9_]+$ && $key =~ $wanted_settings && $value != *[!A-Za-z0-9\ \;:,._%/+-]* ]] ||
-            die "refusing an unexpected line in settings.tsv: $key"
-        n=$((n + 1))
-        printf '%s %s: %s -> %s\n' "$space" "$key" \
-            "$(gawk -F'\t' -v s="$space" -v k="$key" '$1 == s && $2 == k { print $3 }' "$work/now")" "$value"
-        printf "settings put %s %s '%s'\n" "$space" "$key" "$value" >>"$work/put"
-    done <"$work/diff"
-    [ "$n" -gt 0 ] || { echo "settings already match"; return; }
-    [ -n "$apply" ] || { echo "$n would change; add --apply to write them"; return; }
-    tv <"$work/put"
-    read_settings >"$work/now"
-    comm -23 <(sort "$data/settings.tsv") "$work/now" | cut -f2 >"$work/left"
-    [ ! -s "$work/left" ] || die "the TV did not keep: $(tr '\n' ' ' <"$work/left")"
-    echo "$n written; restart the TV so its sound service loads them"
+    sync_settings "$data/settings.tsv" $apply
+    [ "$changed" = 0 ] || [ -z "$apply" ] || echo "restart the TV so its sound service loads them"
 }
 
 # field:name:call. Calls marked w take window, scope, value, action; s take scope,
