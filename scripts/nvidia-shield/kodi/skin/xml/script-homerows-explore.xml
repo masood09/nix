@@ -103,7 +103,7 @@
 				<include content="SunsetRailCard"><param name="id" value="9300"/><param name="top" value="180"/><param name="height" value="792"/></include>
 			</control>
 			<control type="grouplist" id="9300">
-				<left>34</left><top>204</top><width>540</width><height>760</height>
+				<left>14</left><top>204</top><width>560</width><height>760</height>
 				<orientation>vertical</orientation><itemgap>12</itemgap>
 				<onleft>noop</onleft>
 				<onright>SetFocus(9200)</onright>
