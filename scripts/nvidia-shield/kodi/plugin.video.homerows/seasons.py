@@ -8,7 +8,7 @@ import rules
 import stream
 from seerr import ADDON, Seerr, SignedOut, identifiers
 
-SEASONS, EPISODES, REQUEST, STREAM = 600, 700, 800, 900
+SEASONS, EPISODES = 600, 700
 
 
 class Page(xbmcgui.WindowXMLDialog):
@@ -83,9 +83,6 @@ class Page(xbmcgui.WindowXMLDialog):
             seen = here["resume"]["position"] if here else 0
             if not here:
                 state = "Not in Your Library"
-                # The label says which episode Stream starts, so it cannot be mistaken
-                # for the season that is on screen.
-                item.setProperty("stream", "S%02dE%02d" % (number, episode["number"]))
             elif seen:
                 state = "%d min left" % ((here["resume"]["total"] - seen) / 60)
                 item.setProperty("percent", str(round(100 * seen / here["resume"]["total"])))
@@ -102,9 +99,7 @@ class Page(xbmcgui.WindowXMLDialog):
         unseen = [i for i, e in enumerate(self.episodes_of(number)) if e["here"] and not e["here"]["playcount"]]
         if pending or unseen:
             control.selectItem((pending or unseen)[0])
-        wanted = next((s for s in rules.open_seasons(self.details) if s["seasonNumber"] == number), None) if self.details else None
-        missing = not all(e["here"] for e in self.episodes_of(number))
-        self.setProperty("request", "Request This Season" if wanted and missing else "")
+
 
     def onAction(self, action):
         if action.getId() in (xbmcgui.ACTION_PREVIOUS_MENU, xbmcgui.ACTION_NAV_BACK):
@@ -132,23 +127,12 @@ class Page(xbmcgui.WindowXMLDialog):
             self.load(self.getControl(SEASONS).getSelectedPosition())
             self.setFocusId(EPISODES)
         elif control == EPISODES:
-            here = self.getControl(EPISODES).getSelectedItem().getProperty("here")
-            if here:
-                self.play = int(here)
-                self.close()
-        elif control == REQUEST:
-            try:
-                Seerr().call("request", {"mediaType": "tv", "mediaId": self.tmdb, "seasons": [self.shown]})
-            except (SignedOut, OSError, ValueError) as error:
-                info.failed("Seerr did not take the request", error)
-                return
-            info.DISCOVER.setProperty("homerows_fetch", "1")
-            self.setProperty("request", "")
-            self.getControl(SEASONS).getSelectedItem().setLabel2("Requested")
-            info.notify("Requested season %d of %s" % (self.shown, self.getProperty("title")))
-        elif control == STREAM:
             picked = self.episodes_of(self.shown)[self.getControl(EPISODES).getSelectedPosition()]
-            self.stream = (self.shown, picked["number"], picked["title"], picked["date"])
+            if picked["here"]:
+                self.play = int(picked["here"]["episodeid"])
+            else:
+                # An episode that is not here is watched through the streaming add-on instead.
+                self.stream = (self.shown, picked["number"], picked["title"], picked["date"])
             self.close()
 
 

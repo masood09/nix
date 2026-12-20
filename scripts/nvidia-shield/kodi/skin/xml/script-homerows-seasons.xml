@@ -15,22 +15,10 @@
 			<left>80</left><top>40</top><width>1300</width><height>70</height><font>font52_title</font><aligny>center</aligny>
 			<label>$INFO[Window.Property(title)]</label>
 		</control>
-		<control type="button" id="900">
-			<left>1026</left><top>44</top><width>380</width><include>SunsetButton</include>
-			<label>$VAR[SunsetSeasonStream]</label>
-			<onright>800</onright><ondown>600</ondown>
-			<visible>!String.IsEmpty(Container(700).ListItem.Property(stream))</visible>
-		</control>
-		<control type="button" id="800">
-			<left>1440</left><top>44</top><width>400</width><include>SunsetButton</include>
-			<label>$VAR[SunsetSeasonRequest]</label>
-			<onleft>600</onleft><ondown>600</ondown>
-			<visible>!String.IsEmpty(Window.Property(request))</visible>
-		</control>
 		<control type="list" id="600">
 			<left>80</left><top>138</top><width>1760</width><height>90</height>
 			<orientation>horizontal</orientation><scrolltime>200</scrolltime>
-			<onup>800</onup><ondown>700</ondown>
+			<onup>noop</onup><ondown>700</ondown>
 			<itemlayout width="248" height="90">
 				<control type="label">
 					<top>8</top><width>236</width><height>36</height><align>center</align><font>font27</font><textcolor>grey</textcolor>
