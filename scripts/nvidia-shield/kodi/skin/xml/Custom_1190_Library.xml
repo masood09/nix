@@ -32,7 +32,7 @@
 				</control>
 				<control type="label">
 					<width>205</width><height>56</height><align>center</align><aligny>center</aligny>
-					<font>font30_title</font><textcolor>selected</textcolor><label>$INFO[ListItem.Label]</label><visible>!Control.HasFocus(9100)</visible>
+					<font>font27</font><textcolor>selected</textcolor><label>$INFO[ListItem.Label]</label><visible>!Control.HasFocus(9100)</visible>
 				</control>
 			</focusedlayout>
 			<content>

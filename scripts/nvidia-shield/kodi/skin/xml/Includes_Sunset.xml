@@ -315,9 +315,12 @@
 				<textcolor>grey</textcolor>
 				<focusedcolor>selected</focusedcolor>
 				<textoffsetx>0</textoffsetx>
-				<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus>
+				<texturefocus></texturefocus>
 				<texturenofocus></texturenofocus>
 				<label>$VAR[$PARAM[label]]</label>
+				<!-- A page remembers its highlight, so leave it on this page's own entry. -->
+				<onclick condition="Window.IsActive(home)">SetFocus(9001)</onclick>
+				<onclick condition="Window.IsActive(1190)">SetFocus(9002)</onclick>
 				<onclick>$PARAM[action]</onclick>
 			</control>
 		</definition>
@@ -368,11 +371,13 @@
 		<value>$INFO[Window.Property(request)]</value>
 	</variable>
 	<variable name="SunsetActed">
-		<value condition="Control.HasFocus(510) | String.IsEqual(Window.Property(tab),510)">[COLOR selected][B]$INFO[Window.Property(acted)][/B][/COLOR]</value>
+		<value condition="Control.HasFocus(510)">[COLOR selected][B]$INFO[Window.Property(acted)][/B][/COLOR]</value>
+		<value condition="String.IsEqual(Window.Property(tab),510)">[COLOR selected]$INFO[Window.Property(acted)][/COLOR]</value>
 		<value>[COLOR grey]$INFO[Window.Property(acted)][/COLOR]</value>
 	</variable>
 	<variable name="SunsetWorked">
-		<value condition="Control.HasFocus(511) | String.IsEqual(Window.Property(tab),511)">[COLOR selected][B]$INFO[Window.Property(worked)][/B][/COLOR]</value>
+		<value condition="Control.HasFocus(511)">[COLOR selected][B]$INFO[Window.Property(worked)][/B][/COLOR]</value>
+		<value condition="String.IsEqual(Window.Property(tab),511)">[COLOR selected]$INFO[Window.Property(worked)][/COLOR]</value>
 		<value>[COLOR grey]$INFO[Window.Property(worked)][/COLOR]</value>
 	</variable>
 	<variable name="SunsetConnect">
@@ -384,11 +389,13 @@
 		<value>Open Jellyfin</value>
 	</variable>
 	<variable name="SunsetMenuHome">
-		<value condition="Control.HasFocus(9001) | Window.IsActive(home) | Window.IsActive(1191)">[COLOR selected][B]Home[/B][/COLOR]</value>
+		<value condition="Control.HasFocus(9001)">[COLOR selected][B]Home[/B][/COLOR]</value>
+		<value condition="[Window.IsActive(home) | Window.IsActive(1191)] + !ControlGroup(9000).HasFocus">[COLOR selected]Home[/COLOR]</value>
 		<value>Home</value>
 	</variable>
 	<variable name="SunsetMenuLibrary">
-		<value condition="Control.HasFocus(9002) | Window.IsActive(1190)">[COLOR selected][B]My library[/B][/COLOR]</value>
+		<value condition="Control.HasFocus(9002)">[COLOR selected][B]My library[/B][/COLOR]</value>
+		<value condition="Window.IsActive(1190) + !ControlGroup(9000).HasFocus">[COLOR selected]My library[/COLOR]</value>
 		<value>My library</value>
 	</variable>
 	<variable name="SunsetMenuYouTube">
