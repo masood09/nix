@@ -9,9 +9,10 @@ import jellyfin
 import library
 import rules
 import scores
+import stream
 from seerr import ADDON, Seerr, SignedOut
 
-PLAY, RESTART, REQUEST, EPISODES, TRAILER = 20, 21, 22, 23, 24
+PLAY, RESTART, REQUEST, EPISODES, TRAILER, STREAM = 20, 21, 22, 23, 24, 25
 CAST, MORE = 300, 400
 HERO = 90
 CREW = 600
@@ -94,7 +95,7 @@ def entry(name, second, picture, path=""):
 class Page(xbmcgui.WindowXMLDialog):
     def prepare(self, kind, tmdb, dbid, episode):
         self.kind, self.tmdb, self.dbid, self.episode = kind, tmdb, dbid, episode
-        self.details, self.action = None, None
+        self.details, self.action, self.stream = None, None, None
 
     def set(self, **values):
         for name, value in values.items():
@@ -203,6 +204,14 @@ class Page(xbmcgui.WindowXMLDialog):
             state = "Out on " + day(date)
         can_request = rules.requestable(status) if kind == "movie" else status != rules.BLOCKLISTED and bool(rules.open_seasons(details))
         self.set(state=state, request=("Request" if kind == "movie" else "Request seasons") if can_request and not (local and kind == "movie") else "")
+        if not local:
+            # Not in the library, but watchable now: the streaming add-on takes it from there.
+            # A series starts at its first episode, since nothing here knows what is watched.
+            self.stream = {"kind": kind, "tmdb": self.tmdb, "title": details.get("title") or details.get("name") or "", "year": date[:4], "imdb": details.get("imdbId") or ""}
+            if kind == "tv":
+                self.stream["showtitle"] = details.get("name") or self.stream["title"]
+                self.stream["season"], self.stream["episode"] = 1, 1
+            self.set(stream="Stream" if kind == "movie" else "Stream S01E01")
         videos = [v for v in details.get("relatedVideos", []) if v.get("site") == "YouTube"]
         self.trailer = next((v["url"] for kind_ in ("Trailer", "Teaser") for v in videos if v.get("type") == kind_), "")
         self.set(trailer="Watch trailer" if self.trailer else "")
@@ -242,6 +251,9 @@ class Page(xbmcgui.WindowXMLDialog):
             xbmc.executebuiltin("StartAndroidActivity(org.smarttube.stable,android.intent.action.VIEW,,%s)" % self.trailer)
         elif control == REQUEST:
             self.request()
+        elif control == STREAM:
+            self.action = "stream"
+            self.close()
 
     def open_crew(self, opens):
         kind, value = opens.split(":", 1)
@@ -277,5 +289,8 @@ def show(kind, tmdb, dbid=0, episode=0):
     if not action:
         return
     xbmc.executebuiltin("Dialog.Close(all,true)")
+    if action == "stream":
+        stream.play(**page.stream)
+        return
     if library.claim():
         library.play("movie" if kind == "movie" else "episode", page.episode if kind == "tv" else page.dbid, action == "play")

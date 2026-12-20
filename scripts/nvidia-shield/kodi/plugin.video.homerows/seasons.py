@@ -5,15 +5,16 @@ import xbmcgui
 import info
 import library
 import rules
+import stream
 from seerr import ADDON, Seerr, SignedOut
 
-SEASONS, EPISODES, REQUEST = 600, 700, 800
+SEASONS, EPISODES, REQUEST, STREAM = 600, 700, 800, 900
 
 
 class Page(xbmcgui.WindowXMLDialog):
     def prepare(self, tmdb, dbid, season):
         self.tmdb, self.dbid, self.start = tmdb, dbid, season
-        self.play, self.shown, self.filled = None, None, False
+        self.play, self.stream, self.shown, self.filled = None, None, None, False
 
     def onInit(self):
         if self.filled:
@@ -29,7 +30,8 @@ class Page(xbmcgui.WindowXMLDialog):
                 xbmc.log("homerows: Seerr: %r" % error, xbmc.LOGWARNING)
                 self.seerr = None
         local = library.details("tv", self.dbid) if self.dbid else None
-        self.setProperty("title", self.details.get("name") or (local or {}).get("title", ""))
+        self.showtitle = self.details.get("name") or (local or {}).get("title", "")
+        self.setProperty("title", self.showtitle)
         backdrop = rules.picture(self.details.get("backdropPath"), "w1280") or (local or {}).get("art", {}).get("fanart", "")
         self.setProperty("backdrop", backdrop)
 
@@ -78,6 +80,9 @@ class Page(xbmcgui.WindowXMLDialog):
             seen = here["resume"]["position"] if here else 0
             if not here:
                 state = "Not in your library"
+                # The label says which episode Stream starts, so it cannot be mistaken
+                # for the season that is on screen.
+                item.setProperty("stream", "S%02dE%02d" % (number, episode["number"]))
             elif seen:
                 state = "%d min left" % ((here["resume"]["total"] - seen) / 60)
                 item.setProperty("percent", str(round(100 * seen / here["resume"]["total"])))
@@ -134,12 +139,21 @@ class Page(xbmcgui.WindowXMLDialog):
             self.setProperty("request", "")
             self.getControl(SEASONS).getSelectedItem().setLabel2("Requested")
             info.notify("Requested season %d of %s" % (self.shown, self.getProperty("title")))
+        elif control == STREAM:
+            picked = self.episodes_of(self.shown)[self.getControl(EPISODES).getSelectedPosition()]
+            self.stream = (self.shown, picked["number"], picked["title"])
+            self.close()
 
 
 def show(tmdb, dbid, season=1):
     page = Page("script-homerows-seasons.xml", ADDON.getAddonInfo("path"))
     page.prepare(tmdb, dbid, season)
     page.doModal()
+    if page.stream:
+        xbmc.executebuiltin("Dialog.Close(all,true)")
+        season, number, title = page.stream
+        stream.play("tv", tmdb, title, showtitle=page.showtitle, season=season, episode=number)
+        return
     if page.play:
         xbmc.executebuiltin("Dialog.Close(all,true)")
         if library.claim():

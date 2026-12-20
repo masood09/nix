@@ -364,6 +364,11 @@
 		<value condition="Control.HasFocus(800)">[B]$INFO[Window.Property(request)][/B]</value>
 		<value>$INFO[Window.Property(request)]</value>
 	</variable>
+	<!-- The episode a press here starts, named from the row under the highlight. -->
+	<variable name="SunsetSeasonStream">
+		<value condition="Control.HasFocus(900)">[B]Stream $INFO[Container(700).ListItem.Property(stream)][/B]</value>
+		<value>Stream $INFO[Container(700).ListItem.Property(stream)]</value>
+	</variable>
 	<variable name="SunsetActed">
 		<value condition="Control.HasFocus(510)">[COLOR selected][B]$INFO[Window.Property(acted)][/B][/COLOR]</value>
 		<value condition="String.IsEqual(Window.Property(tab),510)">[COLOR selected]$INFO[Window.Property(acted)][/COLOR]</value>

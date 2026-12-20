@@ -169,6 +169,11 @@
 						<label>$INFO[Window.Property(trailer)]</label>
 						<visible>!String.IsEmpty(Window.Property(trailer))</visible>
 					</control>
+					<control type="button" id="25">
+						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
+						<label>$INFO[Window.Property(stream)]</label>
+						<visible>!String.IsEmpty(Window.Property(stream))</visible>
+					</control>
 				</control>
 					<control type="image">
 						<width>10</width><height>48</height>
