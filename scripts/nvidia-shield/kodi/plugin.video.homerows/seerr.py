@@ -1,6 +1,7 @@
 """Talks to Seerr, and keeps its lists on disk so the home page never waits for it."""
 import json
 import os
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -55,15 +56,26 @@ class Seerr:
         request = urllib.request.Request(url, data, {"Content-Type": "application/json"})
         try:
             with self.open(request, timeout=15) as reply:
-                return json.load(reply)
+                result = json.load(reply)
+                if reply.headers.get("Set-Cookie"):
+                    self.keep()  # Seerr renews the session as it is used, 30 days at a time
+                return result
         except urllib.error.HTTPError as error:
-            if error.code == 401:
+            if error.code == 401 or (error.code == 403 and path == "auth/me"):
                 raise SignedOut from error
+            if error.code == 403:
+                self.call("auth/me")  # raises SignedOut if it was the session and not this request
             raise
+
+    def keep(self):
+        # Written aside and moved into place: the service and a page can save at once.
+        aside = "%s.%d.%d" % (SESSION, os.getpid(), threading.get_ident())
+        self.jar.save(aside, ignore_discard=True)
+        os.replace(aside, SESSION)
 
     def sign_in(self, secret):
         self.call("auth/jellyfin/quickconnect/authenticate", {"secret": secret})
-        self.jar.save(ignore_discard=True)
+        self.keep()
 
     def titles(self, path, pages=1):
         found = {}

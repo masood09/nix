@@ -156,4 +156,15 @@ def claim():
 
 
 def play(kind, dbid, resume):
-    call("Player.Open", item={kind + "id": dbid}, options={"resume": resume})
+    if not call("Player.Open", item={kind + "id": dbid}, options={"resume": resume}):
+        play_failed()
+
+
+def play_failed():
+    import info  # it uses this module
+    import pages
+
+    home = xbmcgui.Window(10000)
+    home.clearProperty("homerows_starting")
+    home.setProperty(pages.FAILED, "1")
+    info.failed("Could not play that", "playback did not start")

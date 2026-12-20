@@ -70,7 +70,7 @@ class Page(xbmcgui.WindowXMLDialog):
             try:
                 self.fetched[number] = self.seerr.call("tv/%d/season/%d" % (self.tmdb, number))["episodes"]
             except (SignedOut, OSError) as error:
-                xbmc.log("homerows: Seerr: %r" % error, xbmc.LOGWARNING)
+                info.failed("Could not load that season", error)
         local = [e for e in self.local if e["season"] == number]
         return rules.merge_episodes(self.fetched.get(number, []), local)
 

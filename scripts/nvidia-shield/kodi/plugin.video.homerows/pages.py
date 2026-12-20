@@ -5,8 +5,10 @@ They have to close to let the picture through, which used to leave Home behind i
 import contextlib
 
 import xbmc
+import xbmcgui
 
 FULL = "Window.IsActive(fullscreenvideo)"
+FAILED = "homerows_failed"  # set on the home window by whatever saw a video fail to start
 
 stack = []  # [show, arguments, window] of each page now open, the outermost first
 left = []  # the (show, arguments) to reopen after a video
@@ -27,7 +29,9 @@ def window(page):
 
 def remember():
     """Note what is open, and close the pages underneath the one that is starting a video."""
-    left[:] = [(show, arguments) for show, arguments, _ in stack]
+    # Not the episode it was opened on: the next one may have played itself by the way back.
+    left[:] = [(show, dict(arguments, episode=0) if "episode" in arguments else arguments) for show, arguments, _ in stack]
+    xbmcgui.Window(10000).clearProperty(FAILED)
     # Each has to be closed from here: one Kodi closes for us never returns from doModal,
     # so nothing after it would run.
     for _, _, page in reversed(stack[:-1]):
@@ -57,6 +61,8 @@ def wait_until_left():
     for _ in range(120):
         if xbmc.getCondVisibility(FULL):
             break
+        if xbmcgui.Window(10000).getProperty(FAILED):
+            return True
         if monitor.waitForAbort(0.5):
             return False
     else:  # it never started: come back unless something is asking a question

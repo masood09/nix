@@ -29,6 +29,13 @@ def failed(text, error):
 
 
 def sign_in():
+    try:
+        quick_connect()
+    except (SignedOut, OSError, ValueError, KeyError) as error:
+        failed("Could not connect to Seerr", error)
+
+
+def quick_connect():
     """Quick Connect: show a code and wait until it is approved in Jellyfin."""
     seerr = Seerr()
     started = seerr.call("auth/jellyfin/quickconnect/initiate", {})

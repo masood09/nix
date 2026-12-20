@@ -48,7 +48,7 @@ class Player(xbmc.Player):
         self.episode = None
 
     def onPlayBackError(self):
-        self.release()
+        library.play_failed()
         self.episode = None
 
     # Kodi calls this only when a video reaches its end by itself.
@@ -176,8 +176,8 @@ def main():
     player, monitor, fetcher, shown = Player(), Monitor(), Fetcher(), Scores()
     started = False
     while not monitor.waitForAbort(0.15):
-        if player.isPlayingVideo():
-            continue
+        if xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)"):
+            continue  # not merely playing: a video backed out of plays on behind Home
         fetcher.tick()
         if seerr.ADDON.getSetting("url"):
             shown.tick()
