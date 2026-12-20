@@ -125,6 +125,12 @@ creation_rules:
         - *guild
         - *masoodahmed
 
+  # TCL TV: full settings dump, for reference; no machine reads it
+  - path_regex: ^scripts/tcl-tv/data/android-settings\.sops\.yaml$
+    key_groups:
+      - age:
+        - *masoodahmed
+
 stores:
   yaml:
     indent: 2

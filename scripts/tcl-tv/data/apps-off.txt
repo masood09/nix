@@ -1,0 +1,24 @@
+# Apps switched off because an external player does the streaming.
+
+# Streaming apps, and Netflix's helper
+com.netflix.ninja
+com.netflix.tokenmanager
+com.amazon.amazonvideo.livingroom
+com.google.android.youtube.tv
+
+# TCL's free channels
+com.tcl.channelplus
+com.tcl.tv.plus
+
+# AirPlay
+com.tcl.airplay2
+com.mediatek.AirplayAPK
+com.mediatek.airplaydaemon
+
+# Manual, TCL Home helper, printing, calendar sync, feedback
+com.tcl.ocean.instructions
+com.tcl.tv.tclhome_passive
+com.android.printspooler
+com.google.android.syncadapters.calendar
+com.google.android.feedback
+com.android.tv.feedbackconsent
