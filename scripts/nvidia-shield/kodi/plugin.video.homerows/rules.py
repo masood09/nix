@@ -58,6 +58,28 @@ def describe(streams):
     return dict(found, language=languages(of["Audio"], 3), subtitles=languages(of["Subtitle"], 2))
 
 
+def season_numbers(seasons, local):
+    """The seasons to list: Seerr's and the library's, in order, with specials last."""
+    numbers = {s["seasonNumber"] for s in seasons if s.get("episodeCount")} | {e["season"] for e in local}
+    return sorted(numbers, key=lambda number: (number == 0, number))
+
+
+def merge_episodes(listed, local):
+    """A season's episodes as Seerr lists them, each with the library's copy if there is one.
+    Without Seerr's list, the library's own."""
+    mine = {e["episode"]: e for e in local}
+    rows = [
+        {"number": e["episodeNumber"], "title": e.get("name") or "", "date": e.get("airDate") or "", "plot": e.get("overview") or "",
+         "still": e.get("stillPath"), "here": mine.pop(e["episodeNumber"], None)}
+        for e in listed
+    ]
+    rows += [
+        {"number": number, "title": e.get("title") or "", "date": e.get("firstaired") or "", "plot": e.get("plot") or "", "still": None, "here": e}
+        for number, e in mine.items()
+    ]
+    return sorted(rows, key=lambda row: row["number"])
+
+
 def order(episode):
     return (episode["season"], episode["episode"])
 

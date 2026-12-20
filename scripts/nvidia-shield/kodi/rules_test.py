@@ -64,6 +64,16 @@ class Files(unittest.TestCase):
         )
 
 
+class Seasons(unittest.TestCase):
+    def test_specials_come_last_and_empty_seasons_are_left_out(self):
+        seasons = [{"seasonNumber": 0, "episodeCount": 2}, {"seasonNumber": 1, "episodeCount": 3}, {"seasonNumber": 2, "episodeCount": 0}]
+        self.assertEqual([1, 3, 0], rules.season_numbers(seasons, [ep(1, 3, 1)]))
+
+    def test_each_listed_episode_carries_the_librarys_copy(self):
+        rows = rules.merge_episodes([{"episodeNumber": 1, "name": "A"}, {"episodeNumber": 2, "name": "B"}], [ep(1, 1, 2), ep(1, 1, 5)])
+        self.assertEqual([(1, False), (2, True), (5, True)], [(r["number"], r["here"] is not None) for r in rows])
+
+
 class Requests(unittest.TestCase):
     def test_a_title_is_found_by_its_own_number_not_its_librarys(self):
         library, title = "a" * 32, "b" * 32

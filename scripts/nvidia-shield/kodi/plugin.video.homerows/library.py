@@ -86,6 +86,12 @@ def every(kind, unwatched=False):
     return call("VideoLibrary." + method, **asked).get(name, [])
 
 
+def season_of(episodeid):
+    if not episodeid:
+        return 0
+    return (call("VideoLibrary.GetEpisodeDetails", episodeid=episodeid, properties=["season"]).get("episodedetails") or {}).get("season", 0)
+
+
 def path_of(kind, dbid):
     """The add-on path of a movie or episode, which carries its Jellyfin number."""
     name = "movie" if kind == "movie" else "episode"
@@ -114,6 +120,11 @@ def target(kind, dbid, episode=0):
         or min((e for e in all_ if e["season"] > 0), key=rules.order, default=None)
     )
     return found and dict(found["resume"], id=found["episodeid"], season=found["season"], episode=found["episode"])
+
+
+def show_episodes_full(tvshowid):
+    fields = ["title", "season", "episode", "playcount", "resume", "plot", "art", "firstaired", "file"]
+    return call("VideoLibrary.GetEpisodes", tvshowid=tvshowid, properties=fields).get("episodes", [])
 
 
 def owned():

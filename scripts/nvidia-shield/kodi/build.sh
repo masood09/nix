@@ -67,8 +67,9 @@ magick -size 8x32 "xc:#ffffff00" -fill "#ffffffff" -draw "rectangle 0,29 7,31" "
 sed -i '/<name>font_flag<\/name>/i\<name>font_badge</name>\n\t\t\t<filename>NotoSans-Regular.ttf</filename>\n\t\t\t<size>15</size>\n\t\t</font>\n\t\t<font>' "$out/xml/Font.xml"
 grep -q font_badge "$out/xml/Font.xml"
 magick -size 50x22 xc:none -fill none -stroke white -strokewidth 2 -draw "rectangle 6,1 43,20" "$art/box.png"
+magick -size 44x22 xc:none -fill none -stroke white -strokewidth 2 -draw "rectangle 3,1 40,20" "$art/box-near.png"
 magick -size 60x44 xc:none -fill white -draw "polygon 4,15 16,15 30,3 30,41 16,29 4,29" -fill none -stroke white -strokewidth 4 \
     -draw "arc 26,14 42,30 -55,55" -draw "arc 24,4 54,40 -55,55" "$art/speaker.png"
-magick -size 60x44 xc:none -fill none -stroke white -strokewidth 4 -draw "rectangle 3,3 56,40" \
-    -draw "arc 12,13 28,31 45,315" -draw "arc 33,13 49,31 45,315" "$art/cc.png"
+magick -size 60x44 xc:none -fill none -stroke white -strokewidth 6 \
+    -draw "arc 5,9 30,35 45,315" -draw "arc 33,9 58,35 45,315" "$art/subtitles.png"
 echo "built $out"

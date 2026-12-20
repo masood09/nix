@@ -48,10 +48,14 @@
 						<visible>!String.IsEmpty(Window.Property(file_resolution))</visible>
 				<control type="grouplist">
 					<left>0</left><top>7</top><width>1360</width><height>22</height>
-					<orientation>horizontal</orientation><itemgap>12</itemgap><usecontrolcoords>true</usecontrolcoords>
+					<orientation>horizontal</orientation><itemgap>0</itemgap><usecontrolcoords>true</usecontrolcoords>
 					<control type="image">
 						<top>-7</top><width>84</width><height>36</height><aspectratio align="left">keep</aspectratio>
 						<texture>$INFO[Window.Property(file_resolution),flags/videoresolution/,.png]</texture>
+						<visible>!String.IsEmpty(Window.Property(file_resolution))</visible>
+					</control>
+					<control type="image">
+						<width>12</width><height>22</height>
 						<visible>!String.IsEmpty(Window.Property(file_resolution))</visible>
 					</control>
 					<control type="image">
@@ -60,8 +64,16 @@
 						<visible>!String.IsEmpty(Window.Property(file_hdr))</visible>
 					</control>
 					<control type="image">
+						<width>12</width><height>22</height>
+						<visible>!String.IsEmpty(Window.Property(file_hdr))</visible>
+					</control>
+					<control type="image">
 						<top>-7</top><width>84</width><height>36</height><aspectratio align="left">keep</aspectratio>
 						<texture>$INFO[Window.Property(file_vcodec),flags/videocodec/,.png]</texture>
+						<visible>!String.IsEmpty(Window.Property(file_vcodec))</visible>
+					</control>
+					<control type="image">
+						<width>12</width><height>22</height>
 						<visible>!String.IsEmpty(Window.Property(file_vcodec))</visible>
 					</control>
 					<control type="image">
@@ -70,8 +82,16 @@
 						<visible>!String.IsEmpty(Window.Property(file_acodec))</visible>
 					</control>
 					<control type="image">
+						<width>12</width><height>22</height>
+						<visible>!String.IsEmpty(Window.Property(file_acodec))</visible>
+					</control>
+					<control type="image">
 						<top>-7</top><width>84</width><height>36</height><aspectratio align="left">keep</aspectratio>
 						<texture>$INFO[Window.Property(file_channels),flags/audiochannel/,.png]</texture>
+						<visible>!String.IsEmpty(Window.Property(file_channels))</visible>
+					</control>
+					<control type="image">
+						<width>12</width><height>22</height>
 						<visible>!String.IsEmpty(Window.Property(file_channels))</visible>
 					</control>
 					<control type="button">
@@ -81,25 +101,37 @@
 						<visible>!String.IsEmpty(Window.Property(file_atmos))</visible>
 					</control>
 					<control type="image">
+						<width>12</width><height>22</height>
+						<visible>!String.IsEmpty(Window.Property(file_atmos))</visible>
+					</control>
+					<control type="image">
 						<top>0</top><width>39</width><height>22</height><aspectratio>keep</aspectratio>
 						<texture>sunset/speaker.png</texture>
 						<visible>!String.IsEmpty(Window.Property(file_language))</visible>
 					</control>
 					<control type="button">
-						<top>0</top><width>auto</width><height>22</height><textoffsetx>16</textoffsetx><align>center</align><aligny>center</aligny><font>font_badge</font>
-						<texturenofocus border="9,4,9,4">sunset/box.png</texturenofocus>
+						<top>0</top><width>auto</width><height>22</height><textoffsetx>13</textoffsetx><align>center</align><aligny>center</aligny><font>font_badge</font>
+						<texturenofocus border="6,4,6,4">sunset/box-near.png</texturenofocus>
 						<label>$INFO[Window.Property(file_language)]</label><enable>false</enable><disabledcolor>FFFFFFFF</disabledcolor>
 						<visible>!String.IsEmpty(Window.Property(file_language))</visible>
 					</control>
 					<control type="image">
+						<width>12</width><height>22</height>
+						<visible>!String.IsEmpty(Window.Property(file_language))</visible>
+					</control>
+					<control type="image">
 						<top>0</top><width>39</width><height>22</height><aspectratio>keep</aspectratio>
-						<texture>sunset/cc.png</texture>
+						<texture>sunset/subtitles.png</texture>
 						<visible>!String.IsEmpty(Window.Property(file_subtitles))</visible>
 					</control>
 					<control type="button">
-						<top>0</top><width>auto</width><height>22</height><textoffsetx>16</textoffsetx><align>center</align><aligny>center</aligny><font>font_badge</font>
-						<texturenofocus border="9,4,9,4">sunset/box.png</texturenofocus>
+						<top>0</top><width>auto</width><height>22</height><textoffsetx>13</textoffsetx><align>center</align><aligny>center</aligny><font>font_badge</font>
+						<texturenofocus border="6,4,6,4">sunset/box-near.png</texturenofocus>
 						<label>$INFO[Window.Property(file_subtitles)]</label><enable>false</enable><disabledcolor>FFFFFFFF</disabledcolor>
+						<visible>!String.IsEmpty(Window.Property(file_subtitles))</visible>
+					</control>
+					<control type="image">
+						<width>12</width><height>22</height>
 						<visible>!String.IsEmpty(Window.Property(file_subtitles))</visible>
 					</control>
 				</control>

@@ -59,6 +59,10 @@ def day(text):
         return ""
 
 
+# Seerr's words for a series, in plainer ones where they differ
+SERIES = {"Returning Series": "Ongoing", "Ended": "Ended", "Canceled": "Cancelled", "In Production": "In production", "Planned": "Planned"}
+
+
 def released(date):
     """The release date, marked when it is still to come."""
     if date[:10] > datetime.date.today().isoformat():
@@ -167,6 +171,7 @@ class Page(xbmcgui.WindowXMLDialog):
 
     def from_seerr(self, seerr, local):
         details = self.details = seerr.call("%s/%d" % (self.kind, self.tmdb))
+        self.set(episodes="Episodes" if self.kind == "tv" else "")
         if not local:
             # reached from somewhere that did not know it is in the library
             number = ((details.get("mediaInfo") or {}).get("jellyfinMediaId") or "").replace("-", "")
@@ -184,7 +189,7 @@ class Page(xbmcgui.WindowXMLDialog):
         self.set(
             title=details.get("title") or details.get("name"),
             year=date[:4],
-            facts="  ·  ".join(filter(None, [length, genres, released(date), "Revenue " + short(details.get("revenue")) if details.get("revenue") else "", "Budget " + short(details.get("budget")) if details.get("budget") else ""])),
+            facts="  ·  ".join(filter(None, [length, genres, released(date), SERIES.get(details.get("status"), "") if kind == "tv" else "", "Revenue " + short(details.get("revenue")) if details.get("revenue") else "", "Budget " + short(details.get("budget")) if details.get("budget") else ""])),
             tagline=details.get("tagline"),
             plot=details.get("overview") or (local or {}).get("plot"),
             poster=rules.picture(details.get("posterPath"), "w500") or self.getProperty("poster"),
@@ -230,8 +235,10 @@ class Page(xbmcgui.WindowXMLDialog):
             self.action = "play" if control == PLAY else "restart"
             self.close()
         elif control == EPISODES:
-            self.action = "episodes"
-            self.close()
+            import seasons  # it uses this page's helpers
+
+            season = int(library.season_of(self.episode) or 1) if self.dbid else 1
+            seasons.show(self.tmdb, self.dbid, season)
         elif control == TRAILER:
             xbmc.executebuiltin("StartAndroidActivity(org.smarttube.stable,android.intent.action.VIEW,,%s)" % self.trailer)
         elif control == REQUEST:
@@ -276,7 +283,5 @@ def show(kind, tmdb, dbid=0, episode=0):
         DISCOVER.setProperty("homerows_list_title", name)
         xbmc.executebuiltin("ActivateWindow(1191)")
         return
-    if action == "episodes":
-        xbmc.executebuiltin("ActivateWindow(Videos,videodb://tvshows/titles/%d/,return)" % page.dbid)
-    elif library.claim():
+    if library.claim():
         library.play("movie" if kind == "movie" else "episode", page.episode if kind == "tv" else page.dbid, action == "play")
