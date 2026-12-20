@@ -1,7 +1,6 @@
 """A title's own page, laid out like Seerr's."""
 import datetime
 import math
-import urllib.parse
 
 import xbmc
 import xbmcgui
@@ -251,8 +250,9 @@ class Page(xbmcgui.WindowXMLDialog):
 
             person.show(int(value))
             return
-        self.action, self.browse = "browse", value.split("=", 1)
-        self.close()
+        import browse
+
+        browse.show(*value.split("=", 1))
 
     def request(self):
         body = {"mediaType": self.kind, "mediaId": self.tmdb}
@@ -277,11 +277,5 @@ def show(kind, tmdb, dbid=0, episode=0):
     if not action:
         return
     xbmc.executebuiltin("Dialog.Close(all,true)")
-    if action == "browse":
-        path, name = page.browse
-        DISCOVER.setProperty("homerows_list", "plugin://plugin.video.homerows/?" + urllib.parse.urlencode({"list": path}))
-        DISCOVER.setProperty("homerows_list_title", name)
-        xbmc.executebuiltin("ActivateWindow(1191)")
-        return
     if library.claim():
         library.play("movie" if kind == "movie" else "episode", page.episode if kind == "tv" else page.dbid, action == "play")
