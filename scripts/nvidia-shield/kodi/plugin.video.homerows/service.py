@@ -109,7 +109,7 @@ def card_keys():
     """Every title a card can show: your library first, then the Seerr rows."""
     known = seerr.cached("ids") or {}
     keys = [scores.key(kind, known.get(number)) for (kind, _), number in library.jellyfin().items()]
-    for name in list(discover.TITLES) + ["requests"]:
+    for name in discover.TITLES:
         keys += [scores.key(title["type"], title["id"]) for title in seerr.cached(name)]
     return list(dict.fromkeys(key for key in keys if key))
 

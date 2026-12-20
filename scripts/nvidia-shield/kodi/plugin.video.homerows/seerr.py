@@ -4,7 +4,6 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from http.cookiejar import LWPCookieJar
 
 import xbmcaddon
@@ -77,23 +76,12 @@ class Seerr:
                 break
         return list(found.values())
 
-    def unfinished(self):
-        """Requested titles that are not completely there yet, newest first."""
-        wanted = {}
-        for request in self.call("request", filter="unavailable", sort="added", take=40)["results"]:
-            media = request["media"]
-            wanted.setdefault((media["mediaType"], media["tmdbId"]), media)
-        with ThreadPoolExecutor(4) as pool:
-            details = pool.map(lambda key: self.call("%s/%d" % key), wanted)
-            return [slim(dict(found, mediaType=kind, mediaInfo=media)) for (kind, _), media, found in zip(wanted, wanted.values(), details)]
-
     def update(self):
         """Fetch every list; True if anything changed."""
         changed = [store(name, self.titles(path)) for name, path in discover.TITLES.items()]
         for name, (path, _) in discover.GENRES.items():
             genres = [{"id": g["id"], "name": g["name"], "picture": (g["backdrops"] or [None])[0], "backdrop": (g["backdrops"][1:] or [None])[0]} for g in self.call(path)]
             changed.append(store(name, genres))
-        changed.append(store("requests", self.unfinished()))
         media = self.call("media", take=2000)["results"]
         changed.append(store("ids", {m["jellyfinMediaId"].replace("-", ""): m["tmdbId"] for m in media if m.get("jellyfinMediaId")}))
         return any(changed)
