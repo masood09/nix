@@ -4,6 +4,7 @@ import xbmcgui
 
 import info
 import library
+import pages
 import rules
 import stream
 from seerr import ADDON, Seerr, SignedOut, identifiers
@@ -50,6 +51,7 @@ class Page(xbmcgui.WindowXMLDialog):
         self.getControl(SEASONS).selectItem(first)
         self.load(first)
         self.setFocusId(EPISODES)
+        pages.follow(self.then)
 
     def state_of(self, number):
         media = self.details.get("mediaInfo") or {}
@@ -136,10 +138,20 @@ class Page(xbmcgui.WindowXMLDialog):
             self.close()
 
 
-def show(tmdb, dbid, season=1):
+def show(tmdb, dbid, season=1, then=()):
+    with pages.opened(show, tmdb=tmdb, dbid=dbid, season=season) as back:
+        open_page(tmdb, dbid, season, then, back)
+
+
+def open_page(tmdb, dbid, season, then, back):
     page = Page("script-homerows-seasons.xml", ADDON.getAddonInfo("path"))
     page.prepare(tmdb, dbid, season)
+    page.then = then
+    pages.window(page)
     page.doModal()
+    if page.stream or page.play:
+        back["season"] = page.shown  # come back to the season that was being looked at
+        pages.remember()
     if page.stream:
         xbmc.executebuiltin("Dialog.Close(all,true)")
         season, number, title, aired = page.stream

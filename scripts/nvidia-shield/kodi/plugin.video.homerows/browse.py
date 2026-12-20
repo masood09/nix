@@ -8,6 +8,7 @@ import xbmcgui
 
 import info
 import library
+import pages
 import rules
 from seerr import ADDON, Seerr, SignedOut
 
@@ -42,15 +43,20 @@ class Page(xbmcgui.WindowXMLDialog):
         owned = library.owned()
         self.getControl(GRID).addItems([card(title, owned.get(title["jellyfin"], 0)) for title in titles])
         self.setFocusId(GRID)
+        self.getControl(GRID).selectItem(self.back["at"])
+        pages.follow(self.then)
 
     def onClick(self, control):
         if control == GRID:
             tmdb, kind, dbid = self.getControl(GRID).getSelectedItem().getProperty("open").split(":")
+            self.back["at"] = self.getControl(GRID).getSelectedPosition()
             info.show(kind, int(tmdb), int(dbid))
 
 
-def show(path, name):
-    page = Page("script-homerows-browse.xml", ADDON.getAddonInfo("path"))
-    page.path = path
-    page.setProperty("title", name)
-    page.doModal()
+def show(path, name, at=0, then=()):
+    with pages.opened(show, path=path, name=name, at=at) as back:
+        page = Page("script-homerows-browse.xml", ADDON.getAddonInfo("path"))
+        page.path, page.back, page.then = path, back, then
+        page.setProperty("title", name)
+        pages.window(page)
+        page.doModal()

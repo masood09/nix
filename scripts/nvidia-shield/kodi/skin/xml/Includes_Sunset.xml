@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <includes>
+	<!-- A video backed out of plays on behind the screen, dimmed so the text stays readable. -->
+	<include name="SunsetPlayingBehind">
+		<control type="group">
+			<visible>Player.HasVideo</visible>
+			<control type="videowindow">
+				<include>FullScreenDimensions</include>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<texture colordiffuse="D01D1512">colors/white.png</texture>
+			</control>
+		</control>
+	</include>
 	<!-- The label sits over the top 60px of its list, so a row scrolls into view with its title. -->
 	<include name="SunsetRowLabel">
 		<definition>

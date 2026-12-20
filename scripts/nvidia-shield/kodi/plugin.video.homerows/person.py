@@ -4,6 +4,7 @@ import xbmcgui
 
 import info
 import library
+import pages
 import rules
 from seerr import ADDON, Seerr, SignedOut, slim
 
@@ -46,6 +47,7 @@ class Page(xbmcgui.WindowXMLDialog):
         # as Seerr does: what they are known for comes first
         first = ACTED if person.get("knownForDepartment") == "Acting" else WORKED
         self.fill(first if self.lists[first] else ACTED + WORKED - first)
+        pages.follow(self.then)
 
     def fill(self, tab):
         panel = self.getControl(APPEARANCES)
@@ -71,7 +73,9 @@ class Page(xbmcgui.WindowXMLDialog):
             info.show(kind, int(tmdb), int(dbid))
 
 
-def show(person):
-    page = Page("script-homerows-person.xml", ADDON.getAddonInfo("path"))
-    page.person = person
-    page.doModal()
+def show(person, then=()):
+    with pages.opened(show, person=person):
+        page = Page("script-homerows-person.xml", ADDON.getAddonInfo("path"))
+        page.person, page.then = person, then
+        pages.window(page)
+        page.doModal()

@@ -124,15 +124,17 @@ def entries(asked):
 def act(asked):
     if asked["do"] == "browse":
         import browse  # a pop-up: Kodi refuses to change screens while this script's spinner is up
+        import pages
 
-        browse.show(asked["path"], asked["title"])
+        pages.run(browse.show, path=asked["path"], name=asked["title"])
     else:
         import info
+        import pages
 
         if asked["do"] == "signin":
             info.sign_in()
         else:
-            info.show(asked["kind"], int(asked["id"]), int(asked.get("dbid", 0)), int(asked.get("episode", 0)))
+            pages.run(info.show, kind=asked["kind"], tmdb=int(asked["id"]), dbid=int(asked.get("dbid", 0)), episode=int(asked.get("episode", 0)))
 
 
 def main():

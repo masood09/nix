@@ -11,6 +11,7 @@
 			<aspectratio>scale</aspectratio>
 			<texture background="true" colordiffuse="38FFFFFF">$INFO[Window.Property(backdrop)]</texture>
 		</control>
+		<include>SunsetPlayingBehind</include>
 		<control type="label">
 			<left>80</left><top>40</top><width>1300</width><height>70</height><font>font52_title</font><aligny>center</aligny>
 			<label>$INFO[Window.Property(title)]</label>

@@ -1,0 +1,74 @@
+"""Brings back the pages a video was started from, once you leave the video.
+
+They have to close to let the picture through, which used to leave Home behind it.
+"""
+import contextlib
+
+import xbmc
+
+FULL = "Window.IsActive(fullscreenvideo)"
+
+stack = []  # [show, arguments, window] of each page now open, the outermost first
+left = []  # the (show, arguments) to reopen after a video
+
+
+@contextlib.contextmanager
+def opened(show, **arguments):
+    stack.append([show, arguments, None])
+    try:
+        yield arguments  # a page notes here where to come back to
+    finally:
+        stack.pop()
+
+
+def window(page):
+    stack[-1][2] = page
+
+
+def remember():
+    """Note what is open, and close the pages underneath the one that is starting a video."""
+    left[:] = [(show, arguments) for show, arguments, _ in stack]
+    # Each has to be closed from here: one Kodi closes for us never returns from doModal,
+    # so nothing after it would run.
+    for _, _, page in reversed(stack[:-1]):
+        page.close()
+
+
+def follow(then):
+    """Called by a page that has filled itself: open the one that was on top of it."""
+    if then:
+        (show, arguments), rest = then[0], then[1:]
+        show(then=rest, **arguments)
+
+
+def run(show, **arguments):
+    then = []
+    while True:
+        del left[:]
+        show(then=then, **arguments)
+        if not left or not wait_until_left():
+            return
+        (show, arguments), then = left[0], left[1:]
+
+
+def wait_until_left():
+    """True once the video has been backed out of or has finished; False if Kodi is closing."""
+    monitor = xbmc.Monitor()
+    for _ in range(120):
+        if xbmc.getCondVisibility(FULL):
+            break
+        if monitor.waitForAbort(0.5):
+            return False
+    else:  # it never started: come back unless something is asking a question
+        return not xbmc.getCondVisibility("Player.HasMedia | System.HasActiveModalDialog")
+    gone = 0
+    while not monitor.waitForAbort(0.5):
+        if xbmc.getCondVisibility(FULL):
+            gone = 0
+        elif xbmc.getCondVisibility("Player.HasVideo"):
+            return True  # backed out: it plays on behind
+        else:
+            gone += 1
+            if gone >= 8:  # long enough for the next episode to have started
+                return True
+    return False

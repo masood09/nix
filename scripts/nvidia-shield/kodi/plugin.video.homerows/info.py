@@ -7,6 +7,7 @@ import xbmcgui
 
 import jellyfin
 import library
+import pages
 import rules
 import scores
 import stream
@@ -123,6 +124,7 @@ class Page(xbmcgui.WindowXMLDialog):
         self.close_up()
         if self.focused() not in (CAST, MORE):  # leave a highlight that was moved while this loaded
             self.setFocusId(PLAY if self.getProperty("play") else REQUEST if self.getProperty("request") else TRAILER)
+        pages.follow(self.then)
 
     def close_up(self):
         """Bring Cast up by whatever this title lacks. The skin cannot size a list to its
@@ -288,13 +290,21 @@ class Page(xbmcgui.WindowXMLDialog):
         notify("Requested " + self.getProperty("title"))
 
 
-def show(kind, tmdb, dbid=0, episode=0):
+def show(kind, tmdb, dbid=0, episode=0, then=()):
+    with pages.opened(show, kind=kind, tmdb=tmdb, dbid=dbid, episode=episode):
+        open_page(kind, tmdb, dbid, episode, then)
+
+
+def open_page(kind, tmdb, dbid, episode, then):
     page = Page("script-homerows-info.xml", ADDON.getAddonInfo("path"))
     page.prepare(kind, tmdb, dbid, episode)
+    page.then = then
+    pages.window(page)
     page.doModal()
     action = page.action
     if not action:
         return
+    pages.remember()
     xbmc.executebuiltin("Dialog.Close(all,true)")
     if action == "stream":
         stream.play(**page.stream)

@@ -12,6 +12,7 @@
 			<fadetime>200</fadetime>
 			<texture background="true" colordiffuse="48FFFFFF">$INFO[Window.Property(backdrop)]</texture>
 		</control>
+		<include>SunsetPlayingBehind</include>
 		<control type="grouplist" id="100">
 			<left>0</left><top>0</top><width>1920</width><height>1080</height>
 			<orientation>vertical</orientation><itemgap>0</itemgap><scrolltime>200</scrolltime>

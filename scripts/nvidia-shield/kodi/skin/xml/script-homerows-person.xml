@@ -6,6 +6,7 @@
 			<include>FullScreenDimensions</include>
 			<texture colordiffuse="background">colors/white.png</texture>
 		</control>
+		<include>SunsetPlayingBehind</include>
 		<control type="image">
 			<left>80</left><top>50</top><width>240</width><height>360</height>
 			<aspectratio aligny="top">scale</aspectratio>

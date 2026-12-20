@@ -17,6 +17,7 @@
 			<fadetime>400</fadetime>
 			<texture background="true" colordiffuse="60FFFFFF">$INFO[Container(9200).ListItem.Art(backdrop)]</texture>
 		</control>
+		<include>SunsetPlayingBehind</include>
 		<control type="label">
 			<left>134</left><top>80</top><width>1200</width><height>60</height>
 			<aligny>center</aligny>

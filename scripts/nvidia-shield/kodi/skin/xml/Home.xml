@@ -20,16 +20,7 @@
 			<texture>sunset/backdrop-shade.png</texture>
 			<visible>!Player.HasVideo + ControlGroup(5000).HasFocus + !String.IsEmpty(ListItem.Art(backdrop))</visible>
 		</control>
-		<control type="group">
-			<visible>Player.HasVideo</visible>
-			<control type="videowindow">
-				<include>FullScreenDimensions</include>
-			</control>
-			<control type="image">
-				<include>FullScreenDimensions</include>
-				<texture colordiffuse="D01D1512">colors/white.png</texture>
-			</control>
-		</control>
+		<include>SunsetPlayingBehind</include>
 		<control type="label">
 			<left>134</left><top>150</top><width>1150</width><height>80</height>
 			<aligny>center</aligny>
