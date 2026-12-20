@@ -82,6 +82,12 @@ sed -i 's|<texturefocus colordiffuse="button_focus">buttons/roundbutton-fo.png</
     /<top>184<\/top>/,+3 s|<texture colordiffuse="dialog_tint">colors/white.png</texture>|<texture />|' "$kb"
 sed -i '/<include name="KeyboardButton">/,/<\/include>/ s|<texturefocus colordiffuse="button_focus">buttons/roundbutton-fo.png</texturefocus>|<texturefocus colordiffuse="selected">sunset/key.png</texturefocus>\n<focusedcolor>FF241A14</focusedcolor>|' "$out/xml/Includes_Buttons.xml"
 grep -q 'sunset/key.png' "$kb" || { echo "keyboard not restyled: has Estuary changed?" >&2; exit 1; }
+# the menu's icons, drawn at twice their size
+icon=(magick -size 112x112 xc:none -stroke white -fill none)
+"${icon[@]}" -strokewidth 9 -draw "circle 49,49 49,27" -draw "stroke-linecap round line 67,67 84,84" -resize 56x56 "PNG32:$art/search.png"
+"${icon[@]}" -strokewidth 10 -draw "circle 56,56 56,38" -strokewidth 11 \
+    -draw "line 56,25 56,36 line 56,76 56,87 line 25,56 36,56 line 76,56 87,56" \
+    -draw "line 34,34 42,42 line 70,70 78,78 line 78,34 70,42 line 42,70 34,78" -resize 56x56 "PNG32:$art/settings.png"
 # the file line: lettering and boxes to match the logos Kodi's skin draws
 sed -i '/<name>font_flag<\/name>/i\<name>font_badge</name>\n\t\t\t<filename>NotoSans-Regular.ttf</filename>\n\t\t\t<size>15</size>\n\t\t</font>\n\t\t<font>' "$out/xml/Font.xml"
 grep -q font_badge "$out/xml/Font.xml"
