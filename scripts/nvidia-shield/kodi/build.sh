@@ -65,6 +65,8 @@ badge=(magick -size 72x72 xc:none -stroke none)
 magick -size 40x40 xc:none -fill white -draw "roundrectangle 0,0,39,39,8,8" "$art/button.png"
 # a line along the bottom, for the highlighted name on a title's page
 magick -size 8x32 "xc:#ffffff00" -fill "#ffffffff" -draw "rectangle 0,29 7,31" "PNG32:$art/underline.png"
+# toasts: a dark rounded card with a faint yellow edge
+magick -size 80x80 xc:none -fill '#282828f5' -stroke '#fabd2f80' -strokewidth 2 -draw "roundrectangle 1,1,78,78,18,18" "PNG32:$art/toast.png"
 # the file line: lettering and boxes to match the logos Kodi's skin draws
 sed -i '/<name>font_flag<\/name>/i\<name>font_badge</name>\n\t\t\t<filename>NotoSans-Regular.ttf</filename>\n\t\t\t<size>15</size>\n\t\t</font>\n\t\t<font>' "$out/xml/Font.xml"
 grep -q font_badge "$out/xml/Font.xml"

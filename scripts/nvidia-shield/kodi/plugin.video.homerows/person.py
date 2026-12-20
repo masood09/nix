@@ -28,7 +28,7 @@ class Page(xbmcgui.WindowXMLDialog):
             person = seerr.call("person/%d" % self.person)
             credits = seerr.call("person/%d/combined_credits" % self.person)
         except (SignedOut, OSError) as error:
-            xbmc.log("homerows: Seerr: %r" % error, xbmc.LOGWARNING)
+            info.failed("Could not reach Seerr", error)
             self.close()
             return
         self.setProperty("name", person["name"])

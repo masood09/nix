@@ -32,7 +32,7 @@ There is no install script yet. With Kodi closed, copy into
 Then in Kodi:
 
 - Enable the add-ons and choose the Sunset skin.
-- Sign in to Jellyfin, in "Add-on" mode.
+- Sign in to Jellyfin, in "Add-on" mode, and turn its connection message off.
 - Set Home rows' "Address" setting to Seerr's, then choose "Connect Seerr" on the home page
   and approve the code in Jellyfin.
 - Audio: device and passthrough device "Kodi IEC packer", 7.1 channels, passthrough for

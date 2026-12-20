@@ -27,7 +27,7 @@ class Page(xbmcgui.WindowXMLDialog):
                 self.seerr = Seerr()
                 self.details = self.seerr.call("tv/%d" % self.tmdb)
             except (SignedOut, OSError) as error:
-                xbmc.log("homerows: Seerr: %r" % error, xbmc.LOGWARNING)
+                info.failed("Could not reach Seerr", error)
                 self.seerr = None
         local = library.details("tv", self.dbid) if self.dbid else None
         self.showtitle = self.details.get("name") or (local or {}).get("title", "")
@@ -134,7 +134,11 @@ class Page(xbmcgui.WindowXMLDialog):
                 self.play = int(here)
                 self.close()
         elif control == REQUEST:
-            Seerr().call("request", {"mediaType": "tv", "mediaId": self.tmdb, "seasons": [self.shown]})
+            try:
+                Seerr().call("request", {"mediaType": "tv", "mediaId": self.tmdb, "seasons": [self.shown]})
+            except (SignedOut, OSError, ValueError) as error:
+                info.failed("Seerr did not take the request", error)
+                return
             info.DISCOVER.setProperty("homerows_fetch", "1")
             self.setProperty("request", "")
             self.getControl(SEASONS).getSelectedItem().setLabel2("Requested")

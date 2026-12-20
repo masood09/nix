@@ -36,7 +36,7 @@ class Page(xbmcgui.WindowXMLDialog):
         try:
             titles = Seerr().titles(self.path, 3)
         except (SignedOut, OSError) as error:
-            xbmc.log("homerows: Seerr: %r" % error, xbmc.LOGWARNING)
+            info.failed("Could not reach Seerr", error)
             self.close()
             return
         owned = library.owned()

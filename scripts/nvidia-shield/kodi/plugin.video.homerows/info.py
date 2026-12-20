@@ -21,6 +21,12 @@ def notify(text):
     xbmcgui.Dialog().notification("Seerr", text, xbmcgui.NOTIFICATION_INFO, 4000, False)
 
 
+def failed(text, error):
+    """A toast for something you asked for and did not get. Background work only logs."""
+    xbmc.log("homerows: %s: %r" % (text, error), xbmc.LOGWARNING)
+    xbmcgui.Dialog().notification("Something Went Wrong", text, xbmcgui.NOTIFICATION_ERROR, 5000, False)
+
+
 def sign_in():
     """Quick Connect: show a code and wait until it is approved in Jellyfin."""
     seerr = Seerr()
@@ -113,7 +119,7 @@ class Page(xbmcgui.WindowXMLDialog):
                     sign_in()
                     return
             except OSError as error:
-                xbmc.log("homerows: Seerr: %r" % error, xbmc.LOGWARNING)
+                failed("Could not reach Seerr", error)
         self.close_up()
         if self.focused() not in (CAST, MORE):  # leave a highlight that was moved while this loaded
             self.setFocusId(PLAY if self.getProperty("play") else REQUEST if self.getProperty("request") else TRAILER)
@@ -271,7 +277,11 @@ class Page(xbmcgui.WindowXMLDialog):
             body["seasons"] = [open_[index]["seasonNumber"] for index in picked or []]
             if not body["seasons"]:
                 return
-        Seerr().call("request", body)
+        try:
+            Seerr().call("request", body)
+        except (SignedOut, OSError, ValueError) as error:
+            failed("Seerr did not take the request", error)
+            return
         DISCOVER.setProperty("homerows_fetch", "1")
         self.set(request="", state="Requested")
         notify("Requested " + self.getProperty("title"))
