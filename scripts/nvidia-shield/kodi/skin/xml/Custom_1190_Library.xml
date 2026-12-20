@@ -17,7 +17,7 @@
 		<control type="list" id="9100">
 			<left>134</left><top>140</top><width>1500</width><height>56</height>
 			<orientation>horizontal</orientation>
-			<onup>9000</onup>
+			<onup>9002</onup>
 			<ondown>9200</ondown>
 			<itemlayout width="220" height="56">
 				<control type="label">

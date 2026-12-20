@@ -60,7 +60,7 @@
 			<itemgap>-60</itemgap>
 			<usecontrolcoords>true</usecontrolcoords>
 			<scrolltime tween="cubic" easing="out">200</scrolltime>
-			<onup>9000</onup>
+			<onup>9001</onup>
 			<ondown>noop</ondown>
 			<include content="SunsetWideRow">
 				<param name="id" value="5001"/>
@@ -138,7 +138,7 @@
 			<control type="button" id="9010">
 				<left>134</left><top>500</top><width>420</width><include>SunsetButton</include>
 				<label>$VAR[SunsetJellyfin]</label>
-				<onup>9000</onup>
+				<onup>9001</onup>
 				<onclick>RunAddon(plugin.video.jellyfin)</onclick>
 			</control>
 		</control>

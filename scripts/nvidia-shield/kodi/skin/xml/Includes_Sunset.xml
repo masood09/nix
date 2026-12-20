@@ -307,18 +307,17 @@
 		<texturenofocus></texturenofocus>
 	</include>
 	<include name="SunsetMenuButton">
-		<param name="here">false</param>
 		<definition>
 			<control type="button" id="$PARAM[id]">
 				<width>auto</width>
 				<height>56</height>
-				<font>font30_title</font>
+				<font>font13</font>
 				<textcolor>grey</textcolor>
 				<focusedcolor>selected</focusedcolor>
 				<textoffsetx>0</textoffsetx>
-				<texturefocus></texturefocus>
+				<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus>
 				<texturenofocus></texturenofocus>
-				<label>$PARAM[label]</label>
+				<label>$VAR[$PARAM[label]]</label>
 				<onclick>$PARAM[action]</onclick>
 			</control>
 		</definition>
@@ -330,11 +329,11 @@
 				<orientation>horizontal</orientation>
 				<itemgap>46</itemgap>
 				<ondown>$PARAM[down]</ondown>
-				<include content="SunsetMenuButton"><param name="id" value="9001"/><param name="label" value="Home"/><param name="action" value="ActivateWindow(Home)"/></include>
-				<include content="SunsetMenuButton"><param name="id" value="9002"/><param name="label" value="My library"/><param name="action" value="ActivateWindow(1190)"/></include>
-				<include content="SunsetMenuButton"><param name="id" value="9003"/><param name="label" value="YouTube"/><param name="action" value="StartAndroidActivity(org.smarttube.stable)"/></include>
-				<include content="SunsetMenuButton"><param name="id" value="9004"/><param name="label" value="$LOCALIZE[137]"/><param name="action" value="ActivateWindow(1107)"/></include>
-				<include content="SunsetMenuButton"><param name="id" value="9005"/><param name="label" value="$LOCALIZE[5]"/><param name="action" value="ActivateWindow(Settings)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9001"/><param name="label" value="SunsetMenuHome"/><param name="action" value="ActivateWindow(Home)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9002"/><param name="label" value="SunsetMenuLibrary"/><param name="action" value="ActivateWindow(1190)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9003"/><param name="label" value="SunsetMenuYouTube"/><param name="action" value="StartAndroidActivity(org.smarttube.stable)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9004"/><param name="label" value="SunsetMenuSearch"/><param name="action" value="ActivateWindow(1107)"/></include>
+				<include content="SunsetMenuButton"><param name="id" value="9005"/><param name="label" value="SunsetMenuSettings"/><param name="action" value="ActivateWindow(Settings)"/></include>
 			</control>
 			<control type="label">
 				<right>128</right><top>54</top><width>600</width><height>56</height>
@@ -383,5 +382,25 @@
 	<variable name="SunsetJellyfin">
 		<value condition="Control.HasFocus(9010)">[B]Open Jellyfin[/B]</value>
 		<value>Open Jellyfin</value>
+	</variable>
+	<variable name="SunsetMenuHome">
+		<value condition="Control.HasFocus(9001) | Window.IsActive(home) | Window.IsActive(1191)">[COLOR selected][B]Home[/B][/COLOR]</value>
+		<value>Home</value>
+	</variable>
+	<variable name="SunsetMenuLibrary">
+		<value condition="Control.HasFocus(9002) | Window.IsActive(1190)">[COLOR selected][B]My library[/B][/COLOR]</value>
+		<value>My library</value>
+	</variable>
+	<variable name="SunsetMenuYouTube">
+		<value condition="Control.HasFocus(9003)">[COLOR selected][B]YouTube[/B][/COLOR]</value>
+		<value>YouTube</value>
+	</variable>
+	<variable name="SunsetMenuSearch">
+		<value condition="Control.HasFocus(9004)">[COLOR selected][B]$LOCALIZE[137][/B][/COLOR]</value>
+		<value>$LOCALIZE[137]</value>
+	</variable>
+	<variable name="SunsetMenuSettings">
+		<value condition="Control.HasFocus(9005)">[COLOR selected][B]$LOCALIZE[5][/B][/COLOR]</value>
+		<value>$LOCALIZE[5]</value>
 	</variable>
 </includes>
