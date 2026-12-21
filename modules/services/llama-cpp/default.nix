@@ -1,9 +1,9 @@
-# llama.cpp — Gemma 4 E4B (and its uncensored variant) and LFM3-1.7B behind
-# one OpenAI-compatible llama-server API (and llama-server's built-in web UI).
+# llama.cpp — Gemma 4 E4B behind an OpenAI-compatible llama-server API (and
+# llama-server's built-in web UI).
 #
 # Wraps the upstream nixpkgs `services.llama-cpp` module (hardening,
 # PrivateDevices = false for GPU access), with a static user instead of its
-# DynamicUser (see below). The models and projectors are pinned fixed-output
+# DynamicUser (see below). The model and projector are pinned fixed-output
 # derivations in /nix/store, so there is no state to persist and no dataset.
 #
 # Router mode: llama-server starts with no model and a preset INI listing
@@ -11,22 +11,22 @@
 # names its model, and the router starts that model as a child llama-server
 # on an ephemeral loopback port and proxies to it. Requests in router mode must
 # carry "model" ("model name is missing" otherwise); the web UI has a picker.
-# Only one model fits the P1000's 4 GiB, so --models-max 1: a request for the
-# other model queues; the busy one is never interrupted, it is evicted once its
-# last request ends (10 s to stop gracefully; one still loading is killed at
-# once), and then the queued model loads, ~25 s from the page cache. A queued
-# request has no server-side timeout, but a client's own read timeout still
-# applies during a swap. At startup the router also runs one short-lived child
-# per model to measure its memory (log noise, a few seconds).
+# Only one model fits the P1000's 4 GiB, so --models-max 1: should a second
+# model be added, a request for it queues; the busy one is never interrupted,
+# it is evicted once its last request ends (10 s to stop gracefully; one still
+# loading is killed at once), and then the queued model loads, ~25 s from the
+# page cache. A queued request has no server-side timeout, but a client's own
+# read timeout still applies during a swap. At startup the router also runs one
+# short-lived child per model to measure its memory (log noise, a few seconds).
 #
 # Memory accounting is by count only (no --models-memory-margin), so a model
-# that does not fit is loaded anyway and runs out of memory. The quantizations
-# were chosen by a load test at the pinned context. The context and KV type
+# that does not fit is loaded anyway and runs out of memory. The quantization
+# was chosen by a load test at the pinned context. The context and KV type
 # are per-model preset section keys, not router command-line arguments: the
 # command line would override every section (checked on b12110: a section's
 # ctx-size starts its child at that n_ctx_slot with the router passing none).
 #
-# Models (benchmarked on heartbeat 2026-11-16, 13 ChatGPT-style prompts with
+# Model (benchmarked on heartbeat 2026-11-16, 13 ChatGPT-style prompts with
 # thinking off, scored 0/0.5/1 each):
 #   gemma-4-e4b             Google's QAT Q4_0 (rev 4b4a2c1d). Best of eight
 #                           models that fit the card, 11.5/13: tied Qwen3.5-4B
@@ -34,45 +34,15 @@
 #                           decline a made-up novel instead of inventing it.
 #                           3419 MiB VRAM at 32k; decode 18 t/s (15.6 at 8k
 #                           deep), prompt eval 239 t/s (89 at 8k).
-#   gemma-4-e4b-uncensored  HauhauCS's "Aggressive" abliteration of
-#                           google/gemma-4-e4b-it (rev 45b6a334), Q4_K_P, the
-#                           largest of its quants that fits. It refuses nothing,
-#                           by choice. 10.5/13: it invented a plot for the
-#                           made-up novel and rewrote a plan it was asked to
-#                           keep. 3618 MiB VRAM and 3.5 GiB host RAM at 32k;
-#                           decode 16.4 t/s (14.5 at 8k), prompt eval 194 t/s.
-#   lfm3-1-7b               Liquid AI's tri-hybrid agent model (rev b3f2ae5d),
-#                           Q4_K_M: their suite has it beating 4B-class models
-#                           at tool use; so did ours (2026-11-18 suite: perfect
-#                           single, two-step and schema-required tool calls,
-#                           strict JSON, needle exact-quoted at 25K — but it
-#                           invented the made-up novel the Gemma QAT declines,
-#                           which is why it supplements and defaultModel stays
-#                           Gemma).
-#                           Decode 42-46 t/s, prefill 288-317 t/s (218 at 32K,
-#                           138 at 100K deep); ~1.6 GiB VRAM at 64K ctx with
-#                           q8_0 KV. Q8_0 measured identical suite quality but
-#                           decodes at 29-31 t/s, so Q4_K_M stays for speed,
-#                           not fit: Q8_0 OOMed at 128K only with f16 KV; a
-#                           2026-11-18 probe loaded 256K of it (Q4_K_M too,
-#                           all three at q8_0 KV) with the run peaking at
-#                           3731 MiB.
 #
-# Thinking: the Gemmas' template thinks when llama.cpp's Jinja path enables
-# it, so `enable_thinking: false` goes to the template, and answers start
-# straight away (one test answer: 84 tokens instead of 351). llama.cpp 1.1.0
-# accepts this kwarg with a deprecation warning towards --reasoning on /
+# Thinking: Gemma's template thinks when llama.cpp's Jinja path enables it, so
+# `enable_thinking: false` goes to the template, and answers start straight
+# away (one test answer: 84 tokens instead of 351). llama.cpp 1.1.0 accepts
+# this kwarg with a deprecation warning towards --reasoning on /
 # --reasoning off, and these numbers came through the kwarg, so the switch needs
-# a re-measure (see docs/agents/tech-debt.md). LFM3's template
-# thinks on by default instead, and llama.cpp splits that into
-# `reasoning_content`, so answers arrive even with no flag set — but an
-# unlimited thinking budget can exhaust a small max_tokens before any visible
-# answer is written (checked 2026-11-18: 512-token requests came back with
-# content empty and all tokens spent on thinking). Clients that want LFM3 to
-# think need max_tokens >= 2048; llama.cpp's --reasoning-budget could cap
-# this server-wide if that ever bites.
+# a re-measure (see docs/agents/tech-debt.md).
 #
-# Vision: both models carry their own projector (mmproj, ~945 MB f16, same
+# Vision: the model carries its own projector (mmproj, ~945 MB f16, same
 # repository revision), so requests may include images. The projector runs on
 # the CPU (--no-mmproj-offload): its 593 MiB buffer does not fit on the P1000
 # next to the model even at 16K context. Measured 2026-11-17 on a 1280 px

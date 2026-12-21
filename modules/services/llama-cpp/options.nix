@@ -1,6 +1,5 @@
-# Options — llama.cpp router serving Gemma 4 E4B, its uncensored variant, and
-# LFM3-1.7B (listen address, models with per-model context and KV cache,
-# vision projectors).
+# Options — llama.cpp router serving Gemma 4 E4B (listen address, models with
+# per-model context and KV cache, vision projectors).
 {lib, ...}: let
   fileOptions = {
     name = lib.mkOption {
@@ -123,32 +122,6 @@ in {
                   hash = "sha256-dJijfLYZ5V8vz4frkx9W6ZOJ7W1DLkxcZhEGlMDWVXg=";
                 };
               };
-              gemma-4-e4b-uncensored = {
-                name = "Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-Q4_K_P.gguf";
-                url = "https://huggingface.co/HauhauCS/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive/resolve/45b6a334b4bcd1d7f37179df58b3b1d66a184e5d/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-Q4_K_P.gguf";
-                hash = "sha256-BRRkKYcPTsTBaIL0S+wpxR5Hl0Y61wgARKXHSMq7JIY=";
-                mmproj = {
-                  name = "mmproj-Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-f16.gguf";
-                  url = "https://huggingface.co/HauhauCS/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive/resolve/45b6a334b4bcd1d7f37179df58b3b1d66a184e5d/mmproj-Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-f16.gguf";
-                  hash = "sha256-3rrTmrnBFSq2dpWmdPs16DdbIyDFe/1QdYNdPMsWx9s=";
-                };
-              };
-              # Liquid AI's tri-hybrid agentic model, post-trained for agent
-              # harnesses (their own benchmark suite: tool use at Q4_K_M
-              # quality equal to Q8_0, 42-46 t/s decode and 288-317 t/s
-              # prefill on heartbeat's P1000, 2.3x Gemma). Benchmarked on
-              # heartbeat 2026-11-18; see the header of default.nix for what
-              # it does and does not win at. contextSize 65536 and q8_0 KV
-              # measured at ~2.2 GiB VRAM on this card; its native 256K fits
-              # (probe 2026-11-18) but prefill at depth runs ~138 t/s, which
-              # is a minute-per-10K-tokens stall on the P1000.
-              lfm3-1-7b = {
-                name = "LFM3-1.7B-Q4_K_M.gguf";
-                url = "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/b3f2ae5d73cd3c91bf40e8ba752c648aa05dffdf/LFM3-1.7B-Q4_K_M.gguf";
-                hash = "sha256-N5Ph5uImaRnW4BUociG0EQAXWpjt2rqS4RGu07Bck8Q=";
-                contextSize = 65536;
-                cacheType = "q8_0";
-              };
             };
             description = ''
               Models the router offers, keyed by API model id (the `model` a
@@ -179,13 +152,13 @@ in {
             description = ''
               Default context length in tokens, written as each preset
               section's ctx-size for models that leave their contextSize
-              null. A model's native maximum may be larger (the Gemmas' is
-              131072, LFM3's is 262144). Measured on the P1000 with the
+              null. A model's native maximum may be larger (Gemma 4 E4B's is
+              131072). Measured on the P1000 with the
               vision projector on the CPU (2026-11-17, gemma-4-e4b): at
               16384, 3149 MiB idle, a 1773-token prompt read at 196 tok/s
               and a photo in 10.2 s; at 32768, 3422 MiB, 127 tok/s and
               12.2 s. Generation was ~17 tok/s in both. The clients
-              (Karakeep, heavy's fallback) send ~2K-token prompts, so
+              (Karakeep among them) send ~2K-token prompts, so
               16384 is enough and faster.
             '';
           };
