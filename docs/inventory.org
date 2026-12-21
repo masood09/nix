@@ -751,7 +751,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | Service    | Notes                                                    |
 |------------+----------------------------------------------------------|
 | console-mode | Gaming/inference controller; polls Home Assistant, holds Strata via =/run/console-mode/gaming= |
-| model-router | Switches Strata between IQ2_XS, IQ3_XXS and IQ3_S per request; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
+| model-router | Proxy in front of Strata (IQ3_XXS), turning the speed projection on for =-uncensored= names; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
 | Strata     | Local LLM inference on localhost:8916, behind model-router; inference mode only |
 | Tailscale  | Headscale node =100.64.0.2=                              |
 
