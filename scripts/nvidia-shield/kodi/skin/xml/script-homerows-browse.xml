@@ -52,35 +52,6 @@
 					</control>
 				</focusedlayout>
 			</control>
-			<control type="label">
-				<left>134</left><top>168</top><width>900</width><height>60</height>
-				<font>font37</font><textcolor>grey</textcolor>
-				<label>Loading...</label>
-				<visible>Container(9200).IsUpdating + !Integer.IsGreater(Container(9200).NumItems,0)</visible>
-			</control>
-			<!-- A list, so that each part starts right under the one above, however long it is. -->
-			<control type="grouplist">
-				<left>1205</left><top>168</top><width>660</width><height>720</height>
-				<orientation>vertical</orientation><itemgap>16</itemgap>
-				<control type="label">
-					<width>660</width><height>56</height><font>font45_title</font>
-					<label>$INFO[Container(9200).ListItem.Label]</label><scroll>true</scroll>
-				</control>
-				<control type="textbox">
-					<width>660</width><height>72</height><font>font27</font><textcolor>selected</textcolor>
-					<label>$VAR[SunsetWallFacts]</label>
-				</control>
-				<control type="grouplist">
-					<width>660</width><height>36</height>
-					<orientation>horizontal</orientation><itemgap>8</itemgap>
-					<include content="SunsetCert"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
-					<include content="SunsetTomatoes"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
-					<include content="SunsetOthers"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
-				</control>
-				<control type="textbox">
-					<width>660</width><height>340</height><font>font12</font>
-					<label>$INFO[Container(9200).ListItem.Property(plot)]</label>
-				</control>
-			</control>
+		<include content="SunsetWallDetails"><param name="plot" value="$INFO[Container(9200).ListItem.Property(plot)]"/></include>
 	</controls>
 </window>

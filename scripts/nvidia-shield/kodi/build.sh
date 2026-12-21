@@ -30,7 +30,7 @@ mkdir -p "$out"/media/jellyfin
 cp -r "$jellyfin"/media/. "$out"/media/jellyfin
 for window in "$jellyfin"/1080i/*.xml; do
     sed -E -e 's/ff222326/FF2E2320/Ig; s/ff303034/FF3C2F2A/Ig; s/ff(464646|525252|404040)/FF504540/Ig' \
-        -e 's/ff(00a4dc|0288d1)/FFAF3A03/Ig; s/ffe1e1e1/FFEBDBB2/Ig' \
+        -e 's/ff(00a4dc|0288d1)/FFB57614/Ig; s/ffe1e1e1/FFEBDBB2/Ig' \
         -e 's#>([a-z_/-]+\.(png|gif))<#>jellyfin/\1<#g; s#diffuse="([a-z_/-]+\.png)"#diffuse="jellyfin/\1"#g' \
         "$window" >"$out/xml/${window##*/}"
 done
@@ -104,6 +104,9 @@ rail company "roundrectangle 26,18 102,112 6,6 line 26,48 102,48 rectangle 48,64
 rail providers "circle 64,64 64,14 polygon 52,44 52,84 88,64"
 rail status "circle 64,64 64,14 line 64,58 64,92 circle 64,40 64,41"
 rail reset "circle 64,64 64,14 line 46,46 82,82 line 82,46 46,82"
+for name in added movies shows unwatched sort genre year rating language company providers status reset; do
+    [ -s "$art/rail-$name.png" ] || { echo "no icon rail-$name.png" >&2; exit 1; }
+done
 # the file line: lettering and boxes to match the logos Kodi's skin draws
 sed -i '/<name>font_flag<\/name>/i\<name>font_badge</name>\n\t\t\t<filename>NotoSans-Regular.ttf</filename>\n\t\t\t<size>15</size>\n\t\t</font>\n\t\t<font>' "$out/xml/Font.xml"
 grep -q font_badge "$out/xml/Font.xml"

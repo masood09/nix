@@ -33,7 +33,7 @@
 			<onleft>noop</onleft>
 			<onright>SetFocus(9200)</onright>
 			<onback>SetFocus(9200)</onback>
-			<include content="SunsetRailLayouts"><param name="id" value="9100"/><param name="tabs" value="true"/></include>
+			<include content="SunsetRailTabs"><param name="id" value="9100"/></include>
 			<content>
 				<item><label>Recently Added</label><property name="icon">added</property><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=added</property></item>
 				<item><label>$LOCALIZE[342]</label><property name="icon">movies</property><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.homerows/?row=all-movies</property></item>
