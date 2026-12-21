@@ -1,5 +1,4 @@
 """A cast member's page, laid out like Seerr's: who they are and what they appear in."""
-import xbmc
 import xbmcgui
 
 import info
@@ -46,10 +45,14 @@ class Page(xbmcgui.WindowXMLDialog):
         self.setProperty("worked", "Crew" if self.lists[WORKED] else "")
         # as Seerr does: what they are known for comes first
         first = ACTED if person.get("knownForDepartment") == "Acting" else WORKED
-        self.fill(first if self.lists[first] else ACTED + WORKED - first)
+        first = first if self.lists[first] else ACTED + WORKED - first
+        tab = self.back["tab"] if self.lists.get(self.back["tab"]) else first
+        self.fill(tab)
+        self.getControl(APPEARANCES).selectItem(min(self.back["at"], len(self.lists[tab]) - 1) if self.lists[tab] else 0)
         pages.follow(self.then)
 
     def fill(self, tab):
+        self.back["tab"] = tab
         panel = self.getControl(APPEARANCES)
         panel.reset()
         items = []
@@ -66,15 +69,17 @@ class Page(xbmcgui.WindowXMLDialog):
 
     def onClick(self, control):
         if control in (ACTED, WORKED):
+            self.back["at"] = 0
             self.fill(control)
         elif control == APPEARANCES:
             tmdb, kind, dbid = self.getControl(APPEARANCES).getSelectedItem().getProperty("open").split(":")
+            self.back["at"] = self.getControl(APPEARANCES).getSelectedPosition()
             info.show(kind, int(tmdb), int(dbid))
 
 
-def show(person, then=()):
-    with pages.opened(show, person=person):
+def show(person, at=0, tab=0, then=()):
+    with pages.opened(show, person=person, at=at, tab=tab) as back:
         page = Page("script-homerows-person.xml", ADDON.getAddonInfo("path"))
-        page.person, page.then = person, then
+        page.person, page.back, page.then = person, back, then
         pages.window(page)
         page.doModal()

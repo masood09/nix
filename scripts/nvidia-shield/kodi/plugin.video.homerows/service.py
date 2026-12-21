@@ -173,7 +173,7 @@ def focus_first_row(monitor):
 
 
 def main():
-    player, monitor, fetcher, shown = Player(), Monitor(), Fetcher(), Scores()
+    player, monitor, fetcher, shown = Player(), Monitor(), Fetcher(), Scores()  # the player is kept for Kodi to call
     started = False
     while not monitor.waitForAbort(0.15):
         if xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)"):

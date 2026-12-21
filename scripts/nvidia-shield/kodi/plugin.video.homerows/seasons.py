@@ -77,7 +77,8 @@ class Page(xbmcgui.WindowXMLDialog):
     def load(self, position):
         number = self.shown = self.numbers[position]
         items = []
-        for episode in self.episodes_of(number):
+        self.listed = episodes = self.episodes_of(number)  # what a click picks from: a second fetch may differ
+        for episode in episodes:
             here = episode["here"]
             item = xbmcgui.ListItem("%d.  %s" % (episode["number"], episode["title"]), offscreen=True)
             item.setArt({"thumb": rules.picture(episode["still"], "w400") or (here or {}).get("art", {}).get("thumb", "")})
@@ -98,7 +99,7 @@ class Page(xbmcgui.WindowXMLDialog):
         control.addItems(items)
         # start on the episode to be watched next
         pending = [i for i, item in enumerate(items) if item.getProperty("percent")]
-        unseen = [i for i, e in enumerate(self.episodes_of(number)) if e["here"] and not e["here"]["playcount"]]
+        unseen = [i for i, e in enumerate(episodes) if e["here"] and not e["here"]["playcount"]]
         if pending or unseen:
             control.selectItem((pending or unseen)[0])
 
@@ -129,7 +130,7 @@ class Page(xbmcgui.WindowXMLDialog):
             self.load(self.getControl(SEASONS).getSelectedPosition())
             self.setFocusId(EPISODES)
         elif control == EPISODES:
-            picked = self.episodes_of(self.shown)[self.getControl(EPISODES).getSelectedPosition()]
+            picked = self.listed[self.getControl(EPISODES).getSelectedPosition()]
             if picked["here"]:
                 self.play = int(picked["here"]["episodeid"])
             else:
