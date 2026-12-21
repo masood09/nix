@@ -145,6 +145,14 @@ def after(episodeid):
     return found["episodeid"] if found else None
 
 
+def playing(kind, dbid):
+    """Is this very movie or episode the one playing now?"""
+    if not xbmc.getCondVisibility("Player.HasVideo"):
+        return False
+    tag = xbmc.Player().getVideoInfoTag()
+    return tag.getMediaType() == kind and tag.getDbId() == dbid
+
+
 def claim():
     """False while an earlier press is still turning into playback: two requests at once
     made Kodi 21.2 quit. The service releases it; the time limit covers a silent failure."""

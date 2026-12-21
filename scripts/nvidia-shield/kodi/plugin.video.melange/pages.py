@@ -7,6 +7,7 @@ import contextlib
 import xbmc
 import xbmcgui
 
+NOWPLAYING = 29  # the button that goes back to a video playing behind a page
 FULL = "Window.IsActive(fullscreenvideo)"
 FAILED = "melange_failed"  # set on the home window by whatever saw a video fail to start
 
@@ -37,6 +38,35 @@ def remember():
     # so nothing after it would run.
     for _, _, page in reversed(stack[:-1]):
         page.close()
+
+
+def playing_behind():
+    return xbmc.getCondVisibility("Player.HasVideo + !Window.IsActive(fullscreenvideo)")
+
+
+def pill(page, action, is_top, below):
+    """Up from a page's top row reaches the Now Playing button, and Down from it returns.
+    True if the key was used. Done here, as the skin's own links do not cross the nested lists."""
+    what = action.getId()
+    try:
+        focus = page.getFocusId()
+    except RuntimeError:  # nothing has the focus yet
+        return False
+    if what == xbmcgui.ACTION_MOVE_UP and playing_behind() and is_top(focus):
+        page.setFocusId(NOWPLAYING)
+        return True
+    if what == xbmcgui.ACTION_MOVE_DOWN and focus == NOWPLAYING:
+        page.setFocusId(below() if callable(below) else below)
+        return True
+    return False
+
+
+def to_video():
+    """From a page: close what is open, remembering it, and show the video. Backing out of it
+    brings the pages back."""
+    remember()
+    xbmc.executebuiltin("Dialog.Close(all,true)")
+    xbmc.executebuiltin("ActivateWindow(fullscreenvideo)")
 
 
 def follow(then):

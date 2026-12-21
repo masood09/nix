@@ -145,8 +145,13 @@ class Grid:
             self.setFocusId(self.empty_focus)
         pages.follow(self.then)
 
+    video = False
+
     def onClick(self, control):
-        if control == GRID:
+        if control == pages.NOWPLAYING:
+            self.video = True
+            self.close()
+        elif control == GRID:
             tmdb, kind, dbid = self.getControl(GRID).getSelectedItem().getProperty("open").split(":")
             self.back["at"] = self.getControl(GRID).getSelectedPosition()
             info.show(kind, int(tmdb), int(dbid))
@@ -154,6 +159,16 @@ class Grid:
 
 class Page(Grid, xbmcgui.WindowXMLDialog):
     modal = True
+
+    def first_row(self, focus):
+        try:
+            return focus == GRID and int(xbmc.getInfoLabel("Container(%d).CurrentItem" % GRID)) <= COLUMNS
+        except ValueError:
+            return False
+
+    def onAction(self, action):
+        if not pages.pill(self, action, self.first_row, GRID):
+            super().onAction(action)
 
 
 def show(path, name, at=0, then=()):
@@ -166,3 +181,5 @@ def show(path, name, at=0, then=()):
             page.doModal()
         finally:
             page.running = False
+        if page.video:
+            pages.to_video()

@@ -491,5 +491,6 @@
 				</control>
 			</control>
 		</control>
+		<include content="MelangeNowPlaying"/>
 	</controls>
 </window>

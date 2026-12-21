@@ -1,5 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <includes>
+	<!-- While a video plays on behind a pop-up page: a pill to go back to it, 60 in from the top and the right. The page's own code takes Up to it and Down from it (pages.pill). -->
+	<include name="MelangeNowPlaying">
+		<definition>
+			<control type="group">
+				<left>1540</left><top>60</top>
+				<visible>Player.HasVideo + !Window.IsActive(fullscreenvideo)</visible>
+				<control type="image">
+					<width>320</width><height>48</height>
+					<texture colordiffuse="FF3C2F2A" border="10">melange/button.png</texture>
+					<visible>!Control.HasFocus(29)</visible>
+				</control>
+				<control type="image">
+					<width>320</width><height>48</height>
+					<texture colordiffuse="selected" border="10">melange/button.png</texture>
+					<visible>Control.HasFocus(29)</visible>
+				</control>
+				<control type="image">
+					<left>20</left><top>9</top><width>30</width><height>30</height>
+					<texture colordiffuse="selected">melange/rail-nowplaying.png</texture>
+					<visible>!Control.HasFocus(29)</visible>
+				</control>
+				<control type="image">
+					<left>20</left><top>9</top><width>30</width><height>30</height>
+					<texture colordiffuse="FF241A14">melange/rail-nowplaying.png</texture>
+					<visible>Control.HasFocus(29)</visible>
+				</control>
+				<control type="label">
+					<left>64</left><width>240</width><height>48</height><aligny>center</aligny>
+					<font>font27</font><textcolor>white</textcolor><label>Now Playing</label>
+					<visible>!Control.HasFocus(29)</visible>
+				</control>
+				<control type="label">
+					<left>64</left><width>240</width><height>48</height><aligny>center</aligny>
+					<font>font27</font><textcolor>FF241A14</textcolor><label>Now Playing</label>
+					<visible>Control.HasFocus(29)</visible>
+				</control>
+				<control type="button" id="29">
+					<width>320</width><height>48</height>
+					<label></label>
+					<texturefocus /><texturenofocus />
+					<onleft>noop</onleft><onright>noop</onright><onup>noop</onup>
+				</control>
+			</control>
+		</definition>
+	</include>
 	<!-- The bar down the left: icons always, with their words while it has the focus. -->
 	<include name="MelangeRailCard">
 		<definition>
@@ -481,8 +526,10 @@
 		</definition>
 	</include>
 	<include name="MelangeIconButton">
+		<param name="visible" value="true"/>
 		<definition>
 			<control type="button" id="$PARAM[id]">
+				<visible>$PARAM[visible]</visible>
 				<width>56</width>
 				<height>56</height>
 				<label></label>
@@ -519,6 +566,7 @@
 				<onright>9000</onright>
 				<ondown condition="$PARAM[downif]">$PARAM[downalt]</ondown>
 				<ondown>$PARAM[down]</ondown>
+				<include content="MelangeIconButton"><param name="id" value="9009"/><param name="icon" value="rail-nowplaying"/><param name="visible" value="Player.HasVideo + !Window.IsActive(fullscreenvideo)"/><param name="action" value="ActivateWindow(fullscreenvideo)"/></include>
 				<include content="MelangeIconButton"><param name="id" value="9004"/><param name="icon" value="search"/><param name="action" value="RunPlugin(plugin://plugin.video.melange/?do=search)"/></include>
 				<include content="MelangeIconButton"><param name="id" value="9005"/><param name="icon" value="settings"/><param name="action" value="ActivateWindow(Settings)"/></include>
 				<control type="label">

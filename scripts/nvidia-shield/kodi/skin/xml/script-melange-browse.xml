@@ -53,5 +53,6 @@
 				</focusedlayout>
 			</control>
 		<include content="MelangeWallDetails"><param name="plot" value="$INFO[Container(9200).ListItem.Property(plot)]"/></include>
+		<include content="MelangeNowPlaying"/>
 	</controls>
 </window>

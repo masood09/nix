@@ -67,8 +67,17 @@ class Page(xbmcgui.WindowXMLDialog):
         if items:
             self.setFocusId(APPEARANCES)
 
+    video = False
+
+    def onAction(self, action):
+        if not pages.pill(self, action, lambda focus: focus in (ACTED, WORKED), lambda: ACTED if self.getProperty("acted") else WORKED):
+            super().onAction(action)
+
     def onClick(self, control):
-        if control in (ACTED, WORKED):
+        if control == pages.NOWPLAYING:
+            self.video = True
+            self.close()
+        elif control in (ACTED, WORKED):
             self.back["at"] = 0
             self.fill(control)
         elif control == APPEARANCES:
@@ -83,3 +92,5 @@ def show(person, at=0, tab=0, then=()):
         page.person, page.back, page.then = person, back, then
         pages.window(page)
         page.doModal()
+        if page.video:
+            pages.to_video()

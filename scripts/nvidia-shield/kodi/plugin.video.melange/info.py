@@ -106,7 +106,7 @@ class Page(xbmcgui.WindowXMLDialog):
                 failed("Could not reach Seerr", error)
         self.close_up()
         if self.focused() not in (CAST, MORE):  # leave a highlight that was moved while this loaded
-            self.setFocusId(PLAY if self.getProperty("play") else REQUEST if self.getProperty("request") else TRAILER)
+            self.setFocusId(self.first_button())
         pages.follow(self.then)
 
     def close_up(self):
@@ -117,6 +117,13 @@ class Page(xbmcgui.WindowXMLDialog):
         lines = min(4, max(1, math.ceil(len(self.getProperty("plot")) / 108)))
         missing += (4 - lines) * 42 + (86 if not self.getProperty("crew4job") else 0)
         self.getControl(HERO).setHeight(max(700, 925 - missing))
+
+    def first_button(self):
+        return PLAY if self.getProperty("play") else REQUEST if self.getProperty("request") else TRAILER
+
+    def onAction(self, action):
+        if not pages.pill(self, action, lambda focus: focus in (PLAY, RESTART, REQUEST, EPISODES, TRAILER, STREAM), self.first_button):
+            super().onAction(action)
 
     def focused(self):
         try:
@@ -226,6 +233,9 @@ class Page(xbmcgui.WindowXMLDialog):
         elif control in (PLAY, RESTART):
             self.action = "play" if control == PLAY else "restart"
             self.close()
+        elif control == pages.NOWPLAYING:
+            self.action = "video"
+            self.close()
         elif control == EPISODES:
             import seasons  # it uses this page's helpers
 
@@ -282,6 +292,10 @@ def open_page(kind, tmdb, dbid, episode, then):
     page.doModal()
     action = page.action
     if not action:
+        return
+    # Resume on what is already playing goes back to it: reopening would start at the last saved place
+    if action == "video" or (action == "play" and library.playing("movie" if kind == "movie" else "episode", page.episode if kind == "tv" else page.dbid)):
+        pages.to_video()
         return
     pages.remember()
     xbmc.executebuiltin("Dialog.Close(all,true)")

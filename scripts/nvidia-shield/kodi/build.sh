@@ -125,7 +125,8 @@ rail company "roundrectangle 26,18 102,112 6,6 line 26,48 102,48 rectangle 48,64
 rail providers "circle 64,64 64,14 polygon 52,44 52,84 88,64"
 rail status "circle 64,64 64,14 line 64,58 64,92 circle 64,40 64,41"
 rail reset "circle 64,64 64,14 line 46,46 82,82 line 82,46 46,82"
-for name in added movies shows unwatched sort genre year rating language company providers status reset; do
+rail nowplaying "line 30,74 30,102 line 56,30 56,102 line 82,52 82,102 line 108,86 108,102"
+for name in added movies shows unwatched sort genre year rating language company providers status reset nowplaying; do
     [ -s "$art/rail-$name.png" ] || { echo "no icon rail-$name.png" >&2; exit 1; }
 done
 # the file line: lettering and boxes to match the logos Kodi's skin draws

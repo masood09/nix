@@ -22,7 +22,7 @@ from seerr import ADDON, DATA, Seerr, SignedOut
 
 FIRST_ROW = 9310
 ROWS = {9310: "sort", 9311: "genre", 9312: "year", 9313: "rating", 9314: "language", 9315: "company", 9316: "providers", 9317: "status", 9318: "reset"}
-MENU = {9001: "ActivateWindow(Home)", 9002: "ActivateWindow(1190)", 9003: "youtube", 9004: "search", 9005: "ActivateWindow(Settings)", 9007: "movie", 9008: "tv"}
+MENU = {9001: "ActivateWindow(Home)", 9002: "ActivateWindow(1190)", 9003: "youtube", 9004: "search", 9005: "ActivateWindow(Settings)", 9007: "movie", 9008: "tv", 9009: "ActivateWindow(fullscreenvideo)"}
 STORE = os.path.join(DATA, "filters.json")
 KINDS = {
     "movie": {"title": "Movies", "path": "discover/movies", "date": "primaryReleaseDate", "company": "studio", "company_name": "Studio", "companies": discover.STUDIOS,
@@ -245,6 +245,8 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
                 browse.show(*found)  # over this page, so a video started from it brings both back
         elif what == "youtube":
             xbmc.executebuiltin("StartAndroidActivity(org.smarttube.stable)")
+        elif what.startswith("ActivateWindow(fullscreen"):
+            xbmc.executebuiltin(what)  # this page is a window, not a pop-up: it stays under the video
         else:
             pages.after.append(what)
             self.close()

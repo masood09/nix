@@ -15,7 +15,7 @@ SEASONS, EPISODES = 600, 700
 class Page(xbmcgui.WindowXMLDialog):
     def prepare(self, tmdb, dbid, season):
         self.tmdb, self.dbid, self.start = tmdb, dbid, season
-        self.play, self.stream, self.shown, self.filled = None, None, None, False
+        self.play, self.stream, self.shown, self.filled, self.video = None, None, None, False, False
 
     def onInit(self):
         if self.filled:
@@ -105,6 +105,8 @@ class Page(xbmcgui.WindowXMLDialog):
 
 
     def onAction(self, action):
+        if pages.pill(self, action, lambda focus: focus == SEASONS, SEASONS):
+            return
         if action.getId() in (xbmcgui.ACTION_PREVIOUS_MENU, xbmcgui.ACTION_NAV_BACK):
             self.close()
             return
@@ -126,7 +128,10 @@ class Page(xbmcgui.WindowXMLDialog):
             pass
 
     def onClick(self, control):
-        if control == SEASONS:
+        if control == pages.NOWPLAYING:
+            self.video = True
+            self.close()
+        elif control == SEASONS:
             self.load(self.getControl(SEASONS).getSelectedPosition())
             self.setFocusId(EPISODES)
         elif control == EPISODES:
@@ -150,6 +155,9 @@ def open_page(tmdb, dbid, season, then, back):
     page.then = then
     pages.window(page)
     page.doModal()
+    if page.video or (page.play and library.playing("episode", page.play)):
+        pages.to_video()
+        return
     if page.stream or page.play:
         back["season"] = page.shown  # come back to the season that was being looked at
         pages.remember()
