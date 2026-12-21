@@ -6,9 +6,12 @@ under them, and pages for titles and people laid out like Seerr's.
 ```text
 kodi/
 ├── build.sh               # makes the Melange skin out of the Estuary inside Kodi
+├── mark.sh                # draws the round Melange mark build.sh and the Projectivy card use
 ├── skin/                  # what Melange changes in Estuary
 ├── plugin.video.melange/  # the rows, the pages, Seerr, scores and the next episode
-└── rules_test.py          # python3 rules_test.py
+├── rules_test.py          # python3 -B rules_test.py
+├── grid_test.py           # python3 -B grid_test.py
+└── pages_test.py          # python3 -B pages_test.py
 ```
 
 ## Build
@@ -33,7 +36,7 @@ Then in Kodi:
 
 - Enable the add-ons and choose the Melange skin.
 - Sign in to Jellyfin, in "Add-on" mode, and turn its connection message off.
-- Set Home rows' "Address" setting to Seerr's, then choose "Connect Seerr" on the home page
+- Set Melange's "Address" setting to Seerr's, then choose "Connect Seerr" on the home page
   and approve the code in Jellyfin.
 - Audio: device and passthrough device "Kodi IEC packer", 7.1 channels, passthrough for
   AC3, E-AC3, DTS, DTS-HD and TrueHD. Video: adjust refresh rate on start and stop.
@@ -50,7 +53,7 @@ move a Kodi that has them, with Kodi closed: rename both folders in `addons/` an
 
 ## What stays on the Shield
 
-The Seerr session, and the Jellyfin add-on's sign-in, which Home rows also reads to ask
+The Seerr session, and the Jellyfin add-on's sign-in, which Melange also reads to ask
 Jellyfin what is in a file.
 
 The score icons are from Seerr (MIT); the marks belong to their owners.
