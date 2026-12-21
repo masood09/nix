@@ -3,7 +3,7 @@
 # Each server runs here as its own locked-down service on loopback, speaking
 # Streamable HTTP, and LiteLLM (host networking) registers it and offers it
 # at https://<litellm webDomain>/mcp. Clients (Claude Code, Pi,
-# Hermes, Open WebUI) authenticate with their own LiteLLM virtual key, and a
+# Open WebUI) authenticate with their own LiteLLM virtual key, and a
 # key reaches a server only once it is granted it, so access is per client
 # and revocable in one place. The servers' own credentials stay on mentat.
 #
