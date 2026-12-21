@@ -56,8 +56,7 @@ Each program module guards itself with its own =homelab.programs.<name>.enable= 
 |------------------+--------------------------------------------------------------------+------------------------------------|
 | _claude-code.nix | claude-code (=llm-agents=)                                         | Anthropic CLI via HM module        |
 | _codex-cli.nix   | codex (=llm-agents=), bubblewrap                                   | OpenAI CLI via HM module           |
-| _opencode.nix    | OpenCode 2 (=llm-agents= =opencode2=, also linked as =opencode=)   | opencode via HM module             |
-| _qwen-code.nix   | qwen-code (=llm-agents=)                                           | Qwen CLI via =home.packages=       |
+| _pi.nix          | pi (=llm-agents=)                                                  | Pi agent via =home.packages=       |
 | _emacs.nix       | emacs-pgtk, cmake, gcc, gnumake, libtool, gopls, nil, nodejs,      | Editor with LSP, Go tooling,       |
 |                  | gomodifytags, gore, gotests, html-tidy, jsbeautifier,              | formatters, tree-sitter grammars   |
 |                  | nixfmt-rfc-style, shellcheck, stylelint, multimarkdown, terraform, |                                    |
@@ -66,7 +65,7 @@ Each program module guards itself with its own =homelab.programs.<name>.enable= 
 | _gpg.nix         | gpg, gpg-agent (SSH agent mode)                                    | GPG encryption + smartcard/YubiKey |
 | _neovim.nix      | neovim                                                             | Editor (vi/vim aliases)            |
 
-The =homelab.programs.ai_tools= selector uses an enum-backed =tools= list that controls CLI installation (currently =claude-code=, =codex=, =opencode=, =qwen-code=) and fans out to the per-tool enable flags. All four packages come from the =llm-agents= flake input (github:numtide/llm-agents.nix), which updates daily and publishes to its own binary cache (~https://cache.numtide.com~).
+The =homelab.programs.ai_tools= selector uses an enum-backed =tools= list that controls CLI installation (currently =claude-code=, =codex=, =pi=) and fans out to the per-tool enable flags. All three packages come from the =llm-agents= flake input (github:numtide/llm-agents.nix), which updates daily and publishes to its own binary cache (~https://cache.numtide.com~).
 
 *** Cloud & Infrastructure
 
@@ -676,7 +675,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 
 | Program                | Notes                                                                    |
 |------------------------+--------------------------------------------------------------------------|
-| ai_tools               | enabled; tools: =claude-code=, =codex=, =opencode=, =qwen-code=          |
+| ai_tools               | enabled; tools: =claude-code=, =codex=, =pi=                             |
 | bitwarden-desktop      | Password manager                                                         |
 | element-desktop        | Matrix chat client                                                       |
 | emacs                  | Editor with LSP/Go tools                                                 |
@@ -689,8 +688,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | neovim                 | Editor                                                                   |
 | oci-cli                | Oracle Cloud CLI                                                         |
 | codex-cli              | OpenAI CLI                                                               |
-| opencode               | AI coding assistant                                                      |
-| qwen-code              | AI coding CLI                                                            |
+| pi                     | Coding agent                                                             |
 | opentofu               | Infrastructure-as-code                                                   |
 | prism-launcher         | Minecraft launcher (JRE 17 + JRE 21 + JRE 25 from unstable)            |
 | stremio                | Media player (Real-Debrid via Torrentio addon) — installed via flatpak   |

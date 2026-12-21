@@ -51,9 +51,7 @@ in {
               lib.types.enum [
                 "claude-code"
                 "codex"
-                "opencode"
                 "pi"
-                "qwen-code"
               ]
             );
             default = [];
@@ -262,7 +260,7 @@ in {
         };
 
         litellm-mcp = {
-          enable = lib.mkEnableOption "Claude Code and OpenCode using the MCP servers of LiteLLM's MCP gateway";
+          enable = lib.mkEnableOption "Claude Code and Pi using the MCP servers of LiteLLM's MCP gateway";
 
           host = lib.mkOption {
             type = lib.types.str;
@@ -296,8 +294,8 @@ in {
               File holding Claude Code's LiteLLM virtual key, readable by the
               user. Its MCP grants decide which servers Claude Code reaches;
               it should allow no model beyond a harmless one. Null leaves
-              Claude Code out. OpenCode uses its own gateway key,
-              programs.opencode.litellm.apiKeyFile.
+              Claude Code out. Pi uses its own gateway key,
+              programs.pi.litellm.apiKeyFile.
             '';
           };
         };
@@ -337,57 +335,6 @@ in {
 
         hermes-desktop = {
           enable = lib.mkEnableOption "Whether to enable the Hermes Agent desktop app.";
-        };
-
-        opencode = {
-          enable = lib.mkEnableOption "Whether to enable opencode.";
-
-          litellm = {
-            host = lib.mkOption {
-              type = lib.types.str;
-              default = "mentat";
-              description = ''
-                NixOS configuration running the LiteLLM gateway. OpenCode's
-                model list is generated from its homelab.services.litellm
-                catalog, so it never needs editing here.
-              '';
-            };
-
-            minContextLength = lib.mkOption {
-              type = lib.types.ints.positive;
-              default = 65536;
-              description = ''
-                Only models whose backend has at least this context are listed.
-                OpenCode's agent prompt alone is ~12K tokens and sessions grow
-                far past that, so short-context engines (heartbeat's 32K Gemma,
-                which also needs ~2 minutes for that prompt) are left out.
-              '';
-            };
-
-            maxContextLength = lib.mkOption {
-              type = lib.types.nullOr lib.types.ints.positive;
-              default = null;
-              example = 131072;
-              description = ''
-                Upper bound on the context OpenCode is told each model has; a
-                model lists the smaller of this and its backend's context. It
-                only changes when OpenCode compacts a session (the backend
-                still serves its full context), so long sessions stay faster
-                and cheaper to prefill. Null uses the backend's context.
-              '';
-            };
-
-            apiKeyFile = lib.mkOption {
-              type = lib.types.nullOr lib.types.str;
-              default = null;
-              example = lib.literalExpression ''config.sops.secrets."litellm/opencode-key".path'';
-              description = ''
-                File holding OpenCode's LiteLLM virtual key, readable by the
-                user. OpenCode reads it at start ({file:} substitution), so the
-                key never enters the Nix store. Null leaves the gateway out.
-              '';
-            };
-          };
         };
 
         opentofu = {
@@ -465,10 +412,6 @@ in {
 
         prism-launcher = {
           enable = lib.mkEnableOption "Whether to enable Prism Launcher.";
-        };
-
-        qwen-code = {
-          enable = lib.mkEnableOption "Whether to enable Qwen Code.";
         };
 
         ripgrep = {
@@ -552,16 +495,8 @@ in {
           enable = lib.mkDefault (hasAiTool "codex");
         };
 
-        opencode = {
-          enable = lib.mkDefault (hasAiTool "opencode");
-        };
-
         pi = {
           enable = lib.mkDefault (hasAiTool "pi");
-        };
-
-        qwen-code = {
-          enable = lib.mkDefault (hasAiTool "qwen-code");
         };
       };
     };

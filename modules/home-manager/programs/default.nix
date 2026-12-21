@@ -33,9 +33,7 @@
     ./_gpg.nix
     ./_litellm-mcp.nix
     ./_neovim.nix
-    ./_opencode.nix
     ./_pi.nix
-    ./_qwen-code.nix
 
     # Cloud & infrastructure
     ./_oci-cli.nix

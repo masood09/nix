@@ -101,7 +101,7 @@
     };
 
     # Applications
-    # AI coding CLIs (Claude Code, Codex, opencode, Qwen Code). Updated daily
+    # AI coding CLIs (Claude Code, Codex, Pi). Updated daily
     # and published to their own binary cache (https://cache.numtide.com), so no
     # nixpkgs `follows`: upstream only builds and tests against its own pinned
     # nixpkgs-unstable and warns that following a stable branch "will break
