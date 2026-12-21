@@ -157,7 +157,7 @@ in {
           };
 
           # Separate from backends: an image model has no context or output
-          # limits, and clients' chat catalogs must not list it.
+          # limits, and programs.pi's chat catalog must not list it.
           imageModels = lib.mkOption {
             type = lib.types.attrsOf (lib.types.submodule {
               options = {

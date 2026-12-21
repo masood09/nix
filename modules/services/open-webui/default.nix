@@ -49,28 +49,38 @@
     })
     cfg.inference.mcpConnections);
 
-  openWebuiWithMcp = pkgs.writeShellApplication {
-    name = "open-webui-with-mcp";
+  hasMcp = cfg.inference.mcpUrl != null && cfg.inference.mcpConnections != {};
+  hasImages = cfg.inference.imageModel != null;
+
+  # Settings that need the gateway key, which only the sops .env holds.
+  openWebuiWithKey = pkgs.writeShellApplication {
+    name = "open-webui-with-key";
     runtimeInputs = [pkgs.jq];
     text = ''
-      TOOL_SERVER_CONNECTIONS="$(jq -cn \
-        --arg url ${lib.escapeShellArg cfg.inference.mcpUrl} \
-        --arg key "''${OPENAI_API_KEY:?OPENAI_API_KEY must be set in the sops .env}" \
-        --argjson spec ${lib.escapeShellArg mcpSpec} \
-        '[$spec[] | {
-          type: "mcp",
-          url: $url,
-          path: "",
-          auth_type: "bearer",
-          key: $key,
-          headers: {"x-mcp-servers": (.servers | join(","))},
-          config: {
-            enable: true,
-            access_grants: [.groups[] | {principal_type: "group", principal_id: ., permission: "read"}]
-          },
-          info: {id: .id, name: .name, description: .description}
-        }]')"
-      export TOOL_SERVER_CONNECTIONS
+      : "''${OPENAI_API_KEY:?OPENAI_API_KEY must be set in the sops .env}"
+      ${lib.optionalString hasImages ''
+        export IMAGES_OPENAI_API_KEY="$OPENAI_API_KEY"
+      ''}
+      ${lib.optionalString hasMcp ''
+        TOOL_SERVER_CONNECTIONS="$(jq -cn \
+          --arg url ${lib.escapeShellArg cfg.inference.mcpUrl} \
+          --arg key "$OPENAI_API_KEY" \
+          --argjson spec ${lib.escapeShellArg mcpSpec} \
+          '[$spec[] | {
+            type: "mcp",
+            url: $url,
+            path: "",
+            auth_type: "bearer",
+            key: $key,
+            headers: {"x-mcp-servers": (.servers | join(","))},
+            config: {
+              enable: true,
+              access_grants: [.groups[] | {principal_type: "group", principal_id: ., permission: "read"}]
+            },
+            info: {id: .id, name: .name, description: .description}
+          }]')"
+        export TOOL_SERVER_CONNECTIONS
+      ''}
       exec ${openWebuiPackage}/bin/open-webui "$@"
     '';
   };
@@ -122,7 +132,10 @@ in {
 
         environment =
           lib.optionalAttrs (cfg.inference.imageModel != null) {
-            # The address and key default to the OPENAI_API_* ones.
+            # Open WebUI resets its OPENAI_API_BASE_URL to api.openai.com
+            # when the list holds no such address, so the image settings cannot
+            # default to it. The key comes from the start wrapper.
+            IMAGES_OPENAI_API_BASE_URL = cfg.inference.baseUrl;
             ENABLE_IMAGE_GENERATION = "True";
             IMAGE_GENERATION_ENGINE = "openai";
             IMAGE_GENERATION_MODEL = cfg.inference.imageModel;
@@ -227,15 +240,15 @@ in {
           };
         };
       }
-      (lib.mkIf (cfg.inference.mcpUrl != null && cfg.inference.mcpConnections != {}) {
+      (lib.mkIf (hasMcp || hasImages) {
         services = {
           open-webui = {
-            # TOOL_SERVER_CONNECTIONS is JSON that carries the key, so it is
-            # built at start from the OPENAI_API_KEY the sops .env already
-            # loads: the connection stays declared here, the key is not
-            # stored twice, and nothing secret enters the store.
+            # TOOL_SERVER_CONNECTIONS (JSON that carries the key) and the
+            # image key are set at start from the OPENAI_API_KEY the sops .env
+            # already loads: they stay declared here, the key is not stored
+            # twice, and nothing secret enters the store.
             serviceConfig = {
-              ExecStart = lib.mkForce "${lib.getExe openWebuiWithMcp} serve --host ${lib.escapeShellArg cfg.listenAddress} --port ${toString cfg.listenPort}";
+              ExecStart = lib.mkForce "${lib.getExe openWebuiWithKey} serve --host ${lib.escapeShellArg cfg.listenAddress} --port ${toString cfg.listenPort}";
             };
           };
         };
