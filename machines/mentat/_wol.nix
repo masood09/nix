@@ -97,7 +97,7 @@ in {
               # Answered without waking ixian when LiteLLM (every 5 min) or a
               # client asks for the model list while ixian sleeps.
               + " "
-              + lib.escapeShellArgs (lib.concatMap (m: ["--model" m]) config.homelab.services.litellm.backends.ixian.models)
+              + lib.escapeShellArgs (lib.concatMap (m: ["--model" m]) (lib.attrValues config.homelab.services.litellm.backends.ixian.models))
               + " "
               + lib.escapeShellArgs [
                 (toString wakeIxian)

@@ -360,7 +360,7 @@ in {
               default = 65536;
               description = ''
                 Only models whose backend has at least this context are listed.
-                Pi's agent prompt is far smaller than OpenCode's, but sessions
+                Pi's agent prompt is small, but sessions
                 still grow well past heartbeat's short-context engines, and
                 those are the fleet's slowest, so they are left out by default.
               '';

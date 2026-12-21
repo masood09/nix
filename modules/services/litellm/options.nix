@@ -15,8 +15,17 @@
       };
 
       models = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        description = "Model names this engine serves; each is offered under the same name.";
+        type = lib.types.attrsOf lib.types.str;
+        example = {
+          local-qwen = "qwen3.8-flash-next-iq3_xxs";
+        };
+        description = "Models this engine serves: the name clients use, to the name the engine knows.";
+      };
+
+      apiKeyEnv = lib.mkOption {
+        type = lib.types.str;
+        default = "BACKEND_KEY";
+        description = "Variable of environmentFile holding the key sent to this engine.";
       };
 
       contextLength = lib.mkOption {
@@ -31,12 +40,11 @@
 
       # What the engine behind these models accepts and produces. Clients
       # read them off the catalog instead of guessing: programs.pi writes
-      # them into Pi's `input` and `reasoning` fields and programs.opencode
-      # into OpenCode's `capabilities`, and both only offer image attachments
-      # to models whose input media types include image. Values match how the
+      # them into Pi's `input` and `reasoning` fields, and only offers image
+      # attachments to models whose input includes image. Values match how the
       # engines are started: Strata runs Qwen3.8's picture reader
-      # (strata.vision = "cpu") and llama.cpp serves the Gemmas with their
-      # mmproj projectors, while LFM3-1.7B has none.
+      # (strata.vision = "cpu") and llama.cpp serves Gemma with its mmproj
+      # projector.
       supportsVision = lib.mkOption {
         type = lib.types.bool;
         default = false;
@@ -46,13 +54,11 @@
       # Whether the engine behind these models produces thinking, i.e.
       # whether clients should offer thinking controls at all. Only a model
       # that answers with `reasoning_content` belongs here: Pi shows a
-      # thinking level for `reasoning` models, and OpenCode builds reasoning
-      # variants from `capabilities.reasoning`. Strata does produce it
-      # (checked 2026-11-28 through this gateway on qwen3.8), while
-      # heartbeat's llama.cpp router passes `--chat-template-kwargs
+      # thinking level for `reasoning` models. Strata does produce it (checked
+      # 2026-11-28 through this gateway on qwen3.8), while heartbeat's
+      # llama.cpp router passes `--chat-template-kwargs
       # {"enable_thinking":false}` to every model section
-      # (modules/services/llama-cpp), so the Gemmas and LFM3 answer directly
-      # and a probe on lfm3-1-7b returned no `reasoning_content`.
+      # (modules/services/llama-cpp), so Gemma answers directly.
       supportsReasoning = lib.mkOption {
         type = lib.types.bool;
         default = false;
@@ -121,7 +127,7 @@ in {
             description = ''
               Env file with the secrets: LITELLM_MASTER_KEY, LITELLM_SALT_KEY
               (never change it once set: it encrypts credentials stored in the
-              DB), DATABASE_URL, BACKEND_KEY (sent to every engine), and
+              DB), DATABASE_URL, every backend's apiKeyEnv, and
               GENERIC_CLIENT_SECRET when Authentik is enabled.
             '';
           };
@@ -132,20 +138,11 @@ in {
             description = "Engines LiteLLM routes to, keyed by a short name.";
           };
 
-          aliases = lib.mkOption {
-            type = lib.types.attrsOf lib.types.str;
-            default = {};
-            example = {
-              heavy = "qwen3.8-flash-next-iq3_s";
-            };
-            description = "Extra model names, each served by the backend of the model it points at.";
-          };
-
           fallbacks = lib.mkOption {
             type = lib.types.attrsOf (lib.types.listOf lib.types.str);
             default = {};
             example = {
-              heavy = ["light"];
+              local-qwen = ["local-gemma"];
             };
             description = ''
               Models to try, in order, when a model fails (any error, such as

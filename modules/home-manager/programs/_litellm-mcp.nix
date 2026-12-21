@@ -79,7 +79,6 @@ in {
           })
           bundles;
       };
-
     };
 
     # Pi has built-in MCP support read from ~/.pi/agent/mcp.json (models.json
