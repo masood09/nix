@@ -13,7 +13,7 @@ import xbmcvfs
 
 import discover
 
-ADDON = xbmcaddon.Addon("plugin.video.homerows")
+ADDON = xbmcaddon.Addon("plugin.video.melange")
 DATA = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 SESSION = os.path.join(DATA, "session")
 _saved_at = 0.0  # when this process last wrote the session

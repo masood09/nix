@@ -15,7 +15,7 @@ stub("xbmcaddon", Addon=Addon); stub("xbmcvfs", translatePath=lambda p: "/tmp")
 stub("xbmcgui", WindowXMLDialog=Window, WindowXML=Window, Window=lambda i: types.SimpleNamespace(getProperty=lambda k: "", setProperty=lambda k, v: None, clearProperty=lambda k: None), ListItem=lambda *a, **k: types.SimpleNamespace(setArt=lambda a: None, setProperty=lambda k, v: None, getVideoInfoTag=lambda: types.SimpleNamespace(setPlot=lambda p: None)),
      Dialog=lambda: types.SimpleNamespace(notification=lambda *a: toasts.append(a[1])), NOTIFICATION_ERROR=1, NOTIFICATION_INFO=0)
 import os
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugin.video.homerows"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugin.video.melange"))
 import browse, seerr
 
 class Control:

@@ -19,7 +19,7 @@ SHOWS = 12
 def call(method, **params):
     reply = json.loads(xbmc.executeJSONRPC(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})))
     if "error" in reply:
-        xbmc.log("homerows: %s: %s" % (method, reply["error"]), xbmc.LOGERROR)
+        xbmc.log("melange: %s: %s" % (method, reply["error"]), xbmc.LOGERROR)
     return reply.get("result", {})
 
 
@@ -149,9 +149,9 @@ def claim():
     """False while an earlier press is still turning into playback: two requests at once
     made Kodi 21.2 quit. The service releases it; the time limit covers a silent failure."""
     home = xbmcgui.Window(10000)
-    if time.time() - float(home.getProperty("homerows_starting") or 0) < 15:
+    if time.time() - float(home.getProperty("melange_starting") or 0) < 15:
         return False
-    home.setProperty("homerows_starting", str(time.time()))
+    home.setProperty("melange_starting", str(time.time()))
     return True
 
 
@@ -165,6 +165,6 @@ def play_failed():
     import pages
 
     home = xbmcgui.Window(10000)
-    home.clearProperty("homerows_starting")
+    home.clearProperty("melange_starting")
     home.setProperty(pages.FAILED, "1")
     info.failed("Could not play that", RuntimeError("playback did not start"))

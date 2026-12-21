@@ -8,7 +8,7 @@ import xbmc
 import xbmcgui
 
 FULL = "Window.IsActive(fullscreenvideo)"
-FAILED = "homerows_failed"  # set on the home window by whatever saw a video fail to start
+FAILED = "melange_failed"  # set on the home window by whatever saw a video fail to start
 
 stack = []  # [show, arguments, window] of each page now open, the outermost first
 left = []  # the (show, arguments) to reopen after a video

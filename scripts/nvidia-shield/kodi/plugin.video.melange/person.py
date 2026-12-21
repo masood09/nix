@@ -79,7 +79,7 @@ class Page(xbmcgui.WindowXMLDialog):
 
 def show(person, at=0, tab=0, then=()):
     with pages.opened(show, person=person, at=at, tab=tab) as back:
-        page = Page("script-homerows-person.xml", ADDON.getAddonInfo("path"))
+        page = Page("script-melange-person.xml", ADDON.getAddonInfo("path"))
         page.person, page.back, page.then = person, back, then
         pages.window(page)
         page.doModal()

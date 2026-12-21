@@ -12,7 +12,7 @@
 			<fadetime>200</fadetime>
 			<texture background="true" colordiffuse="48FFFFFF">$INFO[Window.Property(backdrop)]</texture>
 		</control>
-		<include>SunsetPlayingBehind</include>
+		<include>MelangePlayingBehind</include>
 		<control type="grouplist" id="100">
 			<left>0</left><top>0</top><width>1920</width><height>1080</height>
 			<orientation>vertical</orientation><itemgap>0</itemgap><scrolltime>200</scrolltime>
@@ -22,7 +22,7 @@
 				<control type="image">
 					<left>80</left><top>60</top><width>390</width><height>585</height>
 					<aspectratio aligny="top">scale</aspectratio>
-					<texture background="true" diffuse="sunset/mask-poster.png" fallback="DefaultVideo.png">$INFO[Window.Property(poster)]</texture>
+					<texture background="true" diffuse="melange/mask-poster.png" fallback="DefaultVideo.png">$INFO[Window.Property(poster)]</texture>
 				</control>
 				<control type="label">
 					<left>520</left><top>60</top><width>1320</width><height>80</height><font>font52_title</font><aligny>center</aligny>
@@ -35,9 +35,9 @@
 		<control type="grouplist">
 			<left>520</left><top>206</top><width>1300</width><height>36</height>
 			<orientation>horizontal</orientation><itemgap>8</itemgap>
-			<include content="SunsetCert"><param name="win" value="Window"/><param name="when" value="true"/></include>
-			<include content="SunsetTomatoes"><param name="win" value="Window"/><param name="when" value="true"/></include>
-			<include content="SunsetOthers"><param name="win" value="Window"/><param name="when" value="true"/></include>
+			<include content="MelangeCert"><param name="win" value="Window"/><param name="when" value="true"/></include>
+			<include content="MelangeTomatoes"><param name="win" value="Window"/><param name="when" value="true"/></include>
+			<include content="MelangeOthers"><param name="win" value="Window"/><param name="when" value="true"/></include>
 		</control>
 				<!-- A list, so that whatever a title lacks closes up and the gaps stay the same. -->
 				<control type="grouplist" id="8">
@@ -97,7 +97,7 @@
 					</control>
 					<control type="button">
 						<top>0</top><width>auto</width><height>22</height><textoffsetx>16</textoffsetx><align>center</align><aligny>center</aligny><font>font_badge</font>
-						<texturenofocus border="9,4,9,4">sunset/box.png</texturenofocus>
+						<texturenofocus border="9,4,9,4">melange/box.png</texturenofocus>
 						<label>ATMOS</label><enable>false</enable><disabledcolor>FFFFFFFF</disabledcolor>
 						<visible>!String.IsEmpty(Window.Property(file_atmos))</visible>
 					</control>
@@ -107,12 +107,12 @@
 					</control>
 					<control type="image">
 						<top>0</top><width>39</width><height>22</height><aspectratio>keep</aspectratio>
-						<texture>sunset/speaker.png</texture>
+						<texture>melange/speaker.png</texture>
 						<visible>!String.IsEmpty(Window.Property(file_language))</visible>
 					</control>
 					<control type="button">
 						<top>0</top><width>auto</width><height>22</height><textoffsetx>13</textoffsetx><align>center</align><aligny>center</aligny><font>font_badge</font>
-						<texturenofocus border="6,4,6,4">sunset/box-near.png</texturenofocus>
+						<texturenofocus border="6,4,6,4">melange/box-near.png</texturenofocus>
 						<label>$INFO[Window.Property(file_language)]</label><enable>false</enable><disabledcolor>FFFFFFFF</disabledcolor>
 						<visible>!String.IsEmpty(Window.Property(file_language))</visible>
 					</control>
@@ -122,12 +122,12 @@
 					</control>
 					<control type="image">
 						<top>0</top><width>39</width><height>22</height><aspectratio>keep</aspectratio>
-						<texture>sunset/subtitles.png</texture>
+						<texture>melange/subtitles.png</texture>
 						<visible>!String.IsEmpty(Window.Property(file_subtitles))</visible>
 					</control>
 					<control type="button">
 						<top>0</top><width>auto</width><height>22</height><textoffsetx>13</textoffsetx><align>center</align><aligny>center</aligny><font>font_badge</font>
-						<texturenofocus border="6,4,6,4">sunset/box-near.png</texturenofocus>
+						<texturenofocus border="6,4,6,4">melange/box-near.png</texturenofocus>
 						<label>$INFO[Window.Property(file_subtitles)]</label><enable>false</enable><disabledcolor>FFFFFFFF</disabledcolor>
 						<visible>!String.IsEmpty(Window.Property(file_subtitles))</visible>
 					</control>
@@ -146,32 +146,32 @@
 					<orientation>horizontal</orientation><itemgap>14</itemgap>
 					<ondown>700</ondown>
 					<control type="button" id="20">
-						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
+						<include>MelangePageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
 						<label>$INFO[Window.Property(play)]</label>
 						<visible>!String.IsEmpty(Window.Property(play))</visible>
 					</control>
 					<control type="button" id="21">
-						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
+						<include>MelangePageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
 						<label>$INFO[Window.Property(restart)]</label>
 						<visible>!String.IsEmpty(Window.Property(restart))</visible>
 					</control>
 					<control type="button" id="22">
-						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
+						<include>MelangePageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
 						<label>$INFO[Window.Property(request)]</label>
 						<visible>!String.IsEmpty(Window.Property(request))</visible>
 					</control>
 					<control type="button" id="23">
-						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
+						<include>MelangePageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
 						<label>$INFO[Window.Property(episodes)]</label>
 						<visible>!String.IsEmpty(Window.Property(episodes))</visible>
 					</control>
 					<control type="button" id="24">
-						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
+						<include>MelangePageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
 						<label>$INFO[Window.Property(trailer)]</label>
 						<visible>!String.IsEmpty(Window.Property(trailer))</visible>
 					</control>
 					<control type="button" id="25">
-						<include>SunsetPageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
+						<include>MelangePageButton</include><width>auto</width><textoffsetx>30</textoffsetx>
 						<label>$INFO[Window.Property(stream)]</label>
 						<visible>!String.IsEmpty(Window.Property(stream))</visible>
 					</control>
@@ -211,14 +211,14 @@
 								<control type="button" id="600">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew0a)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew0a))</visible>
 								</control>
 								<control type="button" id="601">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew0b)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew0b))</visible>
 								</control>
@@ -235,14 +235,14 @@
 								<control type="button" id="602">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew1a)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew1a))</visible>
 								</control>
 								<control type="button" id="603">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew1b)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew1b))</visible>
 								</control>
@@ -259,14 +259,14 @@
 								<control type="button" id="604">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew2a)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew2a))</visible>
 								</control>
 								<control type="button" id="605">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew2b)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew2b))</visible>
 								</control>
@@ -283,14 +283,14 @@
 								<control type="button" id="606">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew3a)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew3a))</visible>
 								</control>
 								<control type="button" id="607">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew3b)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew3b))</visible>
 								</control>
@@ -307,14 +307,14 @@
 								<control type="button" id="608">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew4a)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew4a))</visible>
 								</control>
 								<control type="button" id="609">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew4b)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew4b))</visible>
 								</control>
@@ -331,14 +331,14 @@
 								<control type="button" id="610">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew5a)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew5a))</visible>
 								</control>
 								<control type="button" id="611">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew5b)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew5b))</visible>
 								</control>
@@ -355,14 +355,14 @@
 								<control type="button" id="612">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew6a)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew6a))</visible>
 								</control>
 								<control type="button" id="613">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew6b)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew6b))</visible>
 								</control>
@@ -379,14 +379,14 @@
 								<control type="button" id="614">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew7a)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew7a))</visible>
 								</control>
 								<control type="button" id="615">
 									<width>auto</width><height>32</height><textoffsetx>0</textoffsetx><font>font12</font>
 									<textcolor>grey</textcolor><focusedcolor>grey</focusedcolor>
-									<texturefocus colordiffuse="selected" border="0,0,0,3">sunset/underline.png</texturefocus><texturenofocus></texturenofocus>
+									<texturefocus colordiffuse="selected" border="0,0,0,3">melange/underline.png</texturefocus><texturenofocus></texturenofocus>
 									<label>$INFO[Window.Property(crew7b)]</label>
 									<visible>!String.IsEmpty(Window.Property(crew7b))</visible>
 								</control>
@@ -409,7 +409,7 @@
 						<control type="image">
 							<left>24</left><top>10</top><width>150</width><height>225</height>
 							<aspectratio aligny="top">scale</aspectratio>
-							<texture background="true" diffuse="sunset/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
+							<texture background="true" diffuse="melange/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
 						</control>
 						<control type="label">
 							<left>24</left><top>242</top><width>160</width><height>30</height><font>font12</font>
@@ -424,7 +424,7 @@
 						<control type="image">
 							<left>24</left><top>10</top><width>150</width><height>225</height>
 							<aspectratio aligny="top">scale</aspectratio>
-							<texture background="true" diffuse="sunset/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
+							<texture background="true" diffuse="melange/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
 						</control>
 						<control type="label">
 							<left>24</left><top>242</top><width>160</width><height>30</height><font>font12</font>
@@ -436,7 +436,7 @@
 						</control>
 						<control type="image">
 							<left>4</left><top>-10</top><width>189</width><height>264</height>
-							<texture>sunset/focus-poster.png</texture>
+							<texture>melange/focus-poster.png</texture>
 							<visible>Control.HasFocus(300)</visible>
 						</control>
 					</focusedlayout>
@@ -457,7 +457,7 @@
 						<control type="image">
 							<left>24</left><top>10</top><width>150</width><height>225</height>
 							<aspectratio aligny="top">scale</aspectratio>
-							<texture background="true" diffuse="sunset/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
+							<texture background="true" diffuse="melange/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
 						</control>
 						<control type="label">
 							<left>24</left><top>242</top><width>160</width><height>30</height><font>font12</font>
@@ -472,7 +472,7 @@
 						<control type="image">
 							<left>24</left><top>10</top><width>150</width><height>225</height>
 							<aspectratio aligny="top">scale</aspectratio>
-							<texture background="true" diffuse="sunset/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
+							<texture background="true" diffuse="melange/mask-poster.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture>
 						</control>
 						<control type="label">
 							<left>24</left><top>242</top><width>160</width><height>30</height><font>font12</font>
@@ -484,7 +484,7 @@
 						</control>
 						<control type="image">
 							<left>4</left><top>-10</top><width>189</width><height>264</height>
-							<texture>sunset/focus-poster.png</texture>
+							<texture>melange/focus-poster.png</texture>
 							<visible>Control.HasFocus(400)</visible>
 						</control>
 					</focusedlayout>

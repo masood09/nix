@@ -7,14 +7,14 @@ under them, and pages for titles and people laid out like Seerr's.
 kodi/
 ├── build.sh               # makes the Melange skin out of the Estuary inside Kodi
 ├── skin/                  # what Melange changes in Estuary
-├── plugin.video.homerows/ # the rows, the pages, Seerr, scores and the next episode
+├── plugin.video.melange/  # the rows, the pages, Seerr, scores and the next episode
 └── rules_test.py          # python3 rules_test.py
 ```
 
 ## Build
 
 `./build.sh <skin.estuary folder> <plugin.video.jellyfin folder> <output folder>`, with
-`nix shell nixpkgs#imagemagick`. It writes `skin.sunset/` and `splash.jpg`.
+`nix shell nixpkgs#imagemagick`. It writes `skin.melange/` and `splash.jpg`.
 
 Estuary is `assets/addons/skin.estuary` inside Kodi's APK. The Jellyfin add-on comes from
 `https://kodi.jellyfin.org`. Neither is kept here.
@@ -24,7 +24,7 @@ Estuary is `assets/addons/skin.estuary` inside Kodi's APK. The Jellyfin add-on c
 There is no install script yet. With Kodi closed, copy into
 `/sdcard/Android/data/org.xbmc.kodi/files/.kodi/`:
 
-1. `skin.sunset/`, `plugin.video.homerows/`, the Jellyfin add-on and what it needs into
+1. `skin.melange/`, `plugin.video.melange/`, the Jellyfin add-on and what it needs into
    `addons/`: `script.module.` certifi, chardet, dateutil, idna, requests, six,
    typing_extensions, urllib3 and websocket, from Kodi's mirror.
 2. `splash.jpg` into `media/`.
@@ -39,6 +39,14 @@ Then in Kodi:
   AC3, E-AC3, DTS, DTS-HD and TrueHD. Video: adjust refresh rate on start and stop.
 
 YouTube and trailers open SmartTube, which has to be installed.
+
+## From the earlier names
+
+The skin was called Sunset (`skin.sunset`) and the add-on Home rows (`plugin.video.homerows`). To
+move a Kodi that has them, with Kodi closed: rename both folders in `addons/` and in
+`userdata/addon_data/` to `skin.melange` and `plugin.video.melange`, put the new build in
+`addons/`, change `lookandfeel.skin` in `userdata/guisettings.xml`, and rename the two ids in the
+`installed` table of `userdata/Database/Addons33.db`. Back it up first.
 
 ## What stays on the Shield
 

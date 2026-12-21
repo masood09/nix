@@ -16,21 +16,21 @@ FETCH_EVERY = 30 * 60
 
 
 def reload(monitor, *rows):
-    """Load rows again: "homerows" is in the path of our own, "homerows_discover" of Seerr's.
+    """Load rows again: "melange" is in the path of our own, "melange_discover" of Seerr's.
     Kodi never loads a hidden list, and empty rows are hidden, so the skin shows them all
-    while homerows_loading is set."""
-    HOME.setProperty("homerows_loading", "1")
+    while melange_loading is set."""
+    HOME.setProperty("melange_loading", "1")
     for row in rows:
         HOME.setProperty(row, str(int(time.time() * 10)))
     monitor.waitForAbort(1)
-    HOME.clearProperty("homerows_loading")
+    HOME.clearProperty("melange_loading")
 
 
 class Player(xbmc.Player):
     episode = None
 
     def release(self):
-        HOME.clearProperty("homerows_starting")
+        HOME.clearProperty("melange_starting")
 
     def onAVStarted(self):
         self.release()
@@ -80,8 +80,8 @@ class Fetcher:
     changed = True  # show what is on disk at once
 
     def tick(self):
-        if HOME.getProperty("homerows_fetch"):
-            HOME.clearProperty("homerows_fetch")
+        if HOME.getProperty("melange_fetch"):
+            HOME.clearProperty("melange_fetch")
             self.due = 0
         if time.time() >= self.due and not (self.thread and self.thread.is_alive()) and seerr.ADDON.getSetting("url"):
             self.due = time.time() + FETCH_EVERY
@@ -95,14 +95,14 @@ class Fetcher:
     def fetch(self):
         try:
             self.changed = seerr.Seerr().update() or self.changed
-            HOME.clearProperty("homerows_signin")
+            HOME.clearProperty("melange_signin")
             if not (self.ahead and self.ahead.is_alive()):
                 self.ahead = threading.Thread(target=self.look_ahead, daemon=True)
                 self.ahead.start()
         except seerr.SignedOut:
-            HOME.setProperty("homerows_signin", "1")
+            HOME.setProperty("melange_signin", "1")
         except Exception as error:  # an unreachable server must not stop the service
-            xbmc.log("homerows: Seerr: %r" % error, xbmc.LOGWARNING)
+            xbmc.log("melange: Seerr: %r" % error, xbmc.LOGWARNING)
 
 
 def card_keys():
@@ -132,7 +132,7 @@ def fetch_ahead():
         except seerr.SignedOut:
             return got
         except Exception as error:  # one title without scores must not stop the rest
-            xbmc.log("homerows: scores for %s: %r" % (key, error), xbmc.LOGWARNING)
+            xbmc.log("melange: scores for %s: %r" % (key, error), xbmc.LOGWARNING)
     return got
 
 
@@ -160,7 +160,7 @@ class Scores:
         except seerr.SignedOut:
             pass
         except Exception as error:  # a score is not worth stopping the service for
-            xbmc.log("homerows: scores: %r" % error, xbmc.LOGWARNING)
+            xbmc.log("melange: scores: %r" % error, xbmc.LOGWARNING)
 
 
 def focus_first_row(monitor):
@@ -186,17 +186,17 @@ def main():
         if monitor.stale:
             monitor.stale = False
             if started:
-                reload(monitor, "homerows")
+                reload(monitor, "melange")
             else:
                 # All rows in one pass: a second would start the Seerr rows' scripts twice.
                 fetcher.changed = False
-                reload(monitor, "homerows", "homerows_discover")
+                reload(monitor, "melange", "melange_discover")
             if not started:
                 focus_first_row(monitor)
                 started = True
         elif fetcher.changed:
             fetcher.changed = False
-            reload(monitor, "homerows", "homerows_discover")  # our cards carry Seerr's numbers
+            reload(monitor, "melange", "melange_discover")  # our cards carry Seerr's numbers
 
 
 main()

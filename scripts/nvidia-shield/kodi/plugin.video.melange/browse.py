@@ -58,7 +58,7 @@ class Grid:
 
     def failed_page(self, error):
         if not isinstance(error, (SignedOut, OSError, ValueError, KeyError)):
-            xbmc.log("homerows: %s" % traceback.format_exc(), xbmc.LOGERROR)  # ours, not Seerr's: keep the trace
+            xbmc.log("melange: %s" % traceback.format_exc(), xbmc.LOGERROR)  # ours, not Seerr's: keep the trace
         if isinstance(error, SignedOut):
             self.last = self.loaded  # asking again would only be refused until it is connected
         else:
@@ -158,7 +158,7 @@ class Page(Grid, xbmcgui.WindowXMLDialog):
 
 def show(path, name, at=0, then=()):
     with pages.opened(show, path=path, name=name, at=at) as back:
-        page = Page("script-homerows-browse.xml", ADDON.getAddonInfo("path"))
+        page = Page("script-melange-browse.xml", ADDON.getAddonInfo("path"))
         page.path, page.back, page.then = path, back, then
         page.setProperty("title", name)
         pages.window(page)

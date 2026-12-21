@@ -17,7 +17,7 @@
 			<fadetime>400</fadetime>
 			<texture background="true" colordiffuse="60FFFFFF">$INFO[Container(9200).ListItem.Art(backdrop)]</texture>
 		</control>
-		<include>SunsetPlayingBehind</include>
+		<include>MelangePlayingBehind</include>
 		<control type="label">
 			<left>134</left><top>80</top><width>1200</width><height>60</height>
 			<aligny>center</aligny>
@@ -35,7 +35,7 @@
 				<itemlayout width="207" height="299">
 					<control type="group">
 						<top>-41</top>
-						<include content="SunsetCard">
+						<include content="MelangeCard">
 							<param name="id" value="9200"/><param name="shape" value="poster"/><param name="titled" value="false"/><param name="art" value="$INFO[ListItem.Art(poster)]"/>
 							<param name="w" value="184"/><param name="h" value="276"/><param name="fw" value="232"/><param name="fh" value="324"/>
 						</include>
@@ -44,7 +44,7 @@
 				<focusedlayout width="207" height="299">
 					<control type="group">
 						<top>-41</top>
-						<include content="SunsetCard">
+						<include content="MelangeCard">
 							<param name="focused" value="true"/>
 							<param name="id" value="9200"/><param name="shape" value="poster"/><param name="titled" value="false"/><param name="art" value="$INFO[ListItem.Art(poster)]"/>
 							<param name="w" value="184"/><param name="h" value="276"/><param name="fw" value="232"/><param name="fh" value="324"/>
@@ -52,6 +52,6 @@
 					</control>
 				</focusedlayout>
 			</control>
-		<include content="SunsetWallDetails"><param name="plot" value="$INFO[Container(9200).ListItem.Property(plot)]"/></include>
+		<include content="MelangeWallDetails"><param name="plot" value="$INFO[Container(9200).ListItem.Property(plot)]"/></include>
 	</controls>
 </window>

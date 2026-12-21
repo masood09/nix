@@ -3,7 +3,7 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugin.video.homerows"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugin.video.melange"))
 import rules  # noqa: E402
 
 

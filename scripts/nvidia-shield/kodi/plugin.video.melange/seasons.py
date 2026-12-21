@@ -145,7 +145,7 @@ def show(tmdb, dbid, season=1, then=()):
 
 
 def open_page(tmdb, dbid, season, then, back):
-    page = Page("script-homerows-seasons.xml", ADDON.getAddonInfo("path"))
+    page = Page("script-melange-seasons.xml", ADDON.getAddonInfo("path"))
     page.prepare(tmdb, dbid, season)
     page.then = then
     pages.window(page)

@@ -165,7 +165,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
             with open(STORE, "w") as stored:
                 json.dump(kept, stored)
         except OSError as error:  # not worth losing the list for
-            xbmc.log("homerows: choices not saved: %r" % error, xbmc.LOGWARNING)
+            xbmc.log("melange: choices not saved: %r" % error, xbmc.LOGWARNING)
 
     def show_choices(self):
         chosen = self.chosen
@@ -373,7 +373,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
 
 def show(kind, at=0, then=()):
     with pages.opened(show, kind=kind, at=at) as back:
-        page = Page("script-homerows-explore.xml", ADDON.getAddonInfo("path"))
+        page = Page("script-melange-explore.xml", ADDON.getAddonInfo("path"))
         page.kind, page.back, page.then = kind, back, then
         page.chosen = saved_choices(kind)
         page.setProperty("scriptbar", "1")

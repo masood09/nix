@@ -25,7 +25,7 @@ def notify(text):
 
 def failed(text, error):
     """A toast for something you asked for and did not get. Most background work only logs."""
-    xbmc.log("homerows: %s: %r" % (text, error), xbmc.LOGWARNING)
+    xbmc.log("melange: %s: %r" % (text, error), xbmc.LOGWARNING)
     xbmcgui.Dialog().notification("Something Went Wrong", text, xbmcgui.NOTIFICATION_ERROR, 5000, False)
 
 
@@ -49,7 +49,7 @@ def quick_connect():
             box.update(100 - second // 6)
             if seerr.call("auth/jellyfin/quickconnect/check", secret=started["secret"])["authenticated"]:
                 seerr.sign_in(started["secret"])
-                DISCOVER.setProperty("homerows_fetch", "1")
+                DISCOVER.setProperty("melange_fetch", "1")
                 notify("Connected")
                 return
     finally:
@@ -151,7 +151,7 @@ class Page(xbmcgui.WindowXMLDialog):
         try:
             found = rules.describe(jellyfin.streams(number))
         except (OSError, ValueError, KeyError) as error:
-            xbmc.log("homerows: Jellyfin: %r" % error, xbmc.LOGWARNING)
+            xbmc.log("melange: Jellyfin: %r" % error, xbmc.LOGWARNING)
             return
         self.set(**{"file_" + name: value.upper() for name, value in found.items() if name in ("language", "subtitles")})
         self.set(**{"file_" + name: value for name, value in found.items() if name not in ("language", "subtitles")})
@@ -264,7 +264,7 @@ class Page(xbmcgui.WindowXMLDialog):
         except (SignedOut, OSError, ValueError) as error:
             failed("Seerr did not take the request", error)
             return
-        DISCOVER.setProperty("homerows_fetch", "1")
+        DISCOVER.setProperty("melange_fetch", "1")
         self.set(request="", state="Requested")
         notify("Requested " + self.getProperty("title"))
 
@@ -275,7 +275,7 @@ def show(kind, tmdb, dbid=0, episode=0, then=()):
 
 
 def open_page(kind, tmdb, dbid, episode, then):
-    page = Page("script-homerows-info.xml", ADDON.getAddonInfo("path"))
+    page = Page("script-melange-info.xml", ADDON.getAddonInfo("path"))
     page.prepare(kind, tmdb, dbid, episode)
     page.then = then
     pages.window(page)

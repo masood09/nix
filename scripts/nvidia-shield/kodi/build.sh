@@ -6,25 +6,25 @@
 # Needs ImageMagick: nix shell nixpkgs#imagemagick
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-estuary=$1 jellyfin=$2/resources/skins/default out=$3/skin.sunset
+estuary=$1 jellyfin=$2/resources/skins/default out=$3/skin.melange
 credit="Masood Ahmed"
 [ -f "$estuary/xml/Home.xml" ] || { echo "no Estuary in $estuary" >&2; exit 1; }
 [ -d "$jellyfin/1080i" ] || { echo "no Jellyfin add-on in $2" >&2; exit 1; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 rm -rf "$out"
-mkdir -p "$out"/media/sunset
+mkdir -p "$out"/media/melange
 cp -r "$estuary"/. "$out"
 rm -rf "$out"/colors/* "$out"/themes "$out"/resources/screenshot-* "$out"/media/{curial,flat}.xbt "$out"/extras/backgrounds/*
 cp -r "$here"/skin/. "$out"
 
-sed -i -e 's/id="skin.estuary"/id="skin.sunset"/' -e 's/name="Estuary"/name="Melange"/' "$out/addon.xml"
+sed -i -e 's/id="skin.estuary"/id="skin.melange"/' -e 's/name="Estuary"/name="Melange"/' "$out/addon.xml"
 sed -i '/<assets>/,/<\/assets>/{/screenshot/d}' "$out/addon.xml"
-sed -i '0,/<include file=/s//<include file="Includes_Sunset.xml"\/>\n\t&/' "$out/xml/Includes.xml"
-# Estuary tints its background picture; the sunset already has its colours.
+sed -i '0,/<include file=/s//<include file="Includes_Melange.xml"\/>\n\t&/' "$out/xml/Includes.xml"
+# Estuary tints its background picture; the skin already has its colours.
 sed -i 's/<texture colordiffuse="primary_background">special:\/\/skin\/extras/<texture>special:\/\/skin\/extras/' "$out/xml/Includes.xml"
-grep -q 'id="skin.sunset"' "$out/addon.xml"
-grep -q 'Includes_Sunset' "$out/xml/Includes.xml"
+grep -q 'id="skin.melange"' "$out/addon.xml"
+grep -q 'Includes_Melange' "$out/xml/Includes.xml"
 grep -q '<texture>special://skin/extras/backgrounds/primary.jpg' "$out/xml/Includes.xml"
 
 # The Jellyfin add-on fixes the colours in its own windows. Kodi prefers the skin's copy.
@@ -37,7 +37,7 @@ for window in "$jellyfin"/1080i/*.xml; do
         "$window" >"$out/xml/${window##*/}"
 done
 
-bg=$out/extras/backgrounds art=$out/media/sunset dark='#1d1512'
+bg=$out/extras/backgrounds art=$out/media/melange dark='#1d1512'
 fonts=$estuary/fonts
 # The wallpaper: warm, dark at the top with an amber glow low down, and no shapes in it. A little
 # grain keeps the gradient from banding.
@@ -100,17 +100,17 @@ magick -size 80x80 xc:none -fill '#282828f5' -stroke '#fabd2f80' -strokewidth 2 
 # a key is 120 wide on a 90 pitch, so its highlight has to sit inside it
 magick -size 120x120 xc:none -fill white -draw "roundrectangle 18,18,101,101,12,12" "PNG32:$art/key.png"
 kb=$out/xml/DialogKeyboard.xml
-sed -i 's|<texturefocus colordiffuse="button_focus">buttons/roundbutton-fo.png</texturefocus>|<texturefocus colordiffuse="selected">sunset/key.png</texturefocus>\n<focusedcolor>FF241A14</focusedcolor>|
+sed -i 's|<texturefocus colordiffuse="button_focus">buttons/roundbutton-fo.png</texturefocus>|<texturefocus colordiffuse="selected">melange/key.png</texturefocus>\n<focusedcolor>FF241A14</focusedcolor>|
     s|\(<textureradioo[nf]*focus\) colordiffuse="FFFFFFFF"|\1 colordiffuse="FF241A14"|
     s|\(<textureradioo[nf]*nofocus\) colordiffuse="FFFFFFFF"|\1 colordiffuse="white"|
     s|colordiffuse="button_focus">colors/grey.png|colordiffuse="60FABD2F">colors/white.png|
     s|colordiffuse="button_focus"|colordiffuse="selected"|g
-    s|content="DefaultDialogButton"|content="SunsetKeyboardButton"|
+    s|content="DefaultDialogButton"|content="MelangeKeyboardButton"|
     s|<itemgap>dialogbuttons_itemgap</itemgap>|<itemgap>16</itemgap>|
-    s|<texture border="40">buttons/button-alt-nofo.png</texture>|<texture colordiffuse="FF3C2F2A" border="10">sunset/button.png</texture>|
+    s|<texture border="40">buttons/button-alt-nofo.png</texture>|<texture colordiffuse="FF3C2F2A" border="10">melange/button.png</texture>|
     /<top>184<\/top>/,+3 s|<texture colordiffuse="dialog_tint">colors/white.png</texture>|<texture />|' "$kb"
-sed -i '/<include name="KeyboardButton">/,/<\/include>/ s|<texturefocus colordiffuse="button_focus">buttons/roundbutton-fo.png</texturefocus>|<texturefocus colordiffuse="selected">sunset/key.png</texturefocus>\n<focusedcolor>FF241A14</focusedcolor>|' "$out/xml/Includes_Buttons.xml"
-grep -q 'sunset/key.png' "$kb" || { echo "keyboard not restyled: has Estuary changed?" >&2; exit 1; }
+sed -i '/<include name="KeyboardButton">/,/<\/include>/ s|<texturefocus colordiffuse="button_focus">buttons/roundbutton-fo.png</texturefocus>|<texturefocus colordiffuse="selected">melange/key.png</texturefocus>\n<focusedcolor>FF241A14</focusedcolor>|' "$out/xml/Includes_Buttons.xml"
+grep -q 'melange/key.png' "$kb" || { echo "keyboard not restyled: has Estuary changed?" >&2; exit 1; }
 # the menu's icons, drawn at twice their size
 icon=(magick -size 112x112 xc:none -stroke white -fill none)
 "${icon[@]}" -strokewidth 9 -draw "circle 49,49 49,27" -draw "stroke-linecap round line 67,67 84,84" -resize 56x56 "PNG32:$art/search.png"

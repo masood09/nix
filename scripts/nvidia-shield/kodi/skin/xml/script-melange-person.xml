@@ -6,11 +6,11 @@
 			<include>FullScreenDimensions</include>
 			<texture colordiffuse="background">colors/white.png</texture>
 		</control>
-		<include>SunsetPlayingBehind</include>
+		<include>MelangePlayingBehind</include>
 		<control type="image">
 			<left>80</left><top>50</top><width>240</width><height>360</height>
 			<aspectratio aligny="top">scale</aspectratio>
-			<texture background="true" diffuse="sunset/mask-poster.png" fallback="DefaultActor.png">$INFO[Window.Property(photo)]</texture>
+			<texture background="true" diffuse="melange/mask-poster.png" fallback="DefaultActor.png">$INFO[Window.Property(photo)]</texture>
 		</control>
 		<control type="label">
 			<left>370</left><top>50</top><width>1470</width><height>76</height><font>font52_title</font><aligny>center</aligny>
@@ -29,14 +29,14 @@
 			<left>80</left><top>428</top><width>1200</width><height>64</height>
 			<orientation>horizontal</orientation><itemgap>48</itemgap><ondown>500</ondown>
 			<control type="button" id="510">
-				<include>SunsetButton</include><width>auto</width>
-				<label>$VAR[SunsetActed]</label>
+				<include>MelangeButton</include><width>auto</width>
+				<label>$VAR[MelangeActed]</label>
 				<visible>!String.IsEmpty(Window.Property(acted))</visible>
 				<ondown>500</ondown>
 			</control>
 			<control type="button" id="511">
-				<include>SunsetButton</include><width>auto</width>
-				<label>$VAR[SunsetWorked]</label>
+				<include>MelangeButton</include><width>auto</width>
+				<label>$VAR[MelangeWorked]</label>
 				<visible>!String.IsEmpty(Window.Property(worked))</visible>
 				<ondown>500</ondown>
 			</control>
@@ -47,16 +47,16 @@
 			<itemlayout width="198" height="320">
 						<control type="image">
 							<left>22</left><top>10</top><width>154</width><height>231</height>
-							<texture colordiffuse="primary_background">sunset/mask-poster.png</texture>
+							<texture colordiffuse="primary_background">melange/mask-poster.png</texture>
 						</control>
 						<control type="image">
 							<left>22</left><top>10</top><width>154</width><height>231</height>
 							<aspectratio aligny="center">scale</aspectratio>
-							<texture background="true" diffuse="sunset/mask-poster.png">$INFO[ListItem.Art(poster)]</texture>
+							<texture background="true" diffuse="melange/mask-poster.png">$INFO[ListItem.Art(poster)]</texture>
 						</control>
 						<control type="image">
 							<left>136</left><top>18</top><width>32</width><height>32</height>
-							<texture>$INFO[ListItem.Property(badge),sunset/badge-,.png]</texture>
+							<texture>$INFO[ListItem.Property(badge),melange/badge-,.png]</texture>
 							<visible>!String.IsEmpty(ListItem.Property(badge))</visible>
 						</control>
 						<control type="label">
@@ -71,16 +71,16 @@
 			<focusedlayout width="198" height="320">
 						<control type="image">
 							<left>22</left><top>10</top><width>154</width><height>231</height>
-							<texture colordiffuse="primary_background">sunset/mask-poster.png</texture>
+							<texture colordiffuse="primary_background">melange/mask-poster.png</texture>
 						</control>
 						<control type="image">
 							<left>22</left><top>10</top><width>154</width><height>231</height>
 							<aspectratio aligny="center">scale</aspectratio>
-							<texture background="true" diffuse="sunset/mask-poster.png">$INFO[ListItem.Art(poster)]</texture>
+							<texture background="true" diffuse="melange/mask-poster.png">$INFO[ListItem.Art(poster)]</texture>
 						</control>
 						<control type="image">
 							<left>136</left><top>18</top><width>32</width><height>32</height>
-							<texture>$INFO[ListItem.Property(badge),sunset/badge-,.png]</texture>
+							<texture>$INFO[ListItem.Property(badge),melange/badge-,.png]</texture>
 							<visible>!String.IsEmpty(ListItem.Property(badge))</visible>
 						</control>
 						<control type="label">
@@ -93,7 +93,7 @@
 						</control>
 						<control type="image">
 							<left>2</left><top>-10</top><width>194</width><height>271</height>
-							<texture>sunset/focus-poster.png</texture>
+							<texture>melange/focus-poster.png</texture>
 							<visible>Control.HasFocus(500)</visible>
 						</control>
 			</focusedlayout>
