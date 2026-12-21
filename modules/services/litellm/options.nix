@@ -38,10 +38,10 @@
         default = null;
         example = 131072;
         description = ''
-          Context clients are told the models have, where that should be less
-          than contextLength: they compact sessions against it, so a slow
-          engine's prefills stay short. The engine still serves contextLength.
-          Null tells them contextLength.
+          Context programs.pi tells Pi the models have, where that should be
+          less than contextLength: Pi compacts sessions against it, so a slow
+          engine's prefills stay short. The engine and the gateway's catalog
+          keep contextLength. Null tells Pi contextLength.
         '';
       };
 
@@ -52,7 +52,7 @@
 
       # What the engine behind these models accepts and produces. Clients
       # read them off the catalog instead of guessing: programs.pi writes
-      # them into Pi's `input` and `reasoning` fields, and only offers image
+      # them into Pi's `input` and `reasoning` fields, and Pi only offers image
       # attachments to models whose input includes image. Values match how the
       # engines are started: Strata runs Qwen3.8's picture reader
       # (strata.vision = "cpu") and llama.cpp serves Gemma with its mmproj

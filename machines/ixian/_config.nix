@@ -81,8 +81,8 @@ in {
         # at a time, CPU picture reader, on 127.0.0.1:8916. Conversation
         # memory is upstream's default int8 (~13.7 KB/token, ~3.6 GB at 256K);
         # only the newest 32K is kept on the card (--kv-resident), the rest in
-        # RAM. Strata answers any model name, so clients still asking for
-        # qwen3.8-flash-next-iq2_xs keep working.
+        # RAM. Strata answers any model name, so a direct caller still asking for
+        # qwen3.8-flash-next-iq2_xs keeps working.
         #
         # Model choice, from benchmarks on 2026-11-16 (low effort; 13-prompt
         # chat set; prompts up to 200K tokens): IQ2_XS, IQ3_XXS and IQ3_S ran

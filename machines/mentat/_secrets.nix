@@ -38,7 +38,7 @@ in {
         "llm/backend-key" = {};
         "litellm/db-password" = {};
         # QwenCloud Token Plan key (sk-sp-...), for the cloud-* models.
-        "llm/qwencloud-key" = {
+        "litellm/qwencloud-key" = {
           sopsFile = ./secrets.sops.yaml;
         };
         "litellm/master-key" = {
@@ -83,7 +83,7 @@ in {
             LITELLM_SALT_KEY=${ph."litellm/salt-key"}
             DATABASE_URL=postgresql://litellm:${ph."litellm/db-password"}@heartbeat.dns.headscale.mantannest.com:${toString table.identities.postgresql.ports.postgresql.number}/litellm
             BACKEND_KEY=${ph."llm/backend-key"}
-            QWENCLOUD_TOKEN_PLAN_KEY=${ph."llm/qwencloud-key"}
+            QWENCLOUD_TOKEN_PLAN_KEY=${ph."litellm/qwencloud-key"}
             GENERIC_CLIENT_SECRET=${ph."litellm/authentik-client-secret"}
             GITHUB_MCP_TOKEN=${ph."github/mcp-token"}
           '';

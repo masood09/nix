@@ -50,7 +50,7 @@
   contextOf = backend:
     if backend.clientContextLimit == null
     then backend.contextLength
-    else backend.clientContextLimit;
+    else lib.min backend.contextLength backend.clientContextLimit;
 
   # Pi's schema (docs/models-configuration.md): id is the model name sent to
   # the API, contextWindow/maxTokens drive compaction and completion sizes.

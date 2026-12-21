@@ -17,7 +17,8 @@
 # loopback with --host (nothing opens listenPort in the firewall).
 #
 # Routing: each backend names its models for clients and maps them to the
-# engine's names, and fallbacks name what to try when a model fails. num_retries is 0 on purpose: a retry would re-enter model-router's
+# engine's names, and fallbacks name what to try when a model fails.
+# num_retries is 0 on purpose: a retry would re-enter model-router's
 # switch queue from the start, while a fallback goes to another engine.
 #
 # Keys: the master key is for bootstrap and admin only. Clients get virtual

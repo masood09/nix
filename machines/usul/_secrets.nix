@@ -9,8 +9,8 @@
         };
 
         # Claude Code's LiteLLM virtual key, for the MCP servers behind
-        # LiteLLM (litellm-mcp). Granted those servers and only the harmless
-        # local-gemma model. Claude Code reads it as the user when it
+        # LiteLLM (litellm-mcp). It should be granted those servers and only
+        # the harmless local-gemma model. Claude Code reads it as the user when it
         # connects.
         "litellm/claude-code-key" = {
           sopsFile = ./secrets.sops.yaml;
