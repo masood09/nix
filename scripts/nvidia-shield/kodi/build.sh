@@ -129,6 +129,32 @@ rail nowplaying "line 30,74 30,102 line 56,30 56,102 line 82,52 82,102 line 108,
 for name in added movies shows unwatched sort genre year rating language company providers status reset nowplaying; do
     [ -s "$art/rail-$name.png" ] || { echo "no icon rail-$name.png" >&2; exit 1; }
 done
+# the video player: a thin rounded bar with a knob, and plain white icons
+magick -size 48x12 xc:none -fill white -draw "roundrectangle 0,0,47,11,6,6" "$art/track.png"
+magick -size 12x12 xc:none -fill white -draw "circle 6,6 6,0" -crop 6x12+0+0 +repage "$art/fill-left.png"
+magick -size 12x12 xc:none -fill white -draw "circle 6,6 6,0" -crop 6x12+6+0 +repage "$art/fill-right.png"
+magick -size 4x12 xc:white "$art/fill-mid.png"
+magick -size 36x36 xc:none \( -size 36x36 xc:none -fill '#00000099' -draw "circle 18,20 18,6" -blur 0x1.5 \) -compose Over -composite \
+    -fill white -draw "circle 18,18 18,5" "$art/knob.png"
+magick -size 76x76 xc:none -fill white -draw "circle 38,38 38,0" "$art/round.png"
+magick -size 4x12 xc:none -fill white -draw "roundrectangle 0,0,3,11,2,2" "$art/tick.png"
+glyph() { name=$1; shift; magick -size 128x128 xc:none -stroke white -fill none -strokewidth 8 -draw "stroke-linecap round stroke-linejoin round $*" -resize 76x76 "PNG32:$art/player-$name.png"; }
+number() { magick "$art/player-$1.png" -stroke none -fill white -font "$fonts/NotoSans-Regular.ttf" -pointsize 23 -gravity center -annotate +0+8 "${2}" "$art/player-$1.png"; }
+# replay and forward 10: an arc from the top round to the upper left, a head at its end; the other is its mirror
+magick -size 128x128 xc:none -stroke white -fill none -strokewidth 8 -draw "stroke-linecap round arc 24,30 104,110 -90,225" -stroke none -fill white -draw "polygon 49,28 44,51 26,33" -resize 76x76 "PNG32:$art/player-skipfwd.png"
+magick "$art/player-skipfwd.png" -flop "PNG32:$art/player-skipback.png"
+number skipfwd 10
+number skipback 10
+glyph audio "polygon 22,52 44,52 70,30 70,98 44,76 22,76 arc 78,48 106,80 -55,55 arc 88,34 122,94 -55,55"
+glyph captions "roundrectangle 14,28 114,100 16,16"
+magick "$art/player-captions.png" -stroke none -fill white -font "$fonts/NotoSans-Regular.ttf" -pointsize 26 -gravity center -annotate +0+0 'CC' "$art/player-captions.png"
+glyph chapters "line 54,38 110,38 line 54,64 110,64 line 54,90 110,90 circle 28,38 28,40 circle 28,64 28,66 circle 28,90 28,92"
+glyph stop "roundrectangle 34,34 94,94 12,12"
+glyph info "circle 64,64 64,14 line 64,58 64,92 circle 64,40 64,41"
+glyph settings "circle 64,64 64,40 line 64,18 64,34 line 64,94 64,110 line 18,64 34,64 line 94,64 110,64 line 31,31 42,42 line 86,86 97,97 line 97,31 86,42 line 42,86 31,97"
+for name in skipfwd skipback audio captions chapters stop info settings; do
+    [ -s "$art/player-$name.png" ] || { echo "no player icon $name" >&2; exit 1; }
+done
 # the file line: lettering and boxes to match the logos Kodi's skin draws
 sed -i '/<name>font_flag<\/name>/i\<name>font_badge</name>\n\t\t\t<filename>NotoSans-Regular.ttf</filename>\n\t\t\t<size>15</size>\n\t\t</font>\n\t\t<font>' "$out/xml/Font.xml"
 grep -q font_badge "$out/xml/Font.xml"

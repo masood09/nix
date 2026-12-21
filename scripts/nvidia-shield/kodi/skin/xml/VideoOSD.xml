@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player's controls, in a row above the progress bar that DialogSeekBar.xml draws:
+     skip back and forward round the play button, and the rest on the right. No boxes. -->
+<window>
+	<onload condition="!Player.PauseEnabled">SetFocus(603)</onload>
+	<defaultcontrol always="true">602</defaultcontrol>
+	<depth>DepthOSD</depth>
+	<controls>
+		<control type="button">
+			<description>background close area</description>
+			<left>0</left>
+			<top>0</top>
+			<width>100%</width>
+			<bottom>380</bottom>
+			<texturefocus />
+			<texturenofocus />
+			<onclick>Action(close)</onclick>
+		</control>
+		<include condition="Skin.HasSetting(touchmode)">TouchBackOSDButton</include>
+		<control type="group">
+			<include>Animation_BottomSlide</include>
+			<visible>![Window.IsVisible(SliderDialog) | Window.IsVisible(1110) | Window.IsVisible(osdaudiosettings) | Window.IsVisible(osdvideosettings) | Window.IsVisible(VideoBookmarks) | Window.IsVisible(playerprocessinfo) | Window.IsVisible(osdcmssettings)]</visible>
+			<animation effect="fade" time="200">VisibleChange</animation>
+			<control type="group" id="200">
+				<control type="grouplist" id="201">
+					<left>0</left>
+					<top>764</top>
+					<width>1920</width>
+					<height>100</height>
+					<itemgap>28</itemgap>
+					<align>center</align>
+					<scrolltime tween="sine">200</scrolltime>
+					<orientation>horizontal</orientation>
+					<onup>87</onup>
+					<ondown>noop</ondown>
+					<onleft>70048</onleft>
+					<onright>603</onright>
+					<control type="radiobutton" id="600">
+						<include content="MelangeOSDButton">
+							<param name="texture" value="osd/fullscreen/buttons/previous.png"/>
+						</include>
+						<onclick>PlayerControl(Previous)</onclick>
+						<visible>Player.HasSceneMarkers | Player.ChapterCount | Integer.IsGreater(Playlist.Length(video),1)</visible>
+					</control>
+					<control type="radiobutton" id="601">
+						<include content="MelangeOSDButton">
+							<param name="texture" value="melange/player-skipback.png"/>
+						</include>
+						<onclick>Action(stepback)</onclick>
+						<visible>Player.SeekEnabled</visible>
+					</control>
+					<control type="group" id="698">
+						<width>100</width>
+						<height>100</height>
+						<visible>Player.PauseEnabled</visible>
+						<control type="button" id="602">
+							<left>0</left>
+							<top>0</top>
+							<width>100</width>
+							<height>100</height>
+							<label></label>
+							<font></font>
+							<texturefocus colordiffuse="selected">melange/round.png</texturefocus>
+							<texturenofocus />
+							<onleft>601</onleft>
+							<onright>606</onright>
+							<onup>87</onup>
+							<ondown>noop</ondown>
+							<onclick>PlayerControl(Play)</onclick>
+						</control>
+						<control type="image">
+							<left>12</left>
+							<top>12</top>
+							<width>76</width>
+							<height>76</height>
+							<animation center="38,38" effect="zoom" end="100" reversible="false" start="94" time="300" tween="back" condition="Control.HasFocus(602)">Conditional</animation>
+							<texture colordiffuse="FF241A14">$VAR[PlayerControlsPlayImageVar]</texture>
+							<visible>Control.HasFocus(602)</visible>
+						</control>
+						<control type="image">
+							<left>12</left>
+							<top>12</top>
+							<width>76</width>
+							<height>76</height>
+							<texture>$VAR[PlayerControlsPlayImageVar]</texture>
+							<visible>!Control.HasFocus(602)</visible>
+						</control>
+					</control>
+					<control type="radiobutton" id="606">
+						<include content="MelangeOSDButton">
+							<param name="texture" value="melange/player-skipfwd.png"/>
+						</include>
+						<onclick>Action(stepforward)</onclick>
+						<visible>Player.SeekEnabled</visible>
+					</control>
+					<control type="radiobutton" id="607">
+						<include content="MelangeOSDButton">
+							<param name="texture" value="osd/fullscreen/buttons/next.png"/>
+						</include>
+						<onclick>PlayerControl(Next)</onclick>
+						<visible>Player.HasSceneMarkers | Player.ChapterCount | Integer.IsGreater(Playlist.Length(video),1)</visible>
+					</control>
+				</control>
+				<control type="grouplist" id="202">
+					<right>120</right>
+					<top>764</top>
+					<width>760</width>
+					<height>100</height>
+					<align>right</align>
+					<itemgap>14</itemgap>
+					<scrolltime tween="sine">200</scrolltime>
+					<orientation>horizontal</orientation>
+					<onleft>602</onleft>
+					<onright>603</onright>
+					<control type="radiobutton" id="603">
+						<include content="MelangeOSDButton">
+							<param name="texture" value="melange/player-stop.png"/>
+						</include>
+						<onclick>PlayerControl(Stop)</onclick>
+					</control>
+					<control type="radiobutton" id="70046">
+						<include content="MelangeOSDButton">
+							<param name="texture" value="melange/player-captions.png"/>
+						</include>
+						<onclick>ActivateWindow(osdsubtitlesettings)</onclick>
+						<visible>VideoPlayer.HasSubtitles | !VideoPlayer.Content(LiveTV)</visible>
+					</control>
+					<control type="radiobutton" id="70049">
+						<include content="MelangeOSDButton">
+							<param name="texture" value="melange/player-audio.png"/>
+						</include>
+						<onclick>ActivateWindow(osdaudiosettings)</onclick>
+					</control>
+					<control type="radiobutton" id="70044">
+						<include content="MelangeOSDButton">
+							<param name="texture" value="melange/player-chapters.png"/>
+						</include>
+						<onclick>ActivateWindow(videobookmarks)</onclick>
+					</control>
+					<control type="radiobutton" id="70043">
+						<include content="MelangeOSDButton">
+							<param name="texture" value="melange/player-info.png"/>
+						</include>
+						<onclick>Info</onclick>
+					</control>
+					<control type="radiobutton" id="70048">
+						<include content="MelangeOSDButton">
+							<param name="texture" value="melange/player-settings.png"/>
+						</include>
+						<onclick>SetProperty(settingslist_content,osd,home)</onclick>
+						<onclick>SetProperty(settingslist_header,$LOCALIZE[5],home)</onclick>
+						<onclick>ActivateWindow(1101)</onclick>
+					</control>
+				</control>
+			</control>
+			<control type="group" id="6000">
+				<visible>Player.SeekEnabled</visible>
+				<control type="button" id="87">
+					<include>HiddenObject</include>
+					<onup>200</onup>
+					<ondown>200</ondown>
+					<onleft>StepBack</onleft>
+					<onright condition="!Player.Paused">StepForward</onright>
+					<onright condition="Player.Paused">PlayerControl(FrameAdvance(1))</onright>
+				</control>
+				<control type="slider">
+					<top>912</top>
+					<left>120</left>
+					<width>1680</width>
+					<height>36</height>
+					<texturesliderbar colordiffuse="00FFFFFF">melange/knob.png</texturesliderbar>
+					<textureslidernib colordiffuse="00FFFFFF">melange/knob.png</textureslidernib>
+					<textureslidernibfocus colordiffuse="FFEBDBB2">melange/knob.png</textureslidernibfocus>
+					<info>Player.Progress</info>
+					<onup>200</onup>
+					<ondown>200</ondown>
+					<action>seek</action>
+					<visible>!Control.HasFocus(87)</visible>
+				</control>
+				<control type="slider">
+					<top>912</top>
+					<left>120</left>
+					<width>1680</width>
+					<height>36</height>
+					<texturesliderbar colordiffuse="00FFFFFF">melange/knob.png</texturesliderbar>
+					<textureslidernib colordiffuse="FFEBDBB2">melange/knob.png</textureslidernib>
+					<textureslidernibfocus colordiffuse="FFEBDBB2">melange/knob.png</textureslidernibfocus>
+					<info>Player.Progress</info>
+					<onup>200</onup>
+					<ondown>200</ondown>
+					<action>seek</action>
+					<visible>Control.HasFocus(87)</visible>
+				</control>
+			</control>
+		</control>
+	</controls>
+</window>

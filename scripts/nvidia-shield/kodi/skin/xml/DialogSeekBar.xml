@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What shows while a video is paused, being sought or has its controls up: the title, a thin
+     rounded bar with a knob, and the time gone and left. VideoOSD.xml puts the buttons above it. -->
+<window>
+	<visible>Window.IsActive(fullscreenvideo) | Window.IsActive(visualisation)</visible>
+	<visible>![Window.IsActive(sliderdialog) | Window.IsActive(1110)]</visible>
+	<visible>Player.Seeking | Player.HasPerformedSeek(3) | [Player.Paused + !Player.Caching] | Player.Forwarding | Player.Rewinding | Player.ShowInfo | Window.IsActive(fullscreeninfo) | Player.ShowTime | Window.IsActive(videoosd) | Window.IsActive(musicosd) | Window.IsActive(playerprocessinfo) | !String.IsEmpty(Player.SeekNumeric)</visible>
+	<include>Animation_BottomSlide</include>
+	<depth>DepthOSD</depth>
+	<zorder>0</zorder>
+	<controls>
+		<control type="image">
+			<left>0</left>
+			<bottom>0</bottom>
+			<width>100%</width>
+			<height>640</height>
+			<texture flipy="true">frame/osdfade.png</texture>
+			<visible>!Player.HasGame</visible>
+		</control>
+		<control type="image">
+			<left>0</left>
+			<top>0</top>
+			<width>100%</width>
+			<height>100%</height>
+			<texture colordiffuse="99000000">colors/white.png</texture>
+			<visible>[Player.ShowInfo | Window.IsActive(fullscreeninfo)] + !VideoPlayer.Content(LiveTV) + Window.IsActive(fullscreenvideo)</visible>
+			<animation effect="fade" start="0" end="100" time="300" delay="150">Visible</animation>
+			<animation effect="fade" start="100" end="0" time="150">Hidden</animation>
+		</control>
+		<control type="group">
+			<visible>!Player.HasGame</visible>
+			<control type="label">
+				<left>120</left>
+				<top>654</top>
+				<width>1200</width>
+				<height>60</height>
+				<aligny>center</aligny>
+				<font>font45_title</font>
+				<scroll>true</scroll>
+				<shadowcolor>text_shadow</shadowcolor>
+				<label>$VAR[MelangePlayerTitle]</label>
+			</control>
+			<control type="label">
+				<left>120</left>
+				<top>716</top>
+				<width>1200</width>
+				<height>36</height>
+				<aligny>center</aligny>
+				<font>font27</font>
+				<textcolor>grey</textcolor>
+				<scroll>true</scroll>
+				<shadowcolor>text_shadow</shadowcolor>
+				<label>$VAR[MelangePlayerMeta]</label>
+			</control>
+			<control type="label">
+				<left>1200</left>
+				<top>880</top>
+				<width>600</width>
+				<height>36</height>
+				<align>right</align>
+				<aligny>center</aligny>
+				<font>font27</font>
+				<textcolor>selected</textcolor>
+				<shadowcolor>text_shadow</shadowcolor>
+				<label>$VAR[SeekLabel]</label>
+			</control>
+			<!-- the bar: inset by half the knob, so that the knob's centre is where the fill ends -->
+			<control type="progress">
+				<left>138</left>
+				<top>926</top>
+				<width>1644</width>
+				<height>8</height>
+				<info>Player.ProgressCache</info>
+				<texturebg border="4" colordiffuse="38EBDBB2">melange/track.png</texturebg>
+				<midtexture colordiffuse="38EBDBB2">melange/fill-mid.png</midtexture>
+			</control>
+			<control type="progress">
+				<left>138</left>
+				<top>926</top>
+				<width>1644</width>
+				<height>8</height>
+				<info>Player.Progress</info>
+				<texturebg border="4" colordiffuse="30EBDBB2">melange/track.png</texturebg>
+				<lefttexture colordiffuse="selected">melange/fill-left.png</lefttexture>
+				<midtexture colordiffuse="selected">melange/fill-mid.png</midtexture>
+				<righttexture colordiffuse="selected">melange/fill-right.png</righttexture>
+				<visible>!VideoPlayer.Content(LiveTV)</visible>
+			</control>
+			<control type="ranges">
+				<left>138</left>
+				<top>924</top>
+				<width>1644</width>
+				<height>12</height>
+				<texturebg border="2" colordiffuse="00FFFFFF">melange/tick.png</texturebg>
+				<righttexture colordiffuse="90241A14">melange/tick.png</righttexture>
+				<info>Player.Chapters</info>
+			</control>
+			<control type="slider" id="401">
+				<left>120</left>
+				<top>912</top>
+				<width>1680</width>
+				<height>36</height>
+				<texturesliderbar colordiffuse="00FFFFFF">melange/knob.png</texturesliderbar>
+				<textureslidernib colordiffuse="selected">melange/knob.png</textureslidernib>
+				<textureslidernibfocus colordiffuse="selected">melange/knob.png</textureslidernibfocus>
+				<visible>Player.SeekEnabled</visible>
+			</control>
+			<control type="label">
+				<left>120</left>
+				<top>950</top>
+				<width>400</width>
+				<height>36</height>
+				<aligny>center</aligny>
+				<font>font27</font>
+				<textcolor>grey</textcolor>
+				<shadowcolor>text_shadow</shadowcolor>
+				<label>$VAR[MelangeElapsed]</label>
+			</control>
+			<control type="label">
+				<left>1400</left>
+				<top>950</top>
+				<width>400</width>
+				<height>36</height>
+				<align>right</align>
+				<aligny>center</aligny>
+				<font>font27</font>
+				<textcolor>grey</textcolor>
+				<shadowcolor>text_shadow</shadowcolor>
+				<label>-$INFO[Player.TimeRemaining]</label>
+				<visible>!VideoPlayer.Content(LiveTV)</visible>
+			</control>
+		</control>
+		<!-- the information screen: the poster, what it is about, and what the file holds -->
+		<control type="group">
+			<visible>!Window.IsVisible(playerprocessinfo)</visible>
+			<visible>[Player.ShowInfo | Window.IsActive(fullscreeninfo)] + !VideoPlayer.Content(LiveTV) + Window.IsActive(fullscreenvideo)</visible>
+			<animation effect="fade" start="0" end="100" time="300" delay="150">Visible</animation>
+			<animation effect="fade" start="100" end="0" time="150">Hidden</animation>
+			<control type="image">
+				<left>120</left>
+				<top>250</top>
+				<width>240</width>
+				<height>360</height>
+				<aspectratio aligny="bottom">scale</aspectratio>
+				<texture background="true" diffuse="melange/mask-poster.png" fallback="DefaultVideo.png">$VAR[NowPlayingPosterVar]</texture>
+			</control>
+			<control type="textbox">
+				<left>420</left>
+				<top>250</top>
+				<width>1380</width>
+				<height>290</height>
+				<font>font30_title</font>
+				<align>left</align>
+				<label fallback="10005">$INFO[VideoPlayer.Tagline,[B],[/B][CR][CR]]$INFO[VideoPlayer.Plot]</label>
+				<autoscroll delay="5000" repeat="7500" time="5000"></autoscroll>
+			</control>
+			<control type="grouplist">
+				<left>420</left>
+				<top>560</top>
+				<width>1380</width>
+				<height>50</height>
+				<align>left</align>
+				<orientation>horizontal</orientation>
+				<itemgap>8</itemgap>
+				<include content="MediaFlag">
+					<param name="texture" value="$INFO[VideoPlayer.VideoCodec,flags/videocodec/,.png]" />
+					<param name="visible" value="!String.IsEmpty(VideoPlayer.VideoCodec)" />
+				</include>
+				<include content="MediaFlag">
+					<param name="texture" value="$INFO[VideoPlayer.VideoResolution,flags/videoresolution/,.png]" />
+					<param name="visible" value="!String.IsEmpty(VideoPlayer.VideoResolution)" />
+				</include>
+				<include content="MediaFlag">
+					<param name="texture" value="$INFO[VideoPlayer.HdrType,flags/videohdr/,.png]" />
+					<param name="visible" value="!String.IsEmpty(VideoPlayer.HdrType)" />
+				</include>
+				<include content="MediaFlag">
+					<param name="texture" value="$INFO[VideoPlayer.VideoAspect,flags/aspectratio/,.png]" />
+					<param name="visible" value="!String.IsEmpty(VideoPlayer.VideoAspect)" />
+				</include>
+				<include content="MediaFlag">
+					<param name="texture" value="$INFO[VideoPlayer.AudioCodec,flags/audiocodec/,.png]" />
+					<param name="visible" value="!String.IsEmpty(VideoPlayer.AudioCodec)" />
+				</include>
+				<include content="MediaFlag">
+					<param name="texture" value="$INFO[VideoPlayer.AudioChannels,flags/audiochannel/,.png]" />
+					<param name="visible" value="!String.IsEmpty(VideoPlayer.AudioChannels)" />
+				</include>
+			</control>
+		</control>
+	</controls>
+</window>
