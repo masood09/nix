@@ -102,30 +102,17 @@
           tools = [
             "claude-code"
             "codex"
-            "opencode"
             "pi"
-            "qwen-code"
           ];
         };
-        # OpenCode talks to the LiteLLM gateway with its own virtual key; its
-        # model list is generated from the gateway's catalog.
-        opencode = {
-          litellm = {
-            apiKeyFile = config.sops.secrets."litellm/opencode-key".path;
-            # 128K: Strata serves 256K, but on ixian a long session's prefill
-            # gets slow well before that, so OpenCode compacts at 128K.
-            maxContextLength = 131072;
-          };
-        };
-        # Pi gets the same gateway treatment: catalog-generated models.json
-        # with its own virtual key, compacting at the same 128K cap.
+        # Pi talks to the LiteLLM gateway with its own virtual key; its model
+        # list is generated from the gateway's catalog.
         pi = {
           litellm = {
             apiKeyFile = config.sops.secrets."litellm/pi-key".path;
-            maxContextLength = 131072;
           };
         };
-        # Claude Code, OpenCode and Pi use the MCP servers behind LiteLLM
+        # Claude Code and Pi use the MCP servers behind LiteLLM
         # (fleet logs, metrics and alerts from Grafana, Nix option lookup, Home
         # Assistant, GitHub, web search), each client with its own LiteLLM key.
         # One connection per bundle, so a client connects to the servers it

@@ -81,26 +81,21 @@ in {
         # at a time, CPU picture reader, on 127.0.0.1:8916. Conversation
         # memory is upstream's default int8 (~13.7 KB/token, ~3.6 GB at 256K);
         # only the newest 32K is kept on the card (--kv-resident), the rest in
-        # RAM. Strata answers any model name, so clients still asking for
-        # qwen3.8-flash-next-iq2_xs keep working.
+        # RAM. Strata answers any model name, so a direct caller still asking for
+        # qwen3.8-flash-next-iq2_xs keeps working.
         #
         # Model choice, from benchmarks on 2026-11-16 (low effort; 13-prompt
         # chat set; prompts up to 200K tokens): IQ2_XS, IQ3_XXS and IQ3_S ran
         # at 32K-256K without swapping or low-RAM mode, and all scored 13/13
         # with and without the speed projection, so the set could not tell
-        # them apart. The default is IQ3_XXS (moved off IQ3_S on 2026-11-28):
-        # with quality indistinguishable it is the faster and lighter choice,
-        # replying at 54 tok/s on short answers and ~60 on long ones (IQ3_S:
-        # 44 and ~58) and leaving 9.3 GB of RAM free at 256K with a 200K-token
-        # prompt (IQ3_S: 8.1 GB); every size reads prompts at ~1,800 tok/s.
-        # IQ3_S, upstream's best-rated size ("matches the full model on the
-        # published tests"), stays in models, so a request naming
-        # qwen3.8-flash-next-iq3_s still gets it, for one model load. On IQ3_S
-        # with the file cache down to ~9 GB, its first long prompt stalled
-        # ~40 s on disk reads once; later ones read at full speed. Keep other
-        # memory-hungry work off ixian while long conversations run. (The
-        # 2026-11-04 note that IQ3_XXS swapped ~29 GB at 128K did not
-        # reproduce.)
+        # them apart. IQ3_XXS replies at 54 tok/s on short answers and ~60 on
+        # long ones (IQ3_S, upstream's best-rated size: 44 and ~58), leaves
+        # 9.3 GB of RAM free at 256K with a 200K-token prompt (IQ3_S: 8.1 GB),
+        # and reads prompts at ~1,800 tok/s like every size. It is the only
+        # size configured: naming another in models would make model-router
+        # offer it, at one model load per switch. Keep other memory-hungry
+        # work off ixian while long conversations run. (The 2026-11-04 note
+        # that IQ3_XXS swapped ~29 GB at 128K did not reproduce.)
         # Qwen3.6-35B-A3B was tried and dropped: its engine keeps conversation
         # memory in fp32 on the card (~45 KB/token, no --kv), so 256K ran the
         # 16 GB RX 9070 out of memory at load.
@@ -113,15 +108,11 @@ in {
           enable = true;
           family = "qwen";
           model = "iq3_xxs";
-          # Sizes model-router may switch to (each benchmarked at 256K on
-          # 2026-11-16 without swapping). Each start regenerates whichever
-          # sizes are stale, so a switch is one model load.
-          models = ["iq2_xs" "iq3_xxs" "iq3_s"];
           context = "256k";
           parallel = 1;
 
           # Qwen3.8's template thinks at xhigh when a request names no effort,
-          # and OpenCode names none. Measured on 2026-11-15 (two short
+          # and some clients name none. Measured on 2026-11-15 (two short
           # coding/Nix prompts): xhigh spent 1.4–2.6K tokens thinking, medium
           # 0.5–0.9K, and an explicit high ran away to 11K tokens (208 s) on a
           # two-sentence question. Low is the default for requests that name
@@ -187,7 +178,7 @@ in {
           #
           # TECH DEBT: off since 2026-11-23. Control 0.1.66 answers 404 to any
           # model name but the loaded one, and model-router forwards its
-          # -uncensored names to Strata unchanged, so heavy-uncensored broke
+          # -uncensored names to Strata unchanged, so the uncensored name broke
           # the morning it auto-updated. The engine and Control are pinned
           # back at 0.1.64 by hand on ixian. Re-enable once model-router
           # rewrites "model" to the name Strata serves.
@@ -196,9 +187,9 @@ in {
           };
         };
 
-        # OpenAI-compatible proxy on :8922 that switches Strata's size from
-        # each request's model name (qwen3.8-flash-next-<size>, and
-        # <size>-uncensored for the speed projection). See
+        # OpenAI-compatible proxy on :8922 in front of Strata. The request's
+        # model name (qwen3.8-flash-next-<size>, or <size>-uncensored) turns
+        # the speed projection off or on. See
         # modules/services/model-router. Reached by LiteLLM on mentat over the
         # tailnet: the port is open on tailscale0 only (the Headscale ACL
         # limits it to mentat), and requests need the shared backend key.

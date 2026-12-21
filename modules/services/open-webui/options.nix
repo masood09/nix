@@ -53,6 +53,17 @@ in {
               '';
             };
 
+            imageModel = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              example = "cloud-qwen-image";
+              description = ''
+                Gateway model that makes images in chats, through baseUrl with
+                the same key, which must be allowed it. Every user may use it.
+                Null leaves image generation off.
+              '';
+            };
+
             mcpUrl = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               default = "https://llm.${config.networking.domain}/mcp";

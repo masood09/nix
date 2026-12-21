@@ -1,4 +1,4 @@
-# litellm-mcp — Claude Code, OpenCode and Pi use the MCP servers LiteLLM's
+# litellm-mcp — Claude Code and Pi use the MCP servers LiteLLM's
 # gateway offers, instead of running their own.
 #
 # The servers run on the gateway host (machines/mentat/_mcp.nix) with their
@@ -8,8 +8,6 @@
 #
 #   * Claude Code: litellm.claudeCodeKeyFile, sent by a headersHelper that
 #     reads the file at connect time.
-#   * OpenCode: its existing gateway key (programs.opencode.litellm), read
-#     through OpenCode's {file:} substitution.
 #   * Pi: its gateway key (programs.pi.litellm), read by a "!command" header
 #     value Pi evaluates at connect time (built-in MCP support, mcp.json).
 #
@@ -32,7 +30,6 @@
   ...
 }: let
   cfg = homelabCfg.programs.litellm-mcp;
-  opencodeKey = homelabCfg.programs.opencode.litellm.apiKeyFile;
   piKey = homelabCfg.programs.pi.litellm.apiKeyFile;
   gateway = outputs.nixosConfigurations.${cfg.host}.config.homelab.services.litellm;
   # The gateway's catalog: bundle name -> server names and their descriptions.
@@ -81,20 +78,6 @@ in {
             headersHelper = lib.getExe (headersHelper name cfg.claudeCodeKeyFile);
           })
           bundles;
-      };
-
-      opencode = lib.mkIf (opencodeKey != null) {
-        settings = {
-          mcp =
-            lib.mapAttrs (name: b: {
-              type = "remote";
-              inherit (b) url;
-              headers = {
-                "x-litellm-api-key" = "Bearer {file:${opencodeKey}}";
-              };
-            })
-            bundles;
-        };
       };
     };
 

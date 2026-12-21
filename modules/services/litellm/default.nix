@@ -1,5 +1,6 @@
 # LiteLLM — the authenticated OpenAI-compatible gateway in front of the local
-# engines (model-router/Strata on ixian, llama.cpp on heartbeat):
+# engines (model-router/Strata on ixian, llama.cpp on heartbeat) and a
+# hosted API (QwenCloud):
 #
 #   client ──https──> Caddy (webDomain) ──> LiteLLM (127.0.0.1:listenPort)
 #                                             ├─> engine A over the tailnet
@@ -15,9 +16,9 @@
 # the database host the same way the host does, and LiteLLM is bound to
 # loopback with --host (nothing opens listenPort in the firewall).
 #
-# Routing: every engine model is offered under its own name; aliases add a
-# name for an existing model, and fallbacks name what to try when a model
-# fails. num_retries is 0 on purpose: a retry would re-enter model-router's
+# Routing: each backend names its models for clients and maps them to the
+# engine's names, and fallbacks name what to try when a model fails.
+# num_retries is 0 on purpose: a retry would re-enter model-router's
 # switch queue from the start, while a fallback goes to another engine.
 #
 # Keys: the master key is for bootstrap and admin only. Clients get virtual
@@ -40,7 +41,7 @@
     litellm_params = {
       model = "openai/${model}";
       api_base = backend.apiBase;
-      api_key = "os.environ/BACKEND_KEY";
+      api_key = "os.environ/${backend.apiKeyEnv}";
     };
     model_info =
       {
@@ -53,15 +54,27 @@
       };
   };
 
-  # Model name -> its backend, to resolve aliases.
-  backendOf = lib.listToAttrs (lib.concatLists (lib.mapAttrsToList (
-      _: b: map (m: lib.nameValuePair m b) b.models
-    )
-    cfg.backends));
+  imageDeployment = name: m: {
+    model_name = name;
+    litellm_params = {
+      inherit (m) model;
+      api_base = m.apiBase;
+      api_key = "os.environ/${m.apiKeyEnv}";
+      # Open WebUI always sends response_format, which the DashScope adapter
+      # refuses unless told to drop it.
+      drop_params = true;
+    };
+    model_info = {
+      mode = "image_generation";
+      output_cost_per_image = m.costPerImage;
+    };
+  };
+
+  servedNames = lib.concatMap (b: lib.attrNames b.models) (lib.attrValues cfg.backends) ++ lib.attrNames cfg.imageModels;
 
   modelList =
-    lib.concatLists (lib.mapAttrsToList (_: b: map (m: deployment m b m) b.models) cfg.backends)
-    ++ lib.mapAttrsToList (alias: target: deployment alias backendOf.${target} target) cfg.aliases;
+    lib.concatMap (b: lib.mapAttrsToList (name: model: deployment name b model) b.models) (lib.attrValues cfg.backends)
+    ++ lib.mapAttrsToList imageDeployment cfg.imageModels;
 
   # allow_all_keys and available_on_public_internet are LiteLLM's defaults
   # spelled out: no key reaches a server unless granted it, and the key is the
@@ -165,12 +178,12 @@ in {
         message = "homelab.services.litellm.mcpServers names may not contain '-' (LiteLLM's tool-prefix separator); use '_'.";
       }
       {
-        assertion = lib.all (t: backendOf ? ${t}) (lib.attrValues cfg.aliases);
-        message = "homelab.services.litellm.aliases must point at models some backend serves.";
+        assertion = lib.allUnique servedNames;
+        message = "homelab.services.litellm.backends and imageModels name the same model twice.";
       }
       {
-        assertion = lib.all (n: backendOf ? ${n} || cfg.aliases ? ${n}) (lib.attrNames cfg.fallbacks ++ lib.concatLists (lib.attrValues cfg.fallbacks));
-        message = "homelab.services.litellm.fallbacks may only name served models or aliases.";
+        assertion = lib.all (n: lib.elem n servedNames) (lib.attrNames cfg.fallbacks ++ lib.concatLists (lib.attrValues cfg.fallbacks));
+        message = "homelab.services.litellm.fallbacks may only name served models.";
       }
     ];
 

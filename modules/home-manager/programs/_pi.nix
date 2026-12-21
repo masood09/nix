@@ -6,10 +6,10 @@
 # instead of recompiling against our nixpkgs — its overlay would rebuild) and
 # Pi's files are written directly under its agent directory, ~/.pi/agent.
 #
-# Models come from the LiteLLM gateway (modules/services/litellm), mirroring
-# _opencode.nix: the list is generated from the gateway host's catalog — every
-# model and alias LiteLLM serves, with the context and output limits of the
-# engine behind it — written to models.json as an OpenAI-compatible provider.
+# Models come from the LiteLLM gateway (modules/services/litellm): the list is
+# generated from the gateway host's catalog — every model LiteLLM serves, with
+# the context and output limits of the engine behind it — written to
+# models.json as an OpenAI-compatible provider.
 # The gateway hands models out by name, so a bare id is what the /v1 endpoint
 # expects. The pi virtual key in LiteLLM must allow the listed models.
 #
@@ -41,19 +41,16 @@
   # Model name -> the backend serving it, for backends with enough context
   # for a Pi session (see litellm.minContextLength).
   backendOf = lib.listToAttrs (lib.concatLists (lib.mapAttrsToList (
-      _: b: map (m: lib.nameValuePair m b) b.models
+      _: b: map (m: lib.nameValuePair m b) (lib.attrNames b.models)
     )
     (lib.filterAttrs (_: b: b.contextLength >= cfg.litellm.minContextLength) gateway.backends)));
 
-  # Aliases whose target survived the filter.
-  aliases = lib.filterAttrs (_: target: backendOf ? ${target}) gateway.aliases;
-
-  # litellm.maxContextLength caps what Pi is told, not what the engine
-  # serves: Pi compacts sessions against this limit.
+  # The gateway's clientContextLimit caps what Pi is told, not what the
+  # engine serves: Pi compacts sessions against it.
   contextOf = backend:
-    if cfg.litellm.maxContextLength == null
+    if backend.clientContextLimit == null
     then backend.contextLength
-    else lib.min backend.contextLength cfg.litellm.maxContextLength;
+    else lib.min backend.contextLength backend.clientContextLimit;
 
   # Pi's schema (docs/models-configuration.md): id is the model name sent to
   # the API, contextWindow/maxTokens drive compaction and completion sizes.
@@ -73,7 +70,7 @@
     # Without a budget of its own, a request is capped at the engine's default
     # (1024 tokens, machines/ixian) whatever /thinking says. Strata reads this
     # field; it is set here so other clients keep the engine's default.
-    // lib.optionalAttrs backend.supportsReasoning {
+    // lib.optionalAttrs backend.supportsReasoningBudget {
       samplingParamsByThinkingLevel = {
         low = {
           reasoning_budget_tokens = 1024;
@@ -87,14 +84,7 @@
       };
     };
 
-  models =
-    lib.mapAttrs (name: backend: entry name backend) backendOf
-    // lib.mapAttrs (alias: target: entry alias backendOf.${target}) aliases;
-
-  defaultModel =
-    if models ? heavy
-    then "heavy"
-    else lib.head (lib.attrNames models);
+  models = lib.mapAttrs entry backendOf;
 
   # Pi matches a theme by its name, and its own docs require the file name to
   # match ("Use the theme name as the filename"), so the package's

@@ -56,8 +56,7 @@ Each program module guards itself with its own =homelab.programs.<name>.enable= 
 |------------------+--------------------------------------------------------------------+------------------------------------|
 | _claude-code.nix | claude-code (=llm-agents=)                                         | Anthropic CLI via HM module        |
 | _codex-cli.nix   | codex (=llm-agents=), bubblewrap                                   | OpenAI CLI via HM module           |
-| _opencode.nix    | OpenCode 2 (=llm-agents= =opencode2=, also linked as =opencode=)   | opencode via HM module             |
-| _qwen-code.nix   | qwen-code (=llm-agents=)                                           | Qwen CLI via =home.packages=       |
+| _pi.nix          | pi (=llm-agents=)                                                  | Pi agent via =home.packages=       |
 | _emacs.nix       | emacs-pgtk, cmake, gcc, gnumake, libtool, gopls, nil, nodejs,      | Editor with LSP, Go tooling,       |
 |                  | gomodifytags, gore, gotests, html-tidy, jsbeautifier,              | formatters, tree-sitter grammars   |
 |                  | nixfmt-rfc-style, shellcheck, stylelint, multimarkdown, terraform, |                                    |
@@ -66,7 +65,7 @@ Each program module guards itself with its own =homelab.programs.<name>.enable= 
 | _gpg.nix         | gpg, gpg-agent (SSH agent mode)                                    | GPG encryption + smartcard/YubiKey |
 | _neovim.nix      | neovim                                                             | Editor (vi/vim aliases)            |
 
-The =homelab.programs.ai_tools= selector uses an enum-backed =tools= list that controls CLI installation (currently =claude-code=, =codex=, =opencode=, =qwen-code=) and fans out to the per-tool enable flags. All four packages come from the =llm-agents= flake input (github:numtide/llm-agents.nix), which updates daily and publishes to its own binary cache (~https://cache.numtide.com~).
+The =homelab.programs.ai_tools= selector uses an enum-backed =tools= list that controls CLI installation (currently =claude-code=, =codex=, =pi=) and fans out to the per-tool enable flags. All three packages come from the =llm-agents= flake input (github:numtide/llm-agents.nix), which updates daily and publishes to its own binary cache (~https://cache.numtide.com~).
 
 *** Cloud & Infrastructure
 
@@ -410,7 +409,7 @@ Services defined in =modules/services/= and enabled per-machine via =homelab.ser
 | Home Assistant            | home-assistant/               | Home automation (Podman, host network)        |
 | IT-Tools                  | ittools/                      | Web-based dev utilities (stateless container) |
 | Karakeep                  | karakeep/                     | Bookmark manager with AI (Authentik OIDC)     |
-| llama.cpp                 | llama-cpp/                    | Gemma 4 E4B + uncensored variant (router)     |
+| llama.cpp                 | llama-cpp/                    | Gemma 4 E4B (router)                          |
 | model-router              | model-router/                 | Strata size switcher (masood09/model-router)  |
 | JobScraper                | jobscraper/                   | Job board aggregator (Podman container)       |
 | Nightscout                | nix/services/nightscout.nix   | CGM dashboard (Node.js + MongoDB)             |
@@ -506,8 +505,8 @@ Defined in =nix/pkgs/= and auto-discovered.
 | Backup            | Disabled (no local state; LiteLLM's state is in heartbeat's Postgres) |
 | Blocky            | DNS ad/tracker filtering (same as caretaker) |
 | Caddy             | Serves =llm.mantannest.com= (tailnet + LAN DNS only) |
-| LiteLLM           | Gateway on 127.0.0.1:8923 (Podman, upstream non-root image pinned by digest); routes to ixian (heavy) and heartbeat (light) over the tailnet with the backend key; ixian is reached through the local wake proxy, which wakes a suspended ixian instead of failing the request; deliberately no fallbacks - while ixian games, model-router answers 503 and heavy fails rather than quietly answering from light; virtual keys per client; UI login via Authentik |
-| LiteLLM capabilities | Each backend declares =supportsVision= (picture projector loaded) and =supportsReasoning= (answers with =reasoning_content=) under =homelab.services.litellm.backends.*=; =programs.pi= and =programs.opencode= publish them to their model catalogs, which is what lets Pi attach images to heavy and hides the thinking control on heartbeat's models (its llama.cpp router sets =enable_thinking=false=) |
+| LiteLLM           | Gateway on 127.0.0.1:8923 (Podman, upstream non-root image pinned by digest); routes to ixian (=local-qwen=, =local-qwen-uncensored=) and heartbeat (=local-gemma=) over the tailnet with the backend key, and to the QwenCloud Token Plan (=cloud-qwen-max=, =cloud-qwen-flash=, and =cloud-qwen-image= for Open WebUI) with its own key; ixian is reached through the local wake proxy, which wakes a suspended ixian instead of failing the request; deliberately no fallbacks - while ixian games, model-router answers 503 and =local-qwen= fails rather than quietly answering from somewhere else; virtual keys per client; UI login via Authentik |
+| LiteLLM capabilities | Each backend declares =supportsVision= (picture projector loaded) and =supportsReasoning= (answers with =reasoning_content=) under =homelab.services.litellm.backends.*=; =programs.pi= publishes them to its model catalog, which is what lets Pi attach images to =local-qwen= and hides the thinking control on heartbeat's model (its llama.cpp router sets =enable_thinking=false=) |
 | Podman            | Image store on a ZFS dataset              |
 | smartctl-exporter | Single NVMe SMART health                     |
 | Tailscale         | ZFS dataset                                  |
@@ -586,7 +585,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | IT-Tools                  | Stateless developer utilities                     |
 | JobScraper                | Job aggregator container                          |
 | Karakeep                  | ZFS, open firewall, Authentik OIDC                |
-| llama.cpp                 | Gemma 4 E4B + uncensored, router, one loaded, :8921 |
+| llama.cpp                 | Gemma 4 E4B, router, :8921                          |
 | Loki                      | ZFS-backed log aggregation                        |
 | MailArchiver              | ZFS-backed email archival                         |
 | Matrix                    | ZFS, TCP/IP, MAS with trusted proxies             |
@@ -676,7 +675,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 
 | Program                | Notes                                                                    |
 |------------------------+--------------------------------------------------------------------------|
-| ai_tools               | enabled; tools: =claude-code=, =codex=, =opencode=, =qwen-code=          |
+| ai_tools               | enabled; tools: =claude-code=, =codex=, =pi=                             |
 | bitwarden-desktop      | Password manager                                                         |
 | element-desktop        | Matrix chat client                                                       |
 | emacs                  | Editor with LSP/Go tools                                                 |
@@ -689,8 +688,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | neovim                 | Editor                                                                   |
 | oci-cli                | Oracle Cloud CLI                                                         |
 | codex-cli              | OpenAI CLI                                                               |
-| opencode               | AI coding assistant                                                      |
-| qwen-code              | AI coding CLI                                                            |
+| pi                     | Coding agent                                                             |
 | opentofu               | Infrastructure-as-code                                                   |
 | prism-launcher         | Minecraft launcher (JRE 17 + JRE 21 + JRE 25 from unstable)            |
 | stremio                | Media player (Real-Debrid via Torrentio addon) — installed via flatpak   |
@@ -753,7 +751,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | Service    | Notes                                                    |
 |------------+----------------------------------------------------------|
 | console-mode | Gaming/inference controller; polls Home Assistant, holds Strata via =/run/console-mode/gaming= |
-| model-router | Switches Strata between IQ2_XS, IQ3_XXS and IQ3_S per request; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
+| model-router | Proxy in front of Strata (IQ3_XXS), turning the speed projection on for =-uncensored= names; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
 | Strata     | Local LLM inference on localhost:8916, behind model-router; inference mode only |
 | Tailscale  | Headscale node =100.64.0.2=                              |
 

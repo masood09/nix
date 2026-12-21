@@ -50,9 +50,9 @@ in {
 
             model = lib.mkOption {
               type = lib.types.str;
-              default = "light";
+              default = "local-gemma";
               description = ''
-                Model used for both text and image inference. light is
+                Model used for both text and image inference. local-gemma is
                 heartbeat's Gemma 4 E4B, which reads pictures (its vision
                 projector runs on the CPU, ~10-15 s a photo); it runs 24/7 on
                 the same host, so tagging never depends on ixian.
@@ -65,7 +65,7 @@ in {
               description = ''
                 Tokens of page content Karakeep sends (INFERENCE_CONTEXT_LENGTH).
                 With maxOutputTokens it must stay inside the model's context
-                (light: 16384). On heartbeat's P1000 an 8K prompt reads in
+                (local-gemma: 16384). On heartbeat's P1000 an 8K prompt reads in
                 ~45-60 s.
               '';
             };
