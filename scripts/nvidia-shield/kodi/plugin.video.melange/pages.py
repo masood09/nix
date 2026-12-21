@@ -10,6 +10,7 @@ import xbmcgui
 NOWPLAYING = 29  # the button that goes back to a video playing behind a page
 FULL = "Window.IsActive(fullscreenvideo)"
 FAILED = "melange_failed"  # set on the home window by whatever saw a video fail to start
+STOPPED = "melange_stopped"  # set when a video stopped and nothing follows it: you pressed Stop, or the film ended
 
 stack = []  # [show, arguments, window] of each page now open, the outermost first
 left = []  # the (show, arguments) to reopen after a video
@@ -34,6 +35,7 @@ def remember():
     # Not the episode it was opened on: the next one may have played itself by the way back.
     left[:] = [(show, dict(arguments, episode=0) if "episode" in arguments else arguments) for show, arguments, _ in stack]
     xbmcgui.Window(10000).clearProperty(FAILED)
+    xbmcgui.Window(10000).clearProperty(STOPPED)
     # Each has to be closed from here: one Kodi closes for us never returns from doModal,
     # so nothing after it would run.
     for _, _, page in reversed(stack[:-1]):
@@ -101,12 +103,16 @@ def wait_until_left():
             return False
     else:  # it never started: come back unless something is asking a question
         return not xbmc.getCondVisibility("Player.HasMedia | System.HasActiveModalDialog")
+    home = xbmcgui.Window(10000)
+    home.clearProperty(STOPPED)  # one from before is of the video this replaced
     gone = 0
     while not monitor.waitForAbort(0.5):
         if xbmc.getCondVisibility(FULL):
             gone = 0
         elif xbmc.getCondVisibility("Player.HasVideo"):
             return True  # backed out: it plays on behind
+        elif home.getProperty(STOPPED):
+            return True  # stopped, with no next episode to wait for
         else:
             gone += 1
             if gone >= 8:  # long enough for the next episode to have started

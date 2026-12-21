@@ -8,6 +8,7 @@ import xbmcgui
 
 import discover
 import library
+import pages
 import scores
 import seerr
 
@@ -46,6 +47,7 @@ class Player(xbmc.Player):
     def onPlayBackStopped(self):
         self.release()
         self.episode = None
+        HOME.setProperty(pages.STOPPED, "1")  # you pressed Stop: the page you came from can come back at once
 
     def onPlayBackError(self):
         library.play_failed()
@@ -54,10 +56,11 @@ class Player(xbmc.Player):
     # Kodi calls this only when a video reaches its end by itself.
     def onPlayBackEnded(self):
         ended, self.episode = self.episode, None
-        if ended:
-            upcoming = library.after(ended)
-            if upcoming:
-                library.play("episode", upcoming, False)
+        upcoming = library.after(ended) if ended else None
+        if upcoming:
+            library.play("episode", upcoming, False)
+        else:
+            HOME.setProperty(pages.STOPPED, "1")  # the end, with nothing after it
 
 
 class Monitor(xbmc.Monitor):
