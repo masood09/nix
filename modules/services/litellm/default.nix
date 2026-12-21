@@ -54,9 +54,27 @@
       };
   };
 
-  servedNames = lib.concatMap (b: lib.attrNames b.models) (lib.attrValues cfg.backends);
+  imageDeployment = name: m: {
+    model_name = name;
+    litellm_params = {
+      inherit (m) model;
+      api_base = m.apiBase;
+      api_key = "os.environ/${m.apiKeyEnv}";
+      # Open WebUI always sends response_format, which the DashScope adapter
+      # refuses unless told to drop it.
+      drop_params = true;
+    };
+    model_info = {
+      mode = "image_generation";
+      output_cost_per_image = m.costPerImage;
+    };
+  };
 
-  modelList = lib.concatMap (b: lib.mapAttrsToList (name: model: deployment name b model) b.models) (lib.attrValues cfg.backends);
+  servedNames = lib.concatMap (b: lib.attrNames b.models) (lib.attrValues cfg.backends) ++ lib.attrNames cfg.imageModels;
+
+  modelList =
+    lib.concatMap (b: lib.mapAttrsToList (name: model: deployment name b model) b.models) (lib.attrValues cfg.backends)
+    ++ lib.mapAttrsToList imageDeployment cfg.imageModels;
 
   # allow_all_keys and available_on_public_internet are LiteLLM's defaults
   # spelled out: no key reaches a server unless granted it, and the key is the
@@ -161,7 +179,7 @@ in {
       }
       {
         assertion = lib.allUnique servedNames;
-        message = "homelab.services.litellm.backends name the same model twice.";
+        message = "homelab.services.litellm.backends and imageModels name the same model twice.";
       }
       {
         assertion = lib.all (n: lib.elem n servedNames) (lib.attrNames cfg.fallbacks ++ lib.concatLists (lib.attrValues cfg.fallbacks));

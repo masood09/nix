@@ -439,6 +439,8 @@
           # parentsGroup opens the rest to the parents group (its Open WebUI
           # ID, from the group Authentik's groups claim created).
           inference = {
+            imageModel = "cloud-qwen-image";
+
             mcpConnections = let
               parentsGroup = "d26a7316-df0b-4946-8680-602a24cd467f";
             in {

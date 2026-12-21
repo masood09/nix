@@ -151,6 +151,16 @@ in {
               outputCostPerToken = 4.7e-7;
             };
           };
+          # Images on the same plan, through its own endpoint: the chat address
+          # does not serve them. Priced at the 1K list price.
+          imageModels = {
+            cloud-qwen-image = {
+              model = "dashscope/qwen-image-3.0-pro";
+              apiBase = "https://token-plan.maas.qwencloudapi.com/api/v1/services/aigc/multimodal-generation/generation";
+              apiKeyEnv = "QWENCLOUD_TOKEN_PLAN_KEY";
+              costPerImage = 4.0e-2;
+            };
+          };
           # Authentik app litellm (infra-tofu), limited to homelab-admins, who
           # are LiteLLM's proxy_admins. Clients use keys, not the UI.
           authentik = {

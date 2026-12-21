@@ -156,6 +156,37 @@ in {
             description = "Engines LiteLLM routes to, keyed by a short name.";
           };
 
+          # Separate from backends: an image model has no context or output
+          # limits, and clients' chat catalogs must not list it.
+          imageModels = lib.mkOption {
+            type = lib.types.attrsOf (lib.types.submodule {
+              options = {
+                model = lib.mkOption {
+                  type = lib.types.str;
+                  example = "dashscope/qwen-image-3.0-pro";
+                  description = "LiteLLM's name for the model, with its provider prefix.";
+                };
+
+                apiBase = lib.mkOption {
+                  type = lib.types.str;
+                  description = "Full URL image requests are posted to.";
+                };
+
+                apiKeyEnv = lib.mkOption {
+                  type = lib.types.str;
+                  description = "Variable of environmentFile holding the key.";
+                };
+
+                costPerImage = lib.mkOption {
+                  type = lib.types.numbers.nonnegative;
+                  description = "Written to model_info.output_cost_per_image, for spend tracking.";
+                };
+              };
+            });
+            default = {};
+            description = "Image generation models, keyed by the name clients use.";
+          };
+
           fallbacks = lib.mkOption {
             type = lib.types.attrsOf (lib.types.listOf lib.types.str);
             default = {};
