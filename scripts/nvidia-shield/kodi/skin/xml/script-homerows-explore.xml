@@ -61,7 +61,7 @@
 			<label>Nothing matches these filters.</label>
 			<visible>!String.IsEmpty(Window.Property(empty))</visible>
 		</control>
-		<include content="SunsetBar"><param name="down" value="9200"/></include>
+		<include content="SunsetBar"><param name="down" value="9200"/><param name="downif" value="!Integer.IsGreater(Container(9200).NumItems,0)"/><param name="downalt" value="9310"/></include>
 		<!-- Eight rows for a film, nine for a series: the series' shifts up half a row (36) to stay centred. -->
 		<control type="group">
 			<animation effect="slide" end="0,-36" time="0" condition="!String.IsEmpty(Window.Property(is_tv))">Conditional</animation>
@@ -78,7 +78,7 @@
 				<orientation>vertical</orientation><itemgap>12</itemgap>
 				<onleft>noop</onleft>
 				<onright>SetFocus(9200)</onright>
-				<include content="SunsetRailRow"><param name="id" value="9310"/><param name="up" value="noop"/><param name="down" value="9311"/><param name="icon" value="sort"/><param name="label" value="Sort"/><param name="prop" value="sort"/></include>
+				<include content="SunsetRailRow"><param name="id" value="9310"/><param name="up" value="9007"/><param name="upcond" value="!String.IsEmpty(Window.Property(is_tv))"/><param name="upalt" value="9008"/><param name="down" value="9311"/><param name="icon" value="sort"/><param name="label" value="Sort"/><param name="prop" value="sort"/></include>
 				<include content="SunsetRailRow"><param name="id" value="9311"/><param name="up" value="9310"/><param name="down" value="9312"/><param name="icon" value="genre"/><param name="label" value="Genre"/><param name="prop" value="genre"/></include>
 				<include content="SunsetRailRow"><param name="id" value="9312"/><param name="up" value="9311"/><param name="down" value="9313"/><param name="icon" value="year"/><param name="label" value="Year"/><param name="prop" value="year"/></include>
 				<include content="SunsetRailRow"><param name="id" value="9313"/><param name="up" value="9312"/><param name="down" value="9314"/><param name="icon" value="rating"/><param name="label" value="Rating"/><param name="prop" value="rating"/></include>

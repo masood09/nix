@@ -68,12 +68,12 @@
 					<visible>Control.HasFocus($PARAM[id])</visible>
 				</control>
 				<control type="label">
-					<left>210</left><width>306</width><height>72</height><aligny>center</aligny><align>right</align>
+					<left>300</left><width>216</width><height>72</height><aligny>center</aligny><align>right</align>
 					<font>font27</font><textcolor>selected</textcolor><label>$INFO[Window.Property(f_$PARAM[prop])]</label>
 					<visible>ControlGroup(9300).HasFocus + !Control.HasFocus($PARAM[id])</visible>
 				</control>
 				<control type="label">
-					<left>210</left><width>306</width><height>72</height><aligny>center</aligny><align>right</align>
+					<left>300</left><width>216</width><height>72</height><aligny>center</aligny><align>right</align>
 					<font>font27</font><textcolor>FF241A14</textcolor><label>$INFO[Window.Property(f_$PARAM[prop])]</label>
 					<visible>Control.HasFocus($PARAM[id])</visible>
 				</control>
@@ -296,20 +296,20 @@
 		<definition>
 			<!-- A list, so that each part starts right under the one above, however long it is. -->
 			<control type="grouplist">
-					<left>1205</left><top>168</top><width>660</width><height>720</height>
-					<orientation>vertical</orientation><itemgap>16</itemgap>
-					<control type="label">
-						<width>660</width><height>56</height><font>font45_title</font>
-						<label>$INFO[Container(9200).ListItem.Label]</label><scroll>true</scroll>
-					</control>
-					<control type="textbox">
-						<width>660</width><height>72</height><font>font27</font><textcolor>selected</textcolor>
-						<label>$VAR[SunsetWallFacts]</label>
-					</control>
-					<control type="grouplist">
-						<width>660</width><height>36</height>
-						<orientation>horizontal</orientation><itemgap>8</itemgap>
-						<include content="SunsetCert"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
+				<left>1205</left><top>168</top><width>660</width><height>720</height>
+				<orientation>vertical</orientation><itemgap>16</itemgap>
+				<control type="label">
+					<width>660</width><height>56</height><font>font45_title</font>
+					<label>$INFO[Container(9200).ListItem.Label]</label><scroll>true</scroll>
+				</control>
+				<control type="textbox">
+					<width>660</width><height>72</height><font>font27</font><textcolor>selected</textcolor>
+					<label>$VAR[SunsetWallFacts]</label>
+				</control>
+				<control type="grouplist">
+					<width>660</width><height>36</height>
+					<orientation>horizontal</orientation><itemgap>8</itemgap>
+					<include content="SunsetCert"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
 						<include content="SunsetTomatoes"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
 						<include content="SunsetOthers"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
 					</control>
@@ -493,12 +493,15 @@
 		</definition>
 	</include>
 	<include name="SunsetBar">
+		<param name="downif" value="false"/>
+		<param name="downalt" value="noop"/>
 		<definition>
 			<control type="grouplist" id="9000">
 				<left>134</left><top>54</top><width>1150</width><height>56</height>
 				<orientation>horizontal</orientation>
 				<itemgap>46</itemgap>
 				<onright>9006</onright>
+				<ondown condition="$PARAM[downif]">$PARAM[downalt]</ondown>
 				<ondown>$PARAM[down]</ondown>
 				<include content="SunsetMenuButton"><param name="id" value="9001"/><param name="label" value="SunsetMenuHome"/><param name="action" value="ActivateWindow(Home)"/></include>
 				<include content="SunsetMenuButton"><param name="id" value="9002"/><param name="label" value="SunsetMenuLibrary"/><param name="action" value="ActivateWindow(1190)"/></include>
@@ -514,6 +517,7 @@
 				<itemgap>24</itemgap>
 				<onleft>9000</onleft>
 				<onright>9000</onright>
+				<ondown condition="$PARAM[downif]">$PARAM[downalt]</ondown>
 				<ondown>$PARAM[down]</ondown>
 				<include content="SunsetIconButton"><param name="id" value="9004"/><param name="icon" value="search"/><param name="action" value="RunPlugin(plugin://plugin.video.homerows/?do=search)"/></include>
 				<include content="SunsetIconButton"><param name="id" value="9005"/><param name="icon" value="settings"/><param name="action" value="ActivateWindow(Settings)"/></include>

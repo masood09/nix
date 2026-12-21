@@ -3,8 +3,8 @@
 A page of its own, like Home and My Library: the top menu works from it.
 
 Left on the first column moves to the bar, where each row opens a list to choose from and the
-posters start again at once; Right or Back returns to them. An icon is yellow while its filter
-is set. The choices are kept for next time.
+posters start again at once; Right or Back returns to them (with none to return to, Back leaves
+the page). An icon is yellow while its filter is set. The choices are kept for next time.
 """
 import datetime
 import json
@@ -17,9 +17,10 @@ import browse
 import discover
 import info
 import pages
-import search
+import asking
 from seerr import ADDON, DATA, Seerr, SignedOut
 
+FIRST_ROW = 9310
 ROWS = {9310: "sort", 9311: "genre", 9312: "year", 9313: "rating", 9314: "language", 9315: "company", 9316: "providers", 9317: "status", 9318: "reset"}
 MENU = {9001: "ActivateWindow(Home)", 9002: "ActivateWindow(1190)", 9003: "youtube", 9004: "search", 9005: "ActivateWindow(Settings)", 9007: "movie", 9008: "tv"}
 STORE = os.path.join(DATA, "filters.json")
@@ -41,6 +42,8 @@ STATUSES = (("Returning", 0), ("In Production", 2), ("Ended", 3), ("Cancelled", 
 ENOUGH_VOTES = 100  # a rating from a handful of votes says little
 # What a row says when nothing is chosen. The skin leaves such a row's icon grey by these words.
 ANY, POPULAR = "Any", "Popular"
+HOME_REGION = "CA"  # whose streaming services, when the account in Seerr does not say
+FIT = 15  # the characters a row's value has room for beside its name
 
 
 def defaults():
@@ -77,8 +80,12 @@ def query(kind, chosen, region):
     return found
 
 
+def fit(text):
+    return text if len(text) <= FIT else text[:FIT - 3] + "..."
+
+
 def summary(pairs):
-    return ANY if not pairs else pairs[0][1] if len(pairs) == 1 else "%d selected" % len(pairs)
+    return ANY if not pairs else fit(pairs[0][1]) if len(pairs) == 1 else "%d selected" % len(pairs)
 
 
 def years_label(years):
@@ -88,38 +95,51 @@ def years_label(years):
     return next((name for name, a, b in DECADES if (a, b) == (start, end)), "Before %d" % (end + 1) if not start else "%d - %s" % (start, end or "now"))
 
 
-def pairs_of(kept):
-    return isinstance(kept, list) and all(isinstance(pair, list) and len(pair) == 2 for pair in kept)
+def pair(kept, first):
+    """A saved [id, name] if it is one, with an id of the type asked for."""
+    return isinstance(kept, list) and len(kept) == 2 and type(kept[0]) is first and isinstance(kept[1], str)
+
+
+def pairs(kept):
+    return isinstance(kept, list) and all(pair(each, int) for each in kept)
+
+
+def year_ok(year):
+    return type(year) is int and (year == 0 or 1800 < year < 2200)
 
 
 def saved_choices(kind):
     """What was chosen last time; whatever in the file is not one of the choices is left out."""
     try:
-        kept = json.load(open(STORE)).get(kind) or {}
+        kept = json.load(open(STORE)).get(kind)
     except (OSError, ValueError, AttributeError):
+        kept = None
+    if not isinstance(kept, dict):
         kept = {}
     chosen = defaults()
     if kept.get("sort") in [value for _, value in SORTS[kind]]:
         chosen["sort"] = kept["sort"]
-    if isinstance(kept.get("years"), list) and len(kept["years"]) == 2 and all(isinstance(year, int) for year in kept["years"]):
+    if isinstance(kept.get("years"), list) and len(kept["years"]) == 2 and all(year_ok(year) for year in kept["years"]):
         chosen["years"] = kept["years"]
-    if kept.get("rating") in RATINGS:
+    if type(kept.get("rating")) is int and kept["rating"] in RATINGS:
         chosen["rating"] = kept["rating"]
     for key in ("genre", "providers", "status"):
-        if pairs_of(kept.get(key)):
+        if pairs(kept.get(key)):
             chosen[key] = kept[key]
-    for key in ("language", "company"):
-        if pairs_of([kept.get(key)]) and kept.get(key):
-            chosen[key] = kept[key]
+    if pair(kept.get("company"), int):
+        chosen["company"] = kept["company"]
+    if pair(kept.get("language"), str):
+        chosen["language"] = kept["language"]
     return chosen
 
 
 class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top menu
     closes_when_empty = False
-    empty_focus = 9310
+    empty_focus = FIRST_ROW
+    last_row = FIRST_ROW  # where Left from the posters goes
 
     def fetch(self, number):
-        region = self.region() if self.chosen["providers"] else ""
+        region = self.streaming_region() if self.chosen["providers"] else ""
         return Seerr().page_of(KINDS[self.kind]["path"], number, **query(self.kind, self.chosen, region))
 
     def nothing(self):
@@ -130,24 +150,28 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         if not getattr(self, "filled", False):
             self.seerr = Seerr()
             self.lists = {}
+            self.region = None
             self.show_choices()
         super().onInit()
 
     # what is chosen, kept between visits
     def save(self):
         try:
-            kept = json.load(open(STORE))
-        except (OSError, ValueError):
-            kept = {}
-        kept[self.kind] = self.chosen
-        with open(STORE, "w") as stored:
-            json.dump(kept, stored)
+            try:
+                kept = json.load(open(STORE))
+            except (OSError, ValueError):
+                kept = {}
+            kept[self.kind] = self.chosen
+            with open(STORE, "w") as stored:
+                json.dump(kept, stored)
+        except OSError as error:  # not worth losing the list for
+            xbmc.log("homerows: choices not saved: %r" % error, xbmc.LOGWARNING)
 
     def show_choices(self):
         chosen = self.chosen
         sort = next((name for name, value in SORTS[self.kind] if value == chosen["sort"]), POPULAR)
         shown = {"sort": sort, "genre": summary(chosen["genre"]), "year": years_label(chosen["years"]), "rating": "%d+" % chosen["rating"] if chosen["rating"] else ANY,
-                 "language": chosen["language"][1] if chosen["language"] else ANY, "company": chosen["company"][1] if chosen["company"] else ANY,
+                 "language": fit(chosen["language"][1]) if chosen["language"] else ANY, "company": fit(chosen["company"][1]) if chosen["company"] else ANY,
                  "providers": summary(chosen["providers"]), "status": summary(chosen["status"])}
         for name, value in shown.items():
             self.setProperty("f_" + name, value)
@@ -168,8 +192,12 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
     # the bar down the left
     def onAction(self, action):
         what = action.getId()
-        focus = self.getFocusId()
+        try:
+            focus = self.getFocusId()
+        except RuntimeError:  # nothing has the focus yet
+            focus = 0
         if focus in ROWS:
+            self.last_row = focus
             leaving = what in (xbmcgui.ACTION_PREVIOUS_MENU, xbmcgui.ACTION_NAV_BACK)
             if what == xbmcgui.ACTION_MOVE_RIGHT or leaving:
                 if self.keys:
@@ -178,7 +206,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
                 if not leaving:
                     return  # nothing to move to; Back still leaves the page
         elif what == xbmcgui.ACTION_MOVE_LEFT and focus == browse.GRID and self.first_column():
-            self.setFocusId(9310)
+            self.setFocusId(self.last_row)
             return
         super().onAction(action)
 
@@ -198,7 +226,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
             return None
         try:
             changed = getattr(self, "pick_" + row)()
-        except (SignedOut, OSError) as error:
+        except (SignedOut, OSError, ValueError, KeyError) as error:
             info.failed("Could not reach Seerr", error)
             return
         if changed:
@@ -212,7 +240,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
                 self.switch(what)
             self.setFocusId(browse.GRID if self.keys else self.empty_focus)
         elif what == "search":
-            found = search.ask()
+            found = asking.ask()
             if found:
                 browse.show(*found)  # over this page, so a video started from it brings both back
         elif what == "youtube":
@@ -225,7 +253,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         """The other of Movies and TV Series, in this same page."""
         self.kind = self.back["kind"] = kind
         self.back["at"] = 0
-        self.chosen, self.lists = saved_choices(kind), {}
+        self.chosen, self.lists, self.region, self.last_row = saved_choices(kind), {}, None, FIRST_ROW
         self.show_kind()
         self.reload()
 
@@ -239,10 +267,13 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         options = SORTS[self.kind]
         now = next((i for i, (_, value) in enumerate(options) if value == self.chosen["sort"]), 0)
         got = xbmcgui.Dialog().select("Sort By", [name for name, _ in options], preselect=now)
-        if got < 0 or options[got][1] == self.chosen["sort"]:
-            return False
-        self.chosen["sort"] = options[got][1]
-        return True
+        return got >= 0 and self.choose("sort", options[got][1])
+
+    def choose(self, key, value):
+        """Set a choice; True if it changed."""
+        changed = value != self.chosen[key]
+        self.chosen[key] = value
+        return changed
 
     def fetched(self, path, **parameters):
         """A list from Seerr, fetched once a visit."""
@@ -257,10 +288,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         got = xbmcgui.Dialog().multiselect(heading, [name for name, _ in options], preselect=[i for i, (_, number) in enumerate(options) if number in have])
         if got is None:
             return False
-        picked = [[options[i][1], options[i][0]] for i in got]
-        changed = picked != self.chosen[key]
-        self.chosen[key] = picked
-        return changed
+        return self.choose(key, [[options[i][1], options[i][0]] for i in got])
 
     def pick_genre(self):
         genres = self.fetched(KINDS[self.kind]["genres"])
@@ -279,9 +307,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
             years = [self.year("From year"), self.year("To year")]
             if years[0] and years[1] and years[0] > years[1]:
                 years.reverse()
-        changed = years != self.chosen["years"]
-        self.chosen["years"] = years
-        return changed
+        return self.choose("years", years)
 
     @staticmethod
     def year(heading):
@@ -290,10 +316,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
 
     def pick_rating(self):
         got = xbmcgui.Dialog().select("Rating", [ANY] + ["%d and above" % number for number in RATINGS[1:]], preselect=RATINGS.index(self.chosen["rating"]))
-        if got < 0 or RATINGS[got] == self.chosen["rating"]:
-            return False
-        self.chosen["rating"] = RATINGS[got]
-        return True
+        return got >= 0 and self.choose("rating", RATINGS[got])
 
     def pick_language(self):
         """The language a title was made in."""
@@ -310,9 +333,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
             if more < 0:
                 return False
             picked = [every[more]["iso_639_1"], every[more]["english_name"]]
-        changed = picked != self.chosen["language"]
-        self.chosen["language"] = picked
-        return changed
+        return self.choose("language", picked)
 
     def pick_company(self):
         kind = KINDS[self.kind]
@@ -320,25 +341,24 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         if got < 0:
             return False
         picked = [] if got == 0 else [discover.company_id(kind["companies"][got - 1][2]), kind["companies"][got - 1][0]]
-        changed = picked != self.chosen["company"]
-        self.chosen["company"] = picked
-        return changed
+        return self.choose("company", picked)
 
-    def region(self):
-        """Whose streaming services these are: the account's own choice in Seerr, or the US."""
-        if "region" not in self.lists:
-            region = "US"
-            try:
-                client = Seerr()  # not this page's own, which another thread may be using
-                mine = client.call("user/%d/settings/main" % client.call("auth/me")["id"])
-                region = mine.get("streamingRegion") or mine.get("discoverRegion") or region
-            except (SignedOut, OSError, KeyError, ValueError):
-                pass
-            self.lists["region"] = region
-        return self.lists["region"]
+    def streaming_region(self):
+        """Whose streaming services these are: the account's own choice in Seerr, or Canada.
+
+        A guess made because Seerr could not be asked is not kept, so the next ask tries again."""
+        if self.region:
+            return self.region
+        try:
+            client = Seerr()  # not this page's own, which another thread may be using
+            mine = client.call("user/%d/settings/main" % client.call("auth/me")["id"])
+        except (SignedOut, OSError, KeyError, ValueError):
+            return HOME_REGION
+        self.region = mine.get("streamingRegion") or mine.get("discoverRegion") or HOME_REGION
+        return self.region
 
     def pick_providers(self):
-        found = self.fetched(KINDS[self.kind]["providers"], watchRegion=self.region())
+        found = self.fetched(KINDS[self.kind]["providers"], watchRegion=self.streaming_region())
         found = sorted(found, key=lambda provider: provider.get("displayPriority", 99))[:40]
         return self.pick_many("Where to Watch", "providers", [(provider["name"], provider["id"]) for provider in found])
 

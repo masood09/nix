@@ -4,6 +4,7 @@ from urllib.parse import parse_qsl, urlencode
 import xbmcgui
 import xbmcplugin
 
+import cards
 import discover
 import library
 import rules
@@ -74,16 +75,8 @@ def library_entry(item, numbers, answers):
 
 
 def title_entry(title, owned):
-    kind, dbid = title["type"], owned.get(title["jellyfin"])
-    here, state = rules.availability(title, dbid)
-    row = xbmcgui.ListItem(title["title"], offscreen=True)
-    row.setArt({"poster": rules.picture(title["poster"], "w342"), "backdrop": rules.picture(title.get("backdrop"), "w1280")})
-    row.setProperty("facts", rules.short_facts(title, state))
-    row.setProperty("key", scores.key(kind, title["id"]))
-    row.setProperty("detailed", "1")
-    row.setProperty("badge", rules.badge(here, state))
-    row.getVideoInfoTag().setPlot(title["plot"])
-    return link(do="info", kind=kind, id=title["id"], dbid=dbid or 0), row, False
+    dbid = owned.get(title["jellyfin"]) or 0
+    return link(do="info", kind=title["type"], id=title["id"], dbid=dbid), cards.title_item(title, dbid), False
 
 
 def numbers():
@@ -133,9 +126,9 @@ def entries(asked):
 
 
 def search():
+    import asking
     import browse
     import pages
-    import search as asking
 
     found = asking.ask()
     if found:
