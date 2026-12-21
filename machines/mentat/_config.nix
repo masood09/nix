@@ -5,6 +5,7 @@
   ...
 }: let
   table = import ../../lib/registry.nix;
+  tokenPlanApi = "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1";
 in {
   config = {
     homelab = {
@@ -75,6 +76,9 @@ in {
               # Strata runs at 256K. Qwen thinks, so reasoning counts against
               # output; 32K is Qwen's recommended length.
               contextLength = 262144;
+              # A long session's prefill gets slow on ixian well before 256K,
+              # so clients compact at 128K.
+              clientContextLimit = 131072;
               maxOutputTokens = 32768;
               # Qwen3.8 is a vision model: Strata launches it with its picture
               # reader on the CPU (strata.vision), verified end-to-end through
@@ -84,6 +88,7 @@ in {
               # and reasoning_budget_tokens = 1024 (machines/ixian).
               supportsVision = true;
               supportsReasoning = true;
+              supportsReasoningBudget = true;
               # Shadow pricing: the local quants are based on Qwen3.8 Flash
               # Next, and Alibaba's first-party API lists it at $0.15/M input,
               # $0.47/M output (LiteLLM's dashscope/qwen3.8-flash entry,
@@ -114,6 +119,44 @@ in {
               pricing = {
                 inputCostPerToken = 2.0e-8;
                 outputCostPerToken = 1.0e-7;
+              };
+            };
+            # QwenCloud Token Plan, which has its own host and key: a
+            # pay-as-you-go key or address does not work with it, and the
+            # general address bills per token. Prompts leave the homelab, so
+            # nothing falls back to these; a client gets them by naming them.
+            # One backend per model, for its price: the plan charges Credits,
+            # so the spend dashboard carries the pay-as-you-go list price
+            # (Singapore, checked 2026-12-21). Qwen accepts up to 128K of
+            # output; 32K is what clients are told, as for local-qwen.
+            qwencloud-max = {
+              apiBase = tokenPlanApi;
+              apiKeyEnv = "QWENCLOUD_TOKEN_PLAN_KEY";
+              models = {
+                cloud-qwen-max = "qwen4-max";
+              };
+              contextLength = 1000000;
+              maxOutputTokens = 32768;
+              supportsVision = true;
+              supportsReasoning = true;
+              pricing = {
+                inputCostPerToken = 1.5e-6;
+                outputCostPerToken = 4.5e-6;
+              };
+            };
+            qwencloud-flash = {
+              apiBase = tokenPlanApi;
+              apiKeyEnv = "QWENCLOUD_TOKEN_PLAN_KEY";
+              models = {
+                cloud-qwen-flash = "qwen3.8-flash";
+              };
+              contextLength = 1000000;
+              maxOutputTokens = 32768;
+              supportsVision = true;
+              supportsReasoning = true;
+              pricing = {
+                inputCostPerToken = 1.5e-7;
+                outputCostPerToken = 4.7e-7;
               };
             };
           };

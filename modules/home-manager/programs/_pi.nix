@@ -45,12 +45,12 @@
     )
     (lib.filterAttrs (_: b: b.contextLength >= cfg.litellm.minContextLength) gateway.backends)));
 
-  # litellm.maxContextLength caps what Pi is told, not what the engine
-  # serves: Pi compacts sessions against this limit.
+  # The gateway's clientContextLimit caps what Pi is told, not what the
+  # engine serves: Pi compacts sessions against it.
   contextOf = backend:
-    if cfg.litellm.maxContextLength == null
+    if backend.clientContextLimit == null
     then backend.contextLength
-    else lib.min backend.contextLength cfg.litellm.maxContextLength;
+    else backend.clientContextLimit;
 
   # Pi's schema (docs/models-configuration.md): id is the model name sent to
   # the API, contextWindow/maxTokens drive compaction and completion sizes.
@@ -70,7 +70,7 @@
     # Without a budget of its own, a request is capped at the engine's default
     # (1024 tokens, machines/ixian) whatever /thinking says. Strata reads this
     # field; it is set here so other clients keep the engine's default.
-    // lib.optionalAttrs backend.supportsReasoning {
+    // lib.optionalAttrs backend.supportsReasoningBudget {
       samplingParamsByThinkingLevel = {
         low = {
           reasoning_budget_tokens = 1024;

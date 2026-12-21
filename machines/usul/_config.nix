@@ -106,13 +106,10 @@
           ];
         };
         # Pi talks to the LiteLLM gateway with its own virtual key; its model
-        # list is generated from the gateway's catalog. 128K: Strata serves
-        # 256K, but on ixian a long session's prefill gets slow well before
-        # that, so Pi compacts at 128K.
+        # list is generated from the gateway's catalog.
         pi = {
           litellm = {
             apiKeyFile = config.sops.secrets."litellm/pi-key".path;
-            maxContextLength = 131072;
           };
         };
         # Claude Code and Pi use the MCP servers behind LiteLLM

@@ -366,18 +366,6 @@ in {
               '';
             };
 
-            maxContextLength = lib.mkOption {
-              type = lib.types.nullOr lib.types.ints.positive;
-              default = null;
-              example = 131072;
-              description = ''
-                Upper bound on the context Pi is told each model has; a model
-                gets the smaller of this and its backend's context. Pi
-                compacts sessions against it, so long sessions stay faster and
-                cheaper to prefill. Null uses the backend's context.
-              '';
-            };
-
             apiKeyFile = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               default = null;

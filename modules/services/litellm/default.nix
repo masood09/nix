@@ -1,5 +1,6 @@
 # LiteLLM — the authenticated OpenAI-compatible gateway in front of the local
-# engines (model-router/Strata on ixian, llama.cpp on heartbeat):
+# engines (model-router/Strata on ixian, llama.cpp on heartbeat) and a
+# hosted API (QwenCloud):
 #
 #   client ──https──> Caddy (webDomain) ──> LiteLLM (127.0.0.1:listenPort)
 #                                             ├─> engine A over the tailnet

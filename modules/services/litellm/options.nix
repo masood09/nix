@@ -33,6 +33,18 @@
         description = "Context window of the engine's models in tokens (what it is started with).";
       };
 
+      clientContextLimit = lib.mkOption {
+        type = lib.types.nullOr lib.types.ints.positive;
+        default = null;
+        example = 131072;
+        description = ''
+          Context clients are told the models have, where that should be less
+          than contextLength: they compact sessions against it, so a slow
+          engine's prefills stay short. The engine still serves contextLength.
+          Null tells them contextLength.
+        '';
+      };
+
       maxOutputTokens = lib.mkOption {
         type = lib.types.ints.positive;
         description = "Largest completion a client should request from these models.";
@@ -63,6 +75,12 @@
         type = lib.types.bool;
         default = false;
         description = "Whether the engine's models produce thinking (reasoning_content).";
+      };
+
+      supportsReasoningBudget = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether the engine reads reasoning_budget_tokens, which Strata does and hosted APIs do not.";
       };
 
       # Local inference has no API price, so this carries the list price of the
