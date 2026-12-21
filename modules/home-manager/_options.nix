@@ -333,10 +333,6 @@ in {
           enable = lib.mkEnableOption "Whether to enable Oracle Cloud CLI.";
         };
 
-        hermes-desktop = {
-          enable = lib.mkEnableOption "Whether to enable the Hermes Agent desktop app.";
-        };
-
         opentofu = {
           enable = lib.mkEnableOption "Whether to enable OpenTofu.";
         };
