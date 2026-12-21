@@ -53,7 +53,8 @@ screen; choose OK there. It replaces the settings and rows but keeps the licence
 - `projectivy/plbackup/` converts between that and Projectivy's own file, as version 4.74
   writes it. To edit an export: `go run projectivy/plbackup/main.go decrypt <in >out`.
 - The wallpaper is `nix/wallpapers/cosy-retreat-sunset.png` at 4K with its top and bottom
-  shaded. The card logos are from Simple Icons (CC0).
+  shaded. The card logos are from Simple Icons (CC0), except Melange's own: `projectivy/melange-card.sh`
+  draws that card from the same mark as Kodi's launch screen.
 - `look.sh` always writes 4.74's format. If a later version rejects it, set the look by hand
   and export it again.
 

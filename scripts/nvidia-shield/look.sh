@@ -20,7 +20,7 @@ apps=("$app")
 projectivy=$(app_state)
 [ "$projectivy" = "$app on" ] || die "install Projectivy Launcher first; nothing changed"
 echo "mkdir -p $files/cards $files/wallpapers $files/backups" | tv
-for f in cards/kodi.png cards/smarttube.png cards/play-store.png wallpapers/cosy-retreat-sunset.jpg; do
+for f in cards/melange.png cards/smarttube.png cards/play-store.png wallpapers/cosy-retreat-sunset.jpg; do
     adb -s "$serial" push "$here/projectivy/$f" "$files/$f" >/dev/null
 done
 adb -s "$serial" push "$work/look.plbackup" "$files/backups/look.plbackup" >/dev/null

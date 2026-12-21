@@ -66,16 +66,8 @@ for shape in "wide 355 200" "poster 184 276" "tile 260 120"; do
         -delete 0 -background none -compose Over -flatten "$art/focus-$name.png"
 done
 magick -size 56x56 xc:none -fill white -draw "circle 27.5,27.5 27.5,0" "$art/pill.png"
-# The mark: a round badge with a sun over two dunes.
-magick -size 720x720 gradient:'#2b150d'-'#c9702a' \
-    \( -size 720x720 radial-gradient:'#fbd57acc'-'#fbd57a00' -roll -0+-170 \) -compose Over -composite \
-    -fill '#fbe3a0' -draw "circle 360,250 360,196" \
-    -fill '#b5521b' -draw "path 'M0,470 C150,372 310,410 450,466 C550,505 640,474 720,436 L720,720 L0,720 Z'" \
-    -fill none -stroke '#fe8019' -strokewidth 5 -draw "path 'M0,470 C150,372 310,410 450,466 C550,505 640,474 720,436'" \
-    -fill '#46210f' -stroke none -draw "path 'M0,566 C130,510 290,540 420,594 C540,640 640,604 720,566 L720,720 L0,720 Z'" \
-    \( -size 720x720 xc:none -fill white -draw "circle 360,360 360,6" \) -alpha set -compose DstIn -composite \
-    \( -size 720x720 xc:none -fill none -stroke '#fabd2f' -strokewidth 10 -draw "circle 360,360 360,12" \) -compose Over -composite \
-    -resize 360x360 "$work/logo.png"
+# The mark, drawn by mark.sh so that the Projectivy card can use the same.
+"$here/mark.sh" "$work/logo.png"
 magick "$work/logo.png" -resize 256x256 "$out/resources/icon.png"
 # Kodi shows this while it starts if it is at .kodi/media/splash.jpg: the mark, the name and the credit, centred
 magick -size 100x100 xc:none -fill '#ff2b2b' -draw "path 'M50,90 C8,58 -6,30 18,14 C32,4 46,12 50,27 C54,12 68,4 82,14 C106,30 92,58 50,90 Z'" -trim +repage -resize x40 "$work/heart.png"
