@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="plugin.video.melange" name="Melange" version="1.0.0" provider-name="masood09">
+  <requires>
+    <import addon="xbmc.python" version="3.0.1"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video</provides>
+  </extension>
+  <extension point="xbmc.service" library="service.py"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Home page rows, title pages and search, from Kodi's library and Seerr</summary>
+    <description lang="en_GB">Reads Kodi's library, Seerr and, for what is in a file, Jellyfin with the Jellyfin add-on's sign-in. Also starts the next episode when one ends.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+  </extension>
+</addon>

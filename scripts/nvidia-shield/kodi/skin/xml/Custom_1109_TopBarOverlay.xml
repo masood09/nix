@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Over the picture while the player's controls are up: a soft shade, the chapter and the clock.
+     Pausing and seeking are shown at the bottom, by DialogSeekBar.xml. -->
+<window type="dialog" id="1109">
+	<visible>Window.IsActive(fullscreenvideo) | Window.IsActive(visualisation)</visible>
+	<visible>Window.IsActive(seekbar)</visible>
+	<depth>DepthOSD</depth>
+	<include>Animation_TopSlide</include>
+	<zorder>0</zorder>
+	<controls>
+		<control type="group">
+			<animation effect="slide" end="0,-200" time="300" tween="sine" easing="inout" condition="$EXP[infodialog_active]">conditional</animation>
+			<animation effect="slide" start="0,-200" end="0,0" time="300" tween="cubic" easing="out">VisibleChange</animation>
+			<visible>Player.ShowInfo | Window.IsActive(fullscreeninfo) | Player.ShowTime | Window.IsActive(videoosd) | Window.IsActive(musicosd) | Window.IsActive(playerprocessinfo) | Window.IsActive(pvrosdchannels) | Window.IsActive(pvrchannelguide) + ![Player.Seeking | Player.HasPerformedSeek(3) | Player.Forwarding | Player.Rewinding | Player.Paused] | !String.IsEmpty(PVR.ChannelNumberInput)</visible>
+			<depth>DepthBars</depth>
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>100%</width>
+				<height>260</height>
+				<texture>frame/osdfade.png</texture>
+			</control>
+			<control type="label">
+				<left>120</left>
+				<top>48</top>
+				<width>1000</width>
+				<height>60</height>
+				<aligny>center</aligny>
+				<font>font27</font>
+				<textcolor>grey</textcolor>
+				<shadowcolor>text_shadow</shadowcolor>
+				<label>$INFO[Player.ChapterName,[COLOR selected],[/COLOR]  ·  ]$INFO[Player.Chapter,Chapter , of ]$INFO[Player.ChapterCount]</label>
+				<visible>Player.ChapterCount</visible>
+			</control>
+			<control type="label">
+				<right>120</right>
+				<top>48</top>
+				<width>600</width>
+				<height>60</height>
+				<align>right</align>
+				<aligny>center</aligny>
+				<font>font37</font>
+				<shadowcolor>text_shadow</shadowcolor>
+				<label>$INFO[System.Time]</label>
+				<visible>!Window.IsVisible(extendedprogressdialog)</visible>
+			</control>
+		</control>
+	</controls>
+</window>

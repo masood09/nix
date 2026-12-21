@@ -8,6 +8,8 @@
 # DEVICES and MODES narrow what is read, for a quick check into another directory.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source-path=SCRIPTDIR source=../adb-tv.sh
+. "$here/../adb-tv.sh"
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 . "$here/lib.sh"
 [ $# -le 1 ] || die "usage: save.sh [directory]"

@@ -1,0 +1,680 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+	<!-- A round button of the player's controls: the icon goes dark on the gold of the focus. -->
+	<include name="MelangeOSDButton">
+		<width>76</width>
+		<height>76</height>
+		<top>6</top>
+		<textureradioonfocus colordiffuse="FF241A14">$PARAM[texture]</textureradioonfocus>
+		<textureradioonnofocus>$PARAM[texture]</textureradioonnofocus>
+		<textureradioofffocus colordiffuse="FF241A14">$PARAM[texture]</textureradioofffocus>
+		<textureradiooffnofocus>$PARAM[texture]</textureradiooffnofocus>
+		<textureradioondisabled colordiffuse="disabled">$PARAM[texture]</textureradioondisabled>
+		<textureradiooffdisabled colordiffuse="disabled">$PARAM[texture]</textureradiooffdisabled>
+		<texturefocus colordiffuse="selected">melange/round.png</texturefocus>
+		<texturenofocus />
+		<radiowidth>74</radiowidth>
+		<radioheight>74</radioheight>
+		<radioposx>1</radioposx>
+		<radioposy>0</radioposy>
+		<font></font>
+		<animation center="38,38" effect="zoom" end="100" reversible="false" start="95" time="300" tween="back">Focus</animation>
+	</include>
+	<!-- While a video plays on behind a pop-up page: a pill to go back to it, 60 in from the top and the right. The page's own code takes Up to it and Down from it (pages.pill). -->
+	<include name="MelangeNowPlaying">
+		<definition>
+			<control type="group">
+				<left>1540</left><top>60</top>
+				<visible>Player.HasVideo + !Window.IsActive(fullscreenvideo)</visible>
+				<control type="image">
+					<width>320</width><height>48</height>
+					<texture colordiffuse="FF3C2F2A" border="10">melange/button.png</texture>
+					<visible>!Control.HasFocus(29)</visible>
+				</control>
+				<control type="image">
+					<width>320</width><height>48</height>
+					<texture colordiffuse="selected" border="10">melange/button.png</texture>
+					<visible>Control.HasFocus(29)</visible>
+				</control>
+				<control type="image">
+					<left>20</left><top>9</top><width>30</width><height>30</height>
+					<texture colordiffuse="selected">melange/rail-nowplaying.png</texture>
+					<visible>!Control.HasFocus(29)</visible>
+				</control>
+				<control type="image">
+					<left>20</left><top>9</top><width>30</width><height>30</height>
+					<texture colordiffuse="FF241A14">melange/rail-nowplaying.png</texture>
+					<visible>Control.HasFocus(29)</visible>
+				</control>
+				<control type="label">
+					<left>64</left><width>240</width><height>48</height><aligny>center</aligny>
+					<font>font27</font><textcolor>white</textcolor><label>Now Playing</label>
+					<visible>!Control.HasFocus(29)</visible>
+				</control>
+				<control type="label">
+					<left>64</left><width>240</width><height>48</height><aligny>center</aligny>
+					<font>font27</font><textcolor>FF241A14</textcolor><label>Now Playing</label>
+					<visible>Control.HasFocus(29)</visible>
+				</control>
+				<control type="button" id="29">
+					<width>320</width><height>48</height>
+					<label></label>
+					<texturefocus /><texturenofocus />
+					<onleft>noop</onleft><onright>noop</onright><onup>noop</onup>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<!-- The bar down the left: icons always, with their words while it has the focus. -->
+	<include name="MelangeRailCard">
+		<definition>
+			<control type="image">
+				<left>14</left><top>$PARAM[top]</top><width>104</width><height>$PARAM[height]</height>
+				<texture colordiffuse="E61D1512" border="10">melange/button.png</texture>
+				<visible>![Control.HasFocus($PARAM[id]) | ControlGroup($PARAM[id]).HasFocus]</visible>
+				<animation effect="fade" time="150">Visible</animation>
+			</control>
+			<control type="image">
+				<left>14</left><top>$PARAM[top]</top><width>560</width><height>$PARAM[height]</height>
+				<texture colordiffuse="FF1D1512" border="10">melange/button.png</texture>
+				<visible>Control.HasFocus($PARAM[id]) | ControlGroup($PARAM[id]).HasFocus</visible>
+				<animation effect="fade" time="150">Visible</animation>
+			</control>
+		</definition>
+	</include>
+	<!-- A row of the bar on a page the script runs, made of buttons so that it hears the clicks. The bar is the group 9300. -->
+	<include name="MelangeRailRow">
+		<param name="visible" value="true"/>
+		<param name="up" value="noop"/>
+		<param name="down" value="noop"/>
+		<param name="upcond" value="false"/>
+		<param name="upalt" value="noop"/>
+		<param name="downcond" value="false"/>
+		<param name="downalt" value="noop"/>
+		<definition>
+			<control type="group">
+				<height>72</height>
+				<visible>$PARAM[visible]</visible>
+				<control type="image">
+					<left>32</left><top>16</top><width>40</width><height>40</height>
+					<texture colordiffuse="grey">melange/rail-$PARAM[icon].png</texture>
+					<visible>!Control.HasFocus($PARAM[id]) + ![!String.IsEmpty(Window.Property(f_$PARAM[prop])) + !String.IsEqual(Window.Property(f_$PARAM[prop]),Any) + !String.IsEqual(Window.Property(f_$PARAM[prop]),Popular)]</visible>
+				</control>
+				<control type="image">
+					<left>32</left><top>16</top><width>40</width><height>40</height>
+					<texture colordiffuse="selected">melange/rail-$PARAM[icon].png</texture>
+					<visible>!Control.HasFocus($PARAM[id]) + !String.IsEmpty(Window.Property(f_$PARAM[prop])) + !String.IsEqual(Window.Property(f_$PARAM[prop]),Any) + !String.IsEqual(Window.Property(f_$PARAM[prop]),Popular)</visible>
+				</control>
+				<control type="button" id="$PARAM[id]">
+					<left>24</left><top>0</top><width>512</width><height>72</height>
+					<label></label>
+					<texturefocus colordiffuse="selected" border="10">melange/button.png</texturefocus>
+					<texturenofocus />
+					<onleft>noop</onleft>
+					<onright>SetFocus(9200)</onright>
+					<onup condition="$PARAM[upcond]">$PARAM[upalt]</onup>
+					<onup>$PARAM[up]</onup>
+					<ondown condition="$PARAM[downcond]">$PARAM[downalt]</ondown>
+					<ondown>$PARAM[down]</ondown>
+				</control>
+				<control type="image">
+					<left>32</left><top>16</top><width>40</width><height>40</height>
+					<texture colordiffuse="FF241A14">melange/rail-$PARAM[icon].png</texture>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="label">
+					<left>90</left><width>250</width><height>72</height><aligny>center</aligny>
+					<font>font27</font><textcolor>grey</textcolor><label>$PARAM[label]</label>
+					<visible>ControlGroup(9300).HasFocus + !Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="label">
+					<left>90</left><width>250</width><height>72</height><aligny>center</aligny>
+					<font>font27</font><textcolor>FF241A14</textcolor><label>$PARAM[label]</label>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="label">
+					<left>300</left><width>216</width><height>72</height><aligny>center</aligny><align>right</align>
+					<font>font27</font><textcolor>selected</textcolor><label>$INFO[Window.Property(f_$PARAM[prop])]</label>
+					<visible>ControlGroup(9300).HasFocus + !Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="label">
+					<left>300</left><width>216</width><height>72</height><aligny>center</aligny><align>right</align>
+					<font>font27</font><textcolor>FF241A14</textcolor><label>$INFO[Window.Property(f_$PARAM[prop])]</label>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<!-- The library's tabs: the page shown is yellow, and the row under the cursor has the highlight while the bar has the focus. -->
+	<include name="MelangeRailTabs">
+		<definition>
+			<itemlayout width="560" height="84">
+				<control type="image">
+					<left>32</left><top>16</top><width>40</width><height>40</height>
+					<texture colordiffuse="grey">$INFO[ListItem.Property(icon),melange/rail-,.png]</texture>
+				</control>
+				<control type="label">
+					<left>90</left><width>426</width><height>72</height><aligny>center</aligny>
+					<font>font27</font><textcolor>grey</textcolor><label>$INFO[ListItem.Label]</label>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+			</itemlayout>
+			<focusedlayout width="560" height="84">
+				<control type="image">
+					<left>24</left><top>0</top><width>512</width><height>72</height>
+					<texture colordiffuse="selected" border="10">melange/button.png</texture>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="image">
+					<left>32</left><top>16</top><width>40</width><height>40</height>
+					<texture colordiffuse="FF241A14">$INFO[ListItem.Property(icon),melange/rail-,.png]</texture>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="image">
+					<left>32</left><top>16</top><width>40</width><height>40</height>
+					<texture colordiffuse="selected">$INFO[ListItem.Property(icon),melange/rail-,.png]</texture>
+					<visible>!Control.HasFocus($PARAM[id])</visible>
+				</control>
+				<control type="label">
+					<left>90</left><width>426</width><height>72</height><aligny>center</aligny>
+					<font>font27</font><textcolor>FF241A14</textcolor><label>$INFO[ListItem.Label]</label>
+					<visible>Control.HasFocus($PARAM[id])</visible>
+				</control>
+			</focusedlayout>
+		</definition>
+	</include>
+	<include name="MelangeKeyboardButton">
+		<param name="width">350</param>
+		<param name="label"></param>
+		<definition>
+			<control type="button" id="$PARAM[id]">
+				<width>$PARAM[width]</width>
+				<height>72</height>
+				<label>$PARAM[label]</label>
+				<align>center</align>
+				<font>font27</font>
+				<focusedcolor>FF241A14</focusedcolor>
+				<texturefocus colordiffuse="selected" border="10">melange/button.png</texturefocus>
+				<texturenofocus colordiffuse="FF3C2F2A" border="10">melange/button.png</texturenofocus>
+			</control>
+		</definition>
+	</include>
+	<!-- A video backed out of plays on behind the screen, dimmed so the text stays readable. -->
+	<include name="MelangePlayingBehind">
+		<control type="group">
+			<visible>Player.HasVideo</visible>
+			<control type="videowindow">
+				<include>FullScreenDimensions</include>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<texture colordiffuse="D01D1512">colors/white.png</texture>
+			</control>
+		</control>
+	</include>
+	<!-- The label sits over the top 60px of its list, so a row scrolls into view with its title. -->
+	<include name="MelangeRowLabel">
+		<definition>
+			<control type="label" id="$PARAM[id]666">
+				<left>134</left>
+				<width>1200</width>
+				<height>60</height>
+				<aligny>center</aligny>
+				<font>font27</font>
+				<textcolor>white</textcolor>
+				<label>$PARAM[title]</label>
+				<visible>Integer.IsGreater(Container($PARAM[id]).NumItems,0)</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="MelangeCard">
+		<param name="focused">false</param>
+		<param name="logo">false</param>
+		<definition>
+			<control type="image">
+				<left>24</left><top>64</top><width>$PARAM[w]</width><height>$PARAM[h]</height>
+				<texture colordiffuse="primary_background">melange/mask-$PARAM[shape].png</texture>
+			</control>
+			<control type="image">
+				<left>24</left><top>64</top><width>$PARAM[w]</width><height>$PARAM[h]</height>
+				<aspectratio aligny="center">scale</aspectratio>
+				<texture background="true" diffuse="melange/mask-$PARAM[shape].png">$PARAM[art]</texture>
+				<visible>!$PARAM[logo]</visible>
+			</control>
+			<control type="textbox">
+				<left>36</left><top>80</top><width>160</width><height>240</height>
+				<font>font25_title</font>
+				<label>$INFO[ListItem.Label]</label>
+				<visible>String.IsEmpty(ListItem.Art(poster)) + !$PARAM[titled] + !$PARAM[logo]</visible>
+			</control>
+			<control type="image">
+				<left>59</left><top>89</top><width>190</width><height>70</height>
+				<aspectratio>keep</aspectratio>
+				<texture background="true">$PARAM[art]</texture>
+				<visible>$PARAM[logo]</visible>
+			</control>
+			<control type="image">
+				<left>164</left><top>72</top><width>36</width><height>36</height>
+				<texture>$INFO[ListItem.Property(badge),melange/badge-,.png]</texture>
+				<visible>!String.IsEmpty(ListItem.Property(badge))</visible>
+			</control>
+			<control type="group">
+				<visible>$PARAM[titled]</visible>
+				<control type="image">
+					<left>24</left><top>64</top><width>$PARAM[w]</width><height>$PARAM[h]</height>
+					<texture>melange/shade-$PARAM[shape].png</texture>
+				</control>
+				<control type="label">
+					<left>42</left><top>208</top><width>320</width><height>40</height>
+					<aligny>center</aligny>
+					<font>font25_title</font>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Property(lettered))</visible>
+				</control>
+			</control>
+			<control type="progress">
+				<left>40</left><top>253</top><width>323</width><height>5</height>
+				<texturebg colordiffuse="60EBDBB2">colors/white.png</texturebg>
+				<midtexture colordiffuse="progress">colors/white.png</midtexture>
+				<lefttexture></lefttexture>
+				<righttexture></righttexture>
+				<overlaytexture></overlaytexture>
+				<info>ListItem.Property(percent)</info>
+				<visible>!String.IsEmpty(ListItem.Property(percent)) + $PARAM[titled]</visible>
+			</control>
+			<control type="image">
+				<left>0</left><top>40</top><width>$PARAM[fw]</width><height>$PARAM[fh]</height>
+				<texture>melange/focus-$PARAM[shape].png</texture>
+				<visible>$PARAM[focused] + Control.HasFocus($PARAM[id])</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="MelangeRow">
+		<param name="logo">false</param>
+		<definition>
+			<include content="MelangeRowLabel">
+				<param name="id" value="$PARAM[id]"/>
+				<param name="title" value="$PARAM[title]"/>
+			</include>
+			<control type="list" id="$PARAM[id]">
+				<left>110</left>
+				<width>1810</width>
+				<height>$PARAM[height]</height>
+				<orientation>horizontal</orientation>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<onleft>noop</onleft>
+				<onright>noop</onright>
+				<onback>SetFocus(9001)</onback>
+				<preloaditems>2</preloaditems>
+				<visible>Integer.IsGreater(Container($PARAM[id]).NumItems,0) | Container($PARAM[id]).IsUpdating | !String.IsEmpty(Window(Home).Property(melange_loading))</visible>
+				<itemlayout width="$PARAM[step]" height="$PARAM[height]">
+					<include content="MelangeCard">
+						<param name="id" value="$PARAM[id]"/><param name="logo" value="$PARAM[logo]"/><param name="shape" value="$PARAM[shape]"/><param name="titled" value="$PARAM[titled]"/>
+						<param name="art" value="$PARAM[art]"/><param name="w" value="$PARAM[w]"/><param name="h" value="$PARAM[h]"/>
+						<param name="fw" value="$PARAM[fw]"/><param name="fh" value="$PARAM[fh]"/>
+					</include>
+				</itemlayout>
+				<focusedlayout width="$PARAM[step]" height="$PARAM[height]">
+					<include content="MelangeCard">
+						<param name="focused" value="true"/>
+						<param name="id" value="$PARAM[id]"/><param name="logo" value="$PARAM[logo]"/><param name="shape" value="$PARAM[shape]"/><param name="titled" value="$PARAM[titled]"/>
+						<param name="art" value="$PARAM[art]"/><param name="w" value="$PARAM[w]"/><param name="h" value="$PARAM[h]"/>
+						<param name="fw" value="$PARAM[fw]"/><param name="fh" value="$PARAM[fh]"/>
+					</include>
+				</focusedlayout>
+				<content target="videos" limit="20">$PARAM[content]</content>
+			</control>
+		</definition>
+	</include>
+	<include name="MelangeWideRow">
+		<definition>
+			<include content="MelangeRow">
+				<param name="id" value="$PARAM[id]"/><param name="title" value="$PARAM[title]"/><param name="content" value="$PARAM[content]"/>
+				<param name="shape" value="wide"/><param name="titled" value="true"/><param name="art" value="$INFO[ListItem.Art(card)]"/>
+				<param name="w" value="355"/><param name="h" value="200"/><param name="fw" value="403"/><param name="fh" value="248"/>
+				<param name="step" value="378"/><param name="height" value="346"/>
+			</include>
+		</definition>
+	</include>
+	<include name="MelangePosterRow">
+		<definition>
+			<include content="MelangeRow">
+				<param name="id" value="$PARAM[id]"/><param name="title" value="$PARAM[title]"/><param name="content" value="$PARAM[content]"/>
+				<param name="shape" value="poster"/><param name="titled" value="false"/><param name="art" value="$INFO[ListItem.Art(poster)]"/>
+				<param name="w" value="184"/><param name="h" value="276"/><param name="fw" value="232"/><param name="fh" value="324"/>
+				<param name="step" value="207"/><param name="height" value="422"/>
+			</include>
+		</definition>
+	</include>
+	<include name="MelangeTileRow">
+		<definition>
+			<include content="MelangeRow">
+				<param name="id" value="$PARAM[id]"/><param name="title" value="$PARAM[title]"/><param name="content" value="$PARAM[content]"/>
+				<param name="shape" value="tile"/><param name="titled" value="false"/><param name="logo" value="true"/><param name="art" value="$INFO[ListItem.Art(card)]"/>
+				<param name="w" value="260"/><param name="h" value="120"/><param name="fw" value="308"/><param name="fh" value="168"/>
+				<param name="step" value="283"/><param name="height" value="266"/>
+			</include>
+		</definition>
+	</include>
+	<!-- The selected title's details, beside a wall of posters. -->
+	<include name="MelangeWallDetails">
+		<definition>
+			<!-- A list, so that each part starts right under the one above, however long it is. -->
+			<control type="grouplist">
+				<left>1205</left><top>168</top><width>660</width><height>720</height>
+				<orientation>vertical</orientation><itemgap>16</itemgap>
+				<control type="label">
+					<width>660</width><height>56</height><font>font45_title</font>
+					<label>$INFO[Container(9200).ListItem.Label]</label><scroll>true</scroll>
+				</control>
+				<control type="textbox">
+					<width>660</width><height>72</height><font>font27</font><textcolor>selected</textcolor>
+					<label>$VAR[MelangeWallFacts]</label>
+				</control>
+				<control type="grouplist">
+					<width>660</width><height>36</height>
+					<orientation>horizontal</orientation><itemgap>8</itemgap>
+					<include content="MelangeCert"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
+						<include content="MelangeTomatoes"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
+						<include content="MelangeOthers"><param name="win" value="Window(Home)"/><param name="when" value="[String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key))]"/></include>
+					</control>
+					<control type="textbox">
+						<width>660</width><height>340</height><font>font12</font>
+						<label>$PARAM[plot]</label>
+					</control>
+				</control>
+		</definition>
+	</include>
+	<!-- A wall of posters with the selected title's details beside it. -->
+	<include name="MelangeWall">
+		<param name="left" value="noop"/>
+		<definition>
+			<control type="panel" id="9200">
+				<!-- 41 lower than the cards, which are lifted as much: see the layouts. A card is 23 below the top. -->
+				<left>110</left><top>145</top><width>1040</width><height>935</height>
+				<orientation>vertical</orientation>
+				<scrolltime tween="cubic" easing="out">200</scrolltime>
+				<onup>$PARAM[up]</onup>
+				<onright>noop</onright>
+				<onleft>$PARAM[left]</onleft>
+				<onback>$PARAM[back]</onback>
+				<preloaditems>2</preloaditems>
+				<itemlayout width="207" height="299">
+					<control type="group">
+						<top>-41</top>
+						<include content="MelangeCard">
+							<param name="id" value="9200"/><param name="shape" value="poster"/><param name="titled" value="false"/><param name="art" value="$INFO[ListItem.Art(poster)]"/>
+							<param name="w" value="184"/><param name="h" value="276"/><param name="fw" value="232"/><param name="fh" value="324"/>
+						</include>
+					</control>
+				</itemlayout>
+				<focusedlayout width="207" height="299">
+					<control type="group">
+						<top>-41</top>
+						<include content="MelangeCard">
+							<param name="focused" value="true"/>
+							<param name="id" value="9200"/><param name="shape" value="poster"/><param name="titled" value="false"/><param name="art" value="$INFO[ListItem.Art(poster)]"/>
+							<param name="w" value="184"/><param name="h" value="276"/><param name="fw" value="232"/><param name="fh" value="324"/>
+						</include>
+					</control>
+				</focusedlayout>
+				<content target="videos" sortby="$PARAM[sort]">$PARAM[content]</content>
+			</control>
+			<control type="label">
+				<left>134</left><top>168</top><width>900</width><height>60</height>
+				<font>font37</font><textcolor>grey</textcolor>
+				<label>Loading...</label>
+				<visible>Container(9200).IsUpdating + !Integer.IsGreater(Container(9200).NumItems,0)</visible>
+			</control>
+			<include content="MelangeWallDetails"><param name="plot" value="$INFO[Container(9200).ListItem.Plot]"/></include>
+		</definition>
+	</include>
+	<include name="MelangeCert">
+		<param name="when">true</param>
+		<definition>
+			<control type="label">
+				<width>auto</width><height>36</height><aligny>center</aligny><font>font27</font>
+				<label>$INFO[$PARAM[win].Property(score.cert)]</label>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.cert))</visible>
+			</control>
+			<control type="image">
+				<width>18</width><height>36</height>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.cert))</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="MelangeTomatoes">
+		<param name="when">true</param>
+		<definition>
+			<control type="image">
+				<width>36</width><height>36</height><aspectratio>keep</aspectratio>
+				<texture>$INFO[$PARAM[win].Property(score.rt_icon),scores/,.png]</texture>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.rt))</visible>
+			</control>
+			<control type="label">
+				<width>auto</width><height>36</height><aligny>center</aligny><font>font27</font>
+				<label>$INFO[$PARAM[win].Property(score.rt)]</label>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.rt))</visible>
+			</control>
+			<control type="image">
+				<width>18</width><height>36</height>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.rt))</visible>
+			</control>
+			<control type="image">
+				<width>36</width><height>36</height><aspectratio>keep</aspectratio>
+				<texture>$INFO[$PARAM[win].Property(score.aud_icon),scores/,.png]</texture>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.aud))</visible>
+			</control>
+			<control type="label">
+				<width>auto</width><height>36</height><aligny>center</aligny><font>font27</font>
+				<label>$INFO[$PARAM[win].Property(score.aud)]</label>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.aud))</visible>
+			</control>
+			<control type="image">
+				<width>18</width><height>36</height>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.aud))</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="MelangeOthers">
+		<param name="when">true</param>
+		<definition>
+			<control type="image">
+				<width>36</width><height>36</height><aspectratio>keep</aspectratio>
+				<texture>scores/imdb.png</texture>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.imdb))</visible>
+			</control>
+			<control type="label">
+				<width>auto</width><height>36</height><aligny>center</aligny><font>font27</font>
+				<label>$INFO[$PARAM[win].Property(score.imdb)]</label>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.imdb))</visible>
+			</control>
+			<control type="image">
+				<width>18</width><height>36</height>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.imdb))</visible>
+			</control>
+			<control type="image">
+				<width>36</width><height>36</height><aspectratio>keep</aspectratio>
+				<texture>scores/tmdb.png</texture>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.tmdb))</visible>
+			</control>
+			<control type="label">
+				<width>auto</width><height>36</height><aligny>center</aligny><font>font27</font>
+				<label>$INFO[$PARAM[win].Property(score.tmdb)]</label>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.tmdb))</visible>
+			</control>
+			<control type="image">
+				<width>18</width><height>36</height>
+				<visible>$PARAM[when] + !String.IsEmpty($PARAM[win].Property(score.tmdb))</visible>
+			</control>
+		</definition>
+	</include>
+	<include name="MelangePageButton">
+		<height>64</height>
+		<align>center</align>
+		<font>font27</font>
+		<focusedcolor>FF241A14</focusedcolor>
+		<texturefocus colordiffuse="selected" border="10">melange/button.png</texturefocus>
+		<texturenofocus colordiffuse="FF3C2F2A" border="10">melange/button.png</texturenofocus>
+	</include>
+	<include name="MelangeButton">
+		<height>64</height>
+		<align>left</align>
+		<textoffsetx>0</textoffsetx>
+		<font>font27</font>
+		<focusedcolor>selected</focusedcolor>
+		<texturefocus></texturefocus>
+		<texturenofocus></texturenofocus>
+	</include>
+	<include name="MelangeMenuButton">
+		<definition>
+			<control type="button" id="$PARAM[id]">
+				<width>auto</width>
+				<height>56</height>
+				<font>font13</font>
+				<textcolor>grey</textcolor>
+				<focusedcolor>selected</focusedcolor>
+				<textoffsetx>0</textoffsetx>
+				<texturefocus></texturefocus>
+				<texturenofocus></texturenofocus>
+				<label>$VAR[$PARAM[label]]</label>
+				<!-- A page remembers its highlight, so leave it on this page's own entry. -->
+				<onclick condition="Window.IsActive(home)">SetFocus(9001)</onclick>
+				<onclick condition="Window.IsActive(1190)">SetFocus(9002)</onclick>
+				<onclick condition="String.IsEmpty(Window.Property(scriptbar))">$PARAM[action]</onclick>
+			</control>
+		</definition>
+	</include>
+	<include name="MelangeIconButton">
+		<param name="visible" value="true"/>
+		<definition>
+			<control type="button" id="$PARAM[id]">
+				<visible>$PARAM[visible]</visible>
+				<width>56</width>
+				<height>56</height>
+				<label></label>
+				<texturefocus colordiffuse="selected">melange/$PARAM[icon].png</texturefocus>
+				<texturenofocus colordiffuse="grey">melange/$PARAM[icon].png</texturenofocus>
+				<onclick condition="String.IsEmpty(Window.Property(scriptbar))">$PARAM[action]</onclick>
+			</control>
+		</definition>
+	</include>
+	<include name="MelangeBar">
+		<param name="downif" value="false"/>
+		<param name="downalt" value="noop"/>
+		<definition>
+			<control type="grouplist" id="9000">
+				<left>134</left><top>54</top><width>1150</width><height>56</height>
+				<orientation>horizontal</orientation>
+				<itemgap>46</itemgap>
+				<onright>9006</onright>
+				<ondown condition="$PARAM[downif]">$PARAM[downalt]</ondown>
+				<ondown>$PARAM[down]</ondown>
+				<include content="MelangeMenuButton"><param name="id" value="9001"/><param name="label" value="MelangeMenuHome"/><param name="action" value="ActivateWindow(Home)"/></include>
+				<include content="MelangeMenuButton"><param name="id" value="9002"/><param name="label" value="MelangeMenuLibrary"/><param name="action" value="ActivateWindow(1190)"/></include>
+				<include content="MelangeMenuButton"><param name="id" value="9007"/><param name="label" value="MelangeMenuMovies"/><param name="action" value="RunPlugin(plugin://plugin.video.melange/?do=explore&amp;kind=movie)"/></include>
+				<include content="MelangeMenuButton"><param name="id" value="9008"/><param name="label" value="MelangeMenuTv"/><param name="action" value="RunPlugin(plugin://plugin.video.melange/?do=explore&amp;kind=tv)"/></include>
+				<include content="MelangeMenuButton"><param name="id" value="9003"/><param name="label" value="MelangeMenuYouTube"/><param name="action" value="StartAndroidActivity(org.smarttube.stable)"/></include>
+			</control>
+			<!-- One row, aligned right, so the icons stay beside the clock whatever the date's width. -->
+			<control type="grouplist" id="9006">
+				<right>128</right><top>54</top><width>700</width><height>56</height>
+				<orientation>horizontal</orientation>
+				<align>right</align>
+				<itemgap>24</itemgap>
+				<onleft>9000</onleft>
+				<onright>9000</onright>
+				<ondown condition="$PARAM[downif]">$PARAM[downalt]</ondown>
+				<ondown>$PARAM[down]</ondown>
+				<include content="MelangeIconButton"><param name="id" value="9009"/><param name="icon" value="rail-nowplaying"/><param name="visible" value="Player.HasVideo + !Window.IsActive(fullscreenvideo)"/><param name="action" value="ActivateWindow(fullscreenvideo)"/></include>
+				<include content="MelangeIconButton"><param name="id" value="9004"/><param name="icon" value="search"/><param name="action" value="RunPlugin(plugin://plugin.video.melange/?do=search)"/></include>
+				<include content="MelangeIconButton"><param name="id" value="9005"/><param name="icon" value="settings"/><param name="action" value="ActivateWindow(Settings)"/></include>
+				<control type="label">
+					<width>auto</width><height>56</height>
+					<aligny>center</aligny>
+					<font>font13</font>
+					<label>$INFO[System.Date(ddd)], $INFO[System.Date(mmm d yyyy)]  $INFO[System.Time]</label>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<!-- The focused row decides what the top of the page says; from the menu it is the first row. -->
+	<variable name="MelangeTitle">
+		<value condition="ControlGroup(5000).HasFocus">$INFO[ListItem.Label]</value>
+		<value condition="Integer.IsGreater(Container(5001).NumItems,0)">$INFO[Container(5001).ListItem.Label]</value>
+		<value>$INFO[Container(5003).ListItem.Label]</value>
+	</variable>
+	<variable name="MelangeFacts">
+		<value condition="ControlGroup(5000).HasFocus + String.IsEqual(Window(Home).Property(score.key),ListItem.Property(key)) + !String.IsEmpty(ListItem.Property(detailed)) + !String.IsEmpty(Window(Home).Property(score.facts))">$INFO[Window(Home).Property(score.facts)]$INFO[ListItem.Property(extra),  ·  ]</value>
+		<value condition="ControlGroup(5000).HasFocus">$INFO[ListItem.Property(facts)]</value>
+		<value condition="String.IsEqual(Window(Home).Property(score.key),Container(5001).ListItem.Property(key)) + !String.IsEmpty(Container(5001).ListItem.Property(detailed)) + !String.IsEmpty(Window(Home).Property(score.facts))">$INFO[Window(Home).Property(score.facts)]$INFO[Container(5001).ListItem.Property(extra),  ·  ]</value>
+		<value condition="Integer.IsGreater(Container(5001).NumItems,0)">$INFO[Container(5001).ListItem.Property(facts)]</value>
+		<value>$INFO[Container(5003).ListItem.Property(facts)]</value>
+	</variable>
+	<variable name="MelangePlot">
+		<value condition="ControlGroup(5000).HasFocus">$INFO[ListItem.Plot]</value>
+		<value condition="Integer.IsGreater(Container(5001).NumItems,0)">$INFO[Container(5001).ListItem.Plot]</value>
+		<value>$INFO[Container(5003).ListItem.Plot]</value>
+	</variable>
+	<variable name="MelangeWallFacts">
+		<value condition="String.IsEqual(Window(Home).Property(score.key),Container(9200).ListItem.Property(key)) + !String.IsEmpty(Container(9200).ListItem.Property(detailed)) + !String.IsEmpty(Window(Home).Property(score.facts))">$INFO[Window(Home).Property(score.facts)]$INFO[Container(9200).ListItem.Property(extra),  ·  ]</value>
+		<value condition="!String.IsEmpty(Container(9200).ListItem.Property(facts))">$INFO[Container(9200).ListItem.Property(facts)]</value>
+		<value>$INFO[Container(9200).ListItem.Year,,  ·  ]$INFO[Container(9200).ListItem.Duration(m),, min]$INFO[Container(9200).ListItem.Rating,  ·  ]</value>
+	</variable>
+	<variable name="MelangeActed">
+		<value condition="Control.HasFocus(510)">[COLOR selected][B]$INFO[Window.Property(acted)][/B][/COLOR]</value>
+		<value condition="String.IsEqual(Window.Property(tab),510)">[COLOR selected]$INFO[Window.Property(acted)][/COLOR]</value>
+		<value>[COLOR grey]$INFO[Window.Property(acted)][/COLOR]</value>
+	</variable>
+	<variable name="MelangeWorked">
+		<value condition="Control.HasFocus(511)">[COLOR selected][B]$INFO[Window.Property(worked)][/B][/COLOR]</value>
+		<value condition="String.IsEqual(Window.Property(tab),511)">[COLOR selected]$INFO[Window.Property(worked)][/COLOR]</value>
+		<value>[COLOR grey]$INFO[Window.Property(worked)][/COLOR]</value>
+	</variable>
+	<variable name="MelangeConnect">
+		<value condition="Control.HasFocus(5020)">[B]Connect Seerr[/B]</value>
+		<value>Connect Seerr</value>
+	</variable>
+	<variable name="MelangeJellyfin">
+		<value condition="Control.HasFocus(9010)">[B]Open Jellyfin[/B]</value>
+		<value>Open Jellyfin</value>
+	</variable>
+	<variable name="MelangeMenuHome">
+		<value condition="Control.HasFocus(9001)">[COLOR selected][B]Home[/B][/COLOR]</value>
+		<value condition="Window.IsActive(home) + !ControlGroup(9000).HasFocus">[COLOR selected]Home[/COLOR]</value>
+		<value>Home</value>
+	</variable>
+	<variable name="MelangeMenuLibrary">
+		<value condition="Control.HasFocus(9002)">[COLOR selected][B]My Library[/B][/COLOR]</value>
+		<value condition="Window.IsActive(1190) + !ControlGroup(9000).HasFocus">[COLOR selected]My Library[/COLOR]</value>
+		<value>My Library</value>
+	</variable>
+	<!-- The player's wording -->
+	<variable name="MelangePlayerTitle">
+		<value condition="!String.IsEmpty(VideoPlayer.TVShowTitle)">$INFO[VideoPlayer.TVShowTitle]</value>
+		<value>$INFO[Player.Title]</value>
+	</variable>
+	<variable name="MelangePlayerMeta">
+		<value condition="!String.IsEmpty(VideoPlayer.TVShowTitle)">$INFO[VideoPlayer.Season,S,]$INFO[VideoPlayer.Episode, E,  ·  ]$INFO[VideoPlayer.Title]</value>
+		<value>$INFO[VideoPlayer.Year]$INFO[Player.FinishTime,  ·  Ends at ]</value>
+	</variable>
+	<variable name="MelangeElapsed">
+		<value condition="!String.IsEmpty(Player.SeekNumeric)">$INFO[Player.SeekNumeric(hh:mm:ss)]</value>
+		<value condition="Player.Seeking">$INFO[Player.SeekTime]</value>
+		<value>$INFO[Player.Time]</value>
+	</variable>
+	<variable name="MelangeMenuMovies">
+		<value condition="Control.HasFocus(9007)">[COLOR selected][B]Movies[/B][/COLOR]</value>
+		<value condition="String.IsEqual(Window.Property(page),movie) + !ControlGroup(9000).HasFocus">[COLOR selected]Movies[/COLOR]</value>
+		<value>Movies</value>
+	</variable>
+	<variable name="MelangeMenuTv">
+		<value condition="Control.HasFocus(9008)">[COLOR selected][B]TV Series[/B][/COLOR]</value>
+		<value condition="String.IsEqual(Window.Property(page),tv) + !ControlGroup(9000).HasFocus">[COLOR selected]TV Series[/COLOR]</value>
+		<value>TV Series</value>
+	</variable>
+	<variable name="MelangeMenuYouTube">
+		<value condition="Control.HasFocus(9003)">[COLOR selected][B]YouTube[/B][/COLOR]</value>
+		<value>YouTube</value>
+	</variable>
+</includes>

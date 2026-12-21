@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="false">700</defaultcontrol>
+	<controls>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<texture colordiffuse="background">colors/white.png</texture>
+		</control>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<aspectratio>scale</aspectratio>
+			<texture background="true" colordiffuse="38FFFFFF">$INFO[Window.Property(backdrop)]</texture>
+		</control>
+		<include>MelangePlayingBehind</include>
+		<control type="label">
+			<left>80</left><top>40</top><width>1300</width><height>70</height><font>font52_title</font><aligny>center</aligny>
+			<label>$INFO[Window.Property(title)]</label>
+		</control>
+		<control type="list" id="600">
+			<left>80</left><top>138</top><width>1760</width><height>90</height>
+			<orientation>horizontal</orientation><scrolltime>200</scrolltime>
+<onup>noop</onup><ondown>700</ondown>
+			<itemlayout width="248" height="90">
+				<control type="label">
+					<top>8</top><width>236</width><height>36</height><align>center</align><font>font27</font><textcolor>grey</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+				<control type="label">
+					<top>46</top><width>236</width><height>28</height><align>center</align><font>font10</font><textcolor>grey</textcolor>
+					<label>$INFO[ListItem.Label2]</label>
+				</control>
+			</itemlayout>
+			<focusedlayout width="248" height="90">
+				<control type="label">
+					<top>8</top><width>236</width><height>36</height><align>center</align><font>font30_title</font><textcolor>selected</textcolor>
+					<label>$INFO[ListItem.Label]</label><visible>Control.HasFocus(600)</visible>
+				</control>
+				<control type="label">
+					<top>46</top><width>236</width><height>28</height><align>center</align><font>font10</font><textcolor>selected</textcolor>
+					<label>$INFO[ListItem.Label2]</label><visible>Control.HasFocus(600)</visible>
+				</control>
+				<control type="label">
+					<top>8</top><width>236</width><height>36</height><align>center</align><font>font27</font><textcolor>selected</textcolor>
+					<label>$INFO[ListItem.Label]</label><visible>!Control.HasFocus(600)</visible>
+				</control>
+				<control type="label">
+					<top>46</top><width>236</width><height>28</height><align>center</align><font>font10</font><textcolor>selected</textcolor>
+					<label>$INFO[ListItem.Label2]</label><visible>!Control.HasFocus(600)</visible>
+				</control>
+			</focusedlayout>
+		</control>
+		<control type="list" id="700">
+			<left>80</left><top>254</top><width>1760</width><height>800</height>
+			<orientation>vertical</orientation><scrolltime>200</scrolltime><preloaditems>1</preloaditems>
+			<onup>600</onup><ondown>noop</ondown><onleft>noop</onleft><onright>noop</onright>
+			<itemlayout width="1760" height="256">
+						<control type="image">
+							<width>1760</width><height>238</height>
+							<texture colordiffuse="B02E2320" border="27">melange/pill.png</texture>
+						</control>
+						<control type="label">
+							<left>36</left><top>20</top><width>1310</width><height>44</height><font>font30_title</font>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<control type="label">
+							<left>36</left><top>68</top><width>1310</width><height>32</height><font>font12</font><textcolor>selected</textcolor>
+							<label>$INFO[ListItem.Property(facts)]</label>
+						</control>
+						<control type="textbox">
+							<left>36</left><top>110</top><width>1300</width><height>108</height><font>font12</font><textcolor>grey</textcolor>
+							<label>$INFO[ListItem.Property(plot)]</label>
+						</control>
+						<control type="image">
+							<left>1379</left><top>19</top><width>355</width><height>200</height>
+							<aspectratio scalediffuse="false">scale</aspectratio>
+							<texture background="true" diffuse="melange/mask-wide.png" fallback="DefaultVideo.png">$INFO[ListItem.Art(thumb)]</texture>
+						</control>
+						<control type="progress">
+							<left>1397</left><top>204</top><width>319</width><height>5</height>
+							<texturebg colordiffuse="60EBDBB2">colors/white.png</texturebg>
+							<midtexture colordiffuse="progress">colors/white.png</midtexture>
+							<lefttexture></lefttexture><righttexture></righttexture><overlaytexture></overlaytexture>
+							<info>ListItem.Property(percent)</info>
+							<visible>!String.IsEmpty(ListItem.Property(percent))</visible>
+						</control>
+			</itemlayout>
+			<focusedlayout width="1760" height="256">
+						<control type="image">
+							<width>1760</width><height>238</height>
+							<texture colordiffuse="FF3C2F2A" border="27">melange/pill.png</texture>
+						</control>
+						<control type="label">
+							<left>36</left><top>20</top><width>1310</width><height>44</height><font>font30_title</font>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<control type="label">
+							<left>36</left><top>68</top><width>1310</width><height>32</height><font>font12</font><textcolor>selected</textcolor>
+							<label>$INFO[ListItem.Property(facts)]</label>
+						</control>
+						<control type="textbox">
+							<left>36</left><top>110</top><width>1300</width><height>108</height><font>font12</font><textcolor>grey</textcolor>
+							<label>$INFO[ListItem.Property(plot)]</label>
+						</control>
+						<control type="image">
+							<left>1379</left><top>19</top><width>355</width><height>200</height>
+							<aspectratio scalediffuse="false">scale</aspectratio>
+							<texture background="true" diffuse="melange/mask-wide.png" fallback="DefaultVideo.png">$INFO[ListItem.Art(thumb)]</texture>
+						</control>
+						<control type="progress">
+							<left>1397</left><top>204</top><width>319</width><height>5</height>
+							<texturebg colordiffuse="60EBDBB2">colors/white.png</texturebg>
+							<midtexture colordiffuse="progress">colors/white.png</midtexture>
+							<lefttexture></lefttexture><righttexture></righttexture><overlaytexture></overlaytexture>
+							<info>ListItem.Property(percent)</info>
+							<visible>!String.IsEmpty(ListItem.Property(percent))</visible>
+						</control>
+						<control type="image">
+							<left>1355</left><top>-5</top><width>403</width><height>248</height>
+							<texture>melange/focus-wide.png</texture>
+							<visible>Control.HasFocus(700)</visible>
+						</control>
+			</focusedlayout>
+		</control>
+		<include content="MelangeNowPlaying"/>
+	</controls>
+</window>
