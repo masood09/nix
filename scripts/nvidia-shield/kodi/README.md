@@ -5,8 +5,8 @@ under them, and pages for titles and people laid out like Seerr's.
 
 ```text
 kodi/
-├── build.sh               # makes the Sunset skin out of the Estuary inside Kodi
-├── skin/                  # what Sunset changes in Estuary
+├── build.sh               # makes the Melange skin out of the Estuary inside Kodi
+├── skin/                  # what Melange changes in Estuary
 ├── plugin.video.homerows/ # the rows, the pages, Seerr, scores and the next episode
 └── rules_test.py          # python3 rules_test.py
 ```
@@ -31,7 +31,7 @@ There is no install script yet. With Kodi closed, copy into
 
 Then in Kodi:
 
-- Enable the add-ons and choose the Sunset skin.
+- Enable the add-ons and choose the Melange skin.
 - Sign in to Jellyfin, in "Add-on" mode, and turn its connection message off.
 - Set Home rows' "Address" setting to Seerr's, then choose "Connect Seerr" on the home page
   and approve the code in Jellyfin.

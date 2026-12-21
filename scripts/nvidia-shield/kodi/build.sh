@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Sunset skin from the Estuary that ships inside Kodi.
+# Builds the Melange skin from the Estuary that ships inside Kodi.
 #
 #   ./build.sh <skin.estuary folder> <plugin.video.jellyfin folder> <output folder>
 #
@@ -7,16 +7,18 @@
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 estuary=$1 jellyfin=$2/resources/skins/default out=$3/skin.sunset
-wallpaper=$here/../projectivy/wallpapers/cosy-retreat-sunset.jpg
+credit="Masood Ahmed"
 [ -f "$estuary/xml/Home.xml" ] || { echo "no Estuary in $estuary" >&2; exit 1; }
 [ -d "$jellyfin/1080i" ] || { echo "no Jellyfin add-on in $2" >&2; exit 1; }
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 rm -rf "$out"
 mkdir -p "$out"/media/sunset
 cp -r "$estuary"/. "$out"
 rm -rf "$out"/colors/* "$out"/themes "$out"/resources/screenshot-* "$out"/media/{curial,flat}.xbt "$out"/extras/backgrounds/*
 cp -r "$here"/skin/. "$out"
 
-sed -i -e 's/id="skin.estuary"/id="skin.sunset"/' -e 's/name="Estuary"/name="Sunset"/' "$out/addon.xml"
+sed -i -e 's/id="skin.estuary"/id="skin.sunset"/' -e 's/name="Estuary"/name="Melange"/' "$out/addon.xml"
 sed -i '/<assets>/,/<\/assets>/{/screenshot/d}' "$out/addon.xml"
 sed -i '0,/<include file=/s//<include file="Includes_Sunset.xml"\/>\n\t&/' "$out/xml/Includes.xml"
 # Estuary tints its background picture; the sunset already has its colours.
@@ -36,11 +38,19 @@ for window in "$jellyfin"/1080i/*.xml; do
 done
 
 bg=$out/extras/backgrounds art=$out/media/sunset dark='#1d1512'
+fonts=$estuary/fonts
+# The wallpaper: warm, dark at the top with an amber glow low down, and no shapes in it. A little
+# grain keeps the gradient from banding.
+magick -size 1920x1080 gradient:'#1b0f0b'-'#5a2a14' \
+    \( -size 1920x1080 radial-gradient:'#e8913388'-'#e8913300' -roll +0+420 \) -compose Over -composite \
+    \( -size 1920x1080 radial-gradient:'#00000000'-'#00000066' \) -compose Over -composite \
+    +noise Gaussian -attenuate 0.05 -quality 94 "$work/wall.jpg"
+wallpaper=$work/wall.jpg
 # The shading is part of the picture, so the Shield has one layer to draw.
-magick "$wallpaper" -resize 1920x1080! \
+magick "$wallpaper" \
     \( -size 1080x1920 gradient:"$dark"-'#1d151200' -rotate -90 -channel A -evaluate multiply .85 +channel \) -composite \
     \( -size 1920x1080 gradient:'#1d151200'-"$dark" \) -composite -quality 92 "$bg/home.jpg"
-magick "$wallpaper" -resize 1920x1080! -fill "$dark" -colorize 84 -quality 92 "$bg/primary.jpg"
+magick "$wallpaper" -fill "$dark" -colorize 25 -quality 92 "$bg/primary.jpg"
 # laid over a title's artwork on the home page: dark on the left for text, and behind the rows
 magick \( -size 1080x1920 gradient:'#1d1512f0'-'#1d151200' -rotate -90 \) \
     \( -size 1920x1080 gradient:'#1d151210'-'#1d1512f5' \) -compose Over -composite "$art/backdrop-shade.png"
@@ -56,8 +66,27 @@ for shape in "wide 355 200" "poster 184 276" "tile 260 120"; do
         -delete 0 -background none -compose Over -flatten "$art/focus-$name.png"
 done
 magick -size 56x56 xc:none -fill white -draw "circle 27.5,27.5 27.5,0" "$art/pill.png"
-# Kodi shows this while it starts if it is at .kodi/media/splash.jpg
-magick "$here/../../../nix/wallpapers/cosy-retreat-sunset.png" -resize 1920x1080^ -gravity center -extent 1920x1080 -quality 92 "$3/splash.jpg"
+# The mark: a round badge with a sun over two dunes.
+magick -size 720x720 gradient:'#2b150d'-'#c9702a' \
+    \( -size 720x720 radial-gradient:'#fbd57acc'-'#fbd57a00' -roll -0+-170 \) -compose Over -composite \
+    -fill '#fbe3a0' -draw "circle 360,250 360,196" \
+    -fill '#b5521b' -draw "path 'M0,470 C150,372 310,410 450,466 C550,505 640,474 720,436 L720,720 L0,720 Z'" \
+    -fill none -stroke '#fe8019' -strokewidth 5 -draw "path 'M0,470 C150,372 310,410 450,466 C550,505 640,474 720,436'" \
+    -fill '#46210f' -stroke none -draw "path 'M0,566 C130,510 290,540 420,594 C540,640 640,604 720,566 L720,720 L0,720 Z'" \
+    \( -size 720x720 xc:none -fill white -draw "circle 360,360 360,6" \) -alpha set -compose DstIn -composite \
+    \( -size 720x720 xc:none -fill none -stroke '#fabd2f' -strokewidth 10 -draw "circle 360,360 360,12" \) -compose Over -composite \
+    -resize 360x360 "$work/logo.png"
+magick "$work/logo.png" -resize 256x256 "$out/resources/icon.png"
+# Kodi shows this while it starts if it is at .kodi/media/splash.jpg: the mark, the name and the credit, centred
+magick -size 100x100 xc:none -fill '#ff2b2b' -draw "path 'M50,90 C8,58 -6,30 18,14 C32,4 46,12 50,27 C54,12 68,4 82,14 C106,30 92,58 50,90 Z'" -trim +repage -resize x40 "$work/heart.png"
+magick -background none -font "$fonts/Roboto-Thin.ttf" -fill '#ebdbb2' -pointsize 120 -kerning 30 label:'MELANGE' "$work/name.png"
+words=(magick -background none -font "$fonts/NotoSans-Regular.ttf" -fill '#d5c4a1' -pointsize 34)
+"${words[@]}" label:'Handcrafted with' "$work/by1.png"
+"${words[@]}" label:"by $credit" "$work/by2.png"
+magick "$work/by1.png" \( -size 14x1 xc:none \) "$work/heart.png" \( -size 14x1 xc:none \) "$work/by2.png" -background none -gravity center +append "$work/credit.png"
+magick "$wallpaper" "$work/logo.png" -gravity north -geometry +0+250 -composite \
+    "$work/name.png" -gravity north -geometry +0+650 -composite \
+    "$work/credit.png" -gravity north -geometry +0+810 -composite -quality 93 "$3/splash.jpg"
 badge=(magick -size 72x72 xc:none -stroke none)
 "${badge[@]}" -fill "#b8bb26" -draw "circle 35.5,35.5 35.5,2" -fill none -stroke "$dark" -strokewidth 8 -draw "polyline 20,37 31,48 52,25" "$art/badge-owned.png"
 "${badge[@]}" -fill "#fabd2f" -draw "circle 35.5,35.5 35.5,2" -fill none -stroke "$dark" -strokewidth 7 -draw "polyline 36,17 36,38 50,46" "$art/badge-wanted.png"
