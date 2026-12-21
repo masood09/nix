@@ -1,10 +1,10 @@
-"""Movies and series from Seerr's Discover, narrowed by a panel of filters on the left.
+"""Movies and series from Seerr's Discover, narrowed by filters in a bar down the left.
 
 A page of its own, like Home and My Library: the top menu works from it.
 
-Left on the first column moves to the bar down the left, where each row opens a list to choose
-from and the posters start again at once; Right or Back returns to them. An icon is yellow
-while its filter is set. The choices are kept for next time.
+Left on the first column moves to the bar, where each row opens a list to choose from and the
+posters start again at once; Right or Back returns to them. An icon is yellow while its filter
+is set. The choices are kept for next time.
 """
 import datetime
 import json
@@ -17,11 +17,18 @@ import browse
 import discover
 import info
 import pages
+import search
 from seerr import ADDON, DATA, Seerr, SignedOut
 
 ROWS = {9310: "sort", 9311: "genre", 9312: "year", 9313: "rating", 9314: "language", 9315: "company", 9316: "providers", 9317: "status", 9318: "reset"}
 MENU = {9001: "ActivateWindow(Home)", 9002: "ActivateWindow(1190)", 9003: "youtube", 9004: "search", 9005: "ActivateWindow(Settings)", 9007: "movie", 9008: "tv"}
 STORE = os.path.join(DATA, "filters.json")
+KINDS = {
+    "movie": {"title": "Movies", "path": "discover/movies", "date": "primaryReleaseDate", "company": "studio", "company_name": "Studio", "companies": discover.STUDIOS,
+              "genres": "genres/movie", "providers": "watchproviders/movies"},
+    "tv": {"title": "TV Series", "path": "discover/tv", "date": "firstAirDate", "company": "network", "company_name": "Network", "companies": discover.NETWORKS,
+           "genres": "genres/tv", "providers": "watchproviders/tv"},
+}
 SORTS = {
     "movie": (("Popular", "popularity.desc"), ("Newest", "primary_release_date.desc"), ("Oldest", "primary_release_date.asc"), ("Top Rated", "vote_average.desc"), ("A to Z", "title.asc")),
     "tv": (("Popular", "popularity.desc"), ("Newest", "first_air_date.desc"), ("Oldest", "first_air_date.asc"), ("Top Rated", "vote_average.desc"), ("A to Z", "name.asc")),
@@ -32,16 +39,18 @@ LANGUAGES = (("English", "en"), ("Spanish", "es"), ("French", "fr"), ("German", 
              ("Korean", "ko"), ("Chinese", "zh"), ("Russian", "ru"), ("Turkish", "tr"), ("Arabic", "ar"), ("Thai", "th"), ("Swedish", "sv"), ("Danish", "da"), ("Polish", "pl"))
 STATUSES = (("Returning", 0), ("In Production", 2), ("Ended", 3), ("Cancelled", 4))
 ENOUGH_VOTES = 100  # a rating from a handful of votes says little
+# What a row says when nothing is chosen. The skin leaves such a row's icon grey by these words.
+ANY, POPULAR = "Any", "Popular"
 
 
-def fresh():
+def defaults():
     return {"sort": "popularity.desc", "genre": [], "years": [0, 0], "rating": 0, "language": [], "company": [], "providers": [], "status": []}
 
 
-def query(kind, chosen):
+def query(kind, chosen, region):
     """Seerr's parameters for the choices made."""
     found = {"sortBy": chosen["sort"]}
-    date = "primaryReleaseDate" if kind == "movie" else "firstAirDate"
+    date = KINDS[kind]["date"]
     start, end = chosen["years"]
     if start:
         found[date + "Gte"] = "%04d-01-01" % start
@@ -56,41 +65,72 @@ def query(kind, chosen):
     if chosen["rating"] or chosen["sort"].startswith("vote_average"):
         found["voteCountGte"] = ENOUGH_VOTES
     if chosen["language"]:
-        found["language"] = chosen["language"][0]
+        found["language"] = chosen["language"][0]  # Seerr's name for the language a title was made in
     if chosen["company"]:
-        found["studio" if kind == "movie" else "network"] = chosen["company"][0]
+        found[KINDS[kind]["company"]] = chosen["company"][0]
     if chosen["providers"]:
+        # TMDB ignores the providers unless it is told whose they are
         found["watchProviders"] = "|".join(str(number) for number, _ in chosen["providers"])
+        found["watchRegion"] = region
     if kind == "tv" and chosen["status"]:
         found["status"] = "|".join(str(number) for number, _ in chosen["status"])
     return found
 
 
-def names(pairs):
-    shown = ", ".join(name for _, name in pairs[:2])
-    return shown + (" +%d" % (len(pairs) - 2) if len(pairs) > 2 else "") if pairs else "Any"
+def summary(pairs):
+    return ANY if not pairs else pairs[0][1] if len(pairs) == 1 else "%d selected" % len(pairs)
 
 
 def years_label(years):
     start, end = years
     if not start and not end:
-        return "Any"
+        return ANY
     return next((name for name, a, b in DECADES if (a, b) == (start, end)), "Before %d" % (end + 1) if not start else "%d - %s" % (start, end or "now"))
 
 
+def pairs_of(kept):
+    return isinstance(kept, list) and all(isinstance(pair, list) and len(pair) == 2 for pair in kept)
+
+
+def saved_choices(kind):
+    """What was chosen last time; whatever in the file is not one of the choices is left out."""
+    try:
+        kept = json.load(open(STORE)).get(kind) or {}
+    except (OSError, ValueError, AttributeError):
+        kept = {}
+    chosen = defaults()
+    if kept.get("sort") in [value for _, value in SORTS[kind]]:
+        chosen["sort"] = kept["sort"]
+    if isinstance(kept.get("years"), list) and len(kept["years"]) == 2 and all(isinstance(year, int) for year in kept["years"]):
+        chosen["years"] = kept["years"]
+    if kept.get("rating") in RATINGS:
+        chosen["rating"] = kept["rating"]
+    for key in ("genre", "providers", "status"):
+        if pairs_of(kept.get(key)):
+            chosen[key] = kept[key]
+    for key in ("language", "company"):
+        if pairs_of([kept.get(key)]) and kept.get(key):
+            chosen[key] = kept[key]
+    return chosen
+
+
 class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top menu
+    closes_when_empty = False
+    empty_focus = 9310
+
     def fetch(self, number):
-        path = "discover/" + ("movies" if self.kind == "movie" else "tv")
-        return self.seerr.page_of(path, number, **query(self.kind, self.chosen))
+        region = self.region() if self.chosen["providers"] else ""
+        return Seerr().page_of(KINDS[self.kind]["path"], number, **query(self.kind, self.chosen, region))
 
     def nothing(self):
-        self.setProperty("empty", "1")  # the panel stays, to change the filters
+        self.setProperty("empty", "1")  # the bar stays, to change the filters
+        self.setFocusId(self.empty_focus)
 
     def onInit(self):
         if not getattr(self, "filled", False):
             self.seerr = Seerr()
             self.lists = {}
-            self.labels()
+            self.show_choices()
         super().onInit()
 
     # what is chosen, kept between visits
@@ -103,36 +143,40 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         with open(STORE, "w") as stored:
             json.dump(kept, stored)
 
-    def labels(self):
+    def show_choices(self):
         chosen = self.chosen
-        sort = next((name for name, value in SORTS[self.kind] if value == chosen["sort"]), "Popular")
-        shown = {"sort": sort, "genre": names(chosen["genre"]), "year": years_label(chosen["years"]), "rating": "%d+" % chosen["rating"] if chosen["rating"] else "Any",
-                 "language": chosen["language"][1] if chosen["language"] else "Any", "company": chosen["company"][1] if chosen["company"] else "Any",
-                 "providers": names(chosen["providers"]), "status": names(chosen["status"])}
+        sort = next((name for name, value in SORTS[self.kind] if value == chosen["sort"]), POPULAR)
+        shown = {"sort": sort, "genre": summary(chosen["genre"]), "year": years_label(chosen["years"]), "rating": "%d+" % chosen["rating"] if chosen["rating"] else ANY,
+                 "language": chosen["language"][1] if chosen["language"] else ANY, "company": chosen["company"][1] if chosen["company"] else ANY,
+                 "providers": summary(chosen["providers"]), "status": summary(chosen["status"])}
         for name, value in shown.items():
             self.setProperty("f_" + name, value)
 
     def reload(self):
         self.save()
-        self.labels()
+        self.show_choices()
         self.clearProperty("empty")
         self.begin()
         self.setProperty("loading", "1")
         try:
-            self.grow(1)
-            if not self.keys:
-                self.nothing()
+            loaded = self.grow(1)
         finally:
             self.clearProperty("loading")
+        if loaded and not self.keys:
+            self.nothing()
 
     # the bar down the left
     def onAction(self, action):
         what = action.getId()
         focus = self.getFocusId()
         if focus in ROWS:
-            if what in (xbmcgui.ACTION_PREVIOUS_MENU, xbmcgui.ACTION_NAV_BACK, xbmcgui.ACTION_MOVE_RIGHT):
-                self.setFocusId(browse.GRID)
-                return
+            leaving = what in (xbmcgui.ACTION_PREVIOUS_MENU, xbmcgui.ACTION_NAV_BACK)
+            if what == xbmcgui.ACTION_MOVE_RIGHT or leaving:
+                if self.keys:
+                    self.setFocusId(browse.GRID)
+                    return
+                if not leaving:
+                    return  # nothing to move to; Back still leaves the page
         elif what == xbmcgui.ACTION_MOVE_LEFT and focus == browse.GRID and self.first_column():
             self.setFocusId(9310)
             return
@@ -163,12 +207,14 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
     def menu(self, control):
         """The top bar, as on the other pages. A script's page takes its clicks itself."""
         what = MENU[control]
-        if what in ("movie", "tv"):
+        if what in KINDS:
             if what != self.kind:
                 self.switch(what)
-            self.setFocusId(browse.GRID)
+            self.setFocusId(browse.GRID if self.keys else self.empty_focus)
         elif what == "search":
-            xbmc.executebuiltin("RunPlugin(plugin://plugin.video.homerows/?do=search)")
+            found = search.ask()
+            if found:
+                browse.show(*found)  # over this page, so a video started from it brings both back
         elif what == "youtube":
             xbmc.executebuiltin("StartAndroidActivity(org.smarttube.stable)")
         else:
@@ -179,13 +225,13 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         """The other of Movies and TV Series, in this same page."""
         self.kind = self.back["kind"] = kind
         self.back["at"] = 0
-        self.chosen, self.lists = stored(kind), {}
-        self.describe()
+        self.chosen, self.lists = saved_choices(kind), {}
+        self.show_kind()
         self.reload()
 
-    def describe(self):
+    def show_kind(self):
         self.setProperty("page", self.kind)
-        self.setProperty("company_name", "Studio" if self.kind == "movie" else "Network")
+        self.setProperty("company_name", KINDS[self.kind]["company_name"])
         self.setProperty("is_tv", "1" if self.kind == "tv" else "")
 
     # one list for each row: True if the choice changed
@@ -198,11 +244,11 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         self.chosen["sort"] = options[got][1]
         return True
 
-    def listed(self, path, **query):
+    def fetched(self, path, **parameters):
         """A list from Seerr, fetched once a visit."""
-        key = (path, tuple(sorted(query.items())))
+        key = (path, tuple(sorted(parameters.items())))
         if key not in self.lists:
-            self.lists[key] = self.seerr.call(path, **query)
+            self.lists[key] = self.seerr.call(path, **parameters)
         return self.lists[key]
 
     def pick_many(self, heading, key, options):
@@ -217,11 +263,11 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         return changed
 
     def pick_genre(self):
-        genres = self.listed("genres/" + self.kind)
+        genres = self.fetched(KINDS[self.kind]["genres"])
         return self.pick_many("Genres", "genre", [(genre["name"], genre["id"]) for genre in genres])
 
     def pick_year(self):
-        options = ["Any"] + [name for name, _, _ in DECADES] + ["Pick Years..."]
+        options = [ANY] + [name for name, _, _ in DECADES] + ["Pick Years..."]
         got = xbmcgui.Dialog().select("Year", options)
         if got < 0:
             return False
@@ -231,6 +277,8 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
             years = list(DECADES[got - 1][1:])
         else:
             years = [self.year("From year"), self.year("To year")]
+            if years[0] and years[1] and years[0] > years[1]:
+                years.reverse()
         changed = years != self.chosen["years"]
         self.chosen["years"] = years
         return changed
@@ -241,7 +289,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         return int(text) if text.isdigit() and 1800 < int(text) < 2200 else 0
 
     def pick_rating(self):
-        got = xbmcgui.Dialog().select("Rating", ["Any"] + ["%d and above" % number for number in RATINGS[1:]], preselect=RATINGS.index(self.chosen["rating"]))
+        got = xbmcgui.Dialog().select("Rating", [ANY] + ["%d and above" % number for number in RATINGS[1:]], preselect=RATINGS.index(self.chosen["rating"]))
         if got < 0 or RATINGS[got] == self.chosen["rating"]:
             return False
         self.chosen["rating"] = RATINGS[got]
@@ -249,7 +297,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
 
     def pick_language(self):
         """The language a title was made in."""
-        got = xbmcgui.Dialog().select("Original Language", ["Any"] + [name for name, _ in LANGUAGES] + ["Other..."])
+        got = xbmcgui.Dialog().select("Original Language", [ANY] + [name for name, _ in LANGUAGES] + ["Other..."])
         if got < 0:
             return False
         if got == 0:
@@ -257,7 +305,7 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         elif got <= len(LANGUAGES):
             picked = [LANGUAGES[got - 1][1], LANGUAGES[got - 1][0]]
         else:
-            every = sorted(self.listed("languages"), key=lambda language: language["english_name"])
+            every = sorted(self.fetched("languages"), key=lambda language: language["english_name"])
             more = xbmcgui.Dialog().select("Original Language", [language["english_name"] for language in every])
             if more < 0:
                 return False
@@ -267,26 +315,30 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         return changed
 
     def pick_company(self):
-        options = discover.STUDIOS if self.kind == "movie" else discover.NETWORKS
-        got = xbmcgui.Dialog().select("Studio" if self.kind == "movie" else "Network", ["Any"] + [name for name, _, _ in options])
+        kind = KINDS[self.kind]
+        got = xbmcgui.Dialog().select(kind["company_name"], [ANY] + [name for name, _, _ in kind["companies"]])
         if got < 0:
             return False
-        picked = [] if got == 0 else [int(options[got - 1][2].rsplit("/", 1)[1]), options[got - 1][0]]
+        picked = [] if got == 0 else [discover.company_id(kind["companies"][got - 1][2]), kind["companies"][got - 1][0]]
         changed = picked != self.chosen["company"]
         self.chosen["company"] = picked
         return changed
 
     def region(self):
+        """Whose streaming services these are: the account's own choice in Seerr, or the US."""
         if "region" not in self.lists:
+            region = "US"
             try:
-                me = self.seerr.call("auth/me")
-                self.lists["region"] = self.seerr.call("user/%d/settings/main" % me["id"]).get("region") or "US"
+                client = Seerr()  # not this page's own, which another thread may be using
+                mine = client.call("user/%d/settings/main" % client.call("auth/me")["id"])
+                region = mine.get("streamingRegion") or mine.get("discoverRegion") or region
             except (SignedOut, OSError, KeyError, ValueError):
-                self.lists["region"] = "US"
+                pass
+            self.lists["region"] = region
         return self.lists["region"]
 
     def pick_providers(self):
-        found = self.listed("watchproviders/" + ("movies" if self.kind == "movie" else "tv"), watchRegion=self.region())
+        found = self.fetched(KINDS[self.kind]["providers"], watchRegion=self.region())
         found = sorted(found, key=lambda provider: provider.get("displayPriority", 99))[:40]
         return self.pick_many("Where to Watch", "providers", [(provider["name"], provider["id"]) for provider in found])
 
@@ -294,26 +346,18 @@ class Page(browse.Grid, xbmcgui.WindowXML):  # a page of its own, with the top m
         return self.pick_many("Status", "status", STATUSES)
 
     def pick_reset(self):
-        changed = self.chosen != fresh()
-        self.chosen.update(fresh())
+        changed = self.chosen != defaults()
+        self.chosen.update(defaults())
         return changed
-
-
-def stored(kind):
-    try:
-        kept = json.load(open(STORE)).get(kind) or {}
-    except (OSError, ValueError):
-        kept = {}
-    return dict(fresh(), **{key: value for key, value in kept.items() if key in fresh()})
 
 
 def show(kind, at=0, then=()):
     with pages.opened(show, kind=kind, at=at) as back:
         page = Page("script-homerows-explore.xml", ADDON.getAddonInfo("path"))
         page.kind, page.back, page.then = kind, back, then
-        page.chosen = stored(kind)
+        page.chosen = saved_choices(kind)
         page.setProperty("scriptbar", "1")
-        page.describe()
+        page.show_kind()
         pages.window(page)
         try:
             page.doModal()

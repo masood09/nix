@@ -15,21 +15,20 @@ import rules
 from seerr import ADDON, Seerr, SignedOut
 
 GRID = 9200
-COLUMNS = 5
+COLUMNS = 5  # the skin's grid is 1040 wide, five cards of 207
 AHEAD = 2 * COLUMNS  # how near its end the highlight gets before the next page is fetched
 
 
 def card(title, dbid):
     kind = title["type"]
-    here = dbid or title["status"] == rules.AVAILABLE
-    state = rules.STATES[rules.AVAILABLE] if here and title["status"] != rules.PARTIAL else rules.STATES.get(title["status"], "")
+    here, state = rules.availability(title, dbid)
     item = xbmcgui.ListItem(title["title"], offscreen=True)
     item.setArt({"poster": rules.picture(title["poster"], "w342"), "backdrop": rules.picture(title.get("backdrop"), "w1280")})
-    item.setProperty("facts", "  ·  ".join(filter(None, [title["date"][:4], "Movie" if kind == "movie" else "Series", state])))
+    item.setProperty("facts", rules.short_facts(title, state))
     item.setProperty("plot", title["plot"])
     item.setProperty("key", "%s:%d" % (kind, title["id"]))
     item.setProperty("detailed", "1")
-    item.setProperty("badge", "owned" if here else "wanted" if state else "")
+    item.setProperty("badge", rules.badge(here, state))
     item.setProperty("open", "%d:%s:%d" % (title["id"], kind, dbid))
     return item
 
@@ -40,6 +39,8 @@ class Grid:
     running = True
     generation = 0
     loading = False
+    closes_when_empty = True  # a search with no result closes; a page of filters stays to be changed
+    empty_focus = GRID  # where the focus goes when there is nothing to show
 
     def fetch(self, number):
         """One page of titles, and how many pages there are."""
@@ -47,26 +48,39 @@ class Grid:
 
     def begin(self):
         """Start the list again, as a new search or a changed filter does."""
-        self.generation += 1
-        self.loaded, self.last, self.keys = 0, 1, set()
-        self.getControl(GRID).reset()
+        with self.guard:
+            self.generation += 1
+            self.loaded, self.last, self.keys = 0, 1, set()
+            self.getControl(GRID).reset()
+
+    @staticmethod
+    def fail(error):
+        if isinstance(error, SignedOut):
+            text = "Seerr needs you to connect again"
+        elif isinstance(error, OSError):
+            text = "Could not reach Seerr"
+        else:
+            text = "Seerr sent something unexpected"
+        info.failed(text, error)
 
     def grow(self, upto):
-        """Fetch pages until there are `upto` titles or no more. False if Seerr could not be reached."""
+        """Fetch pages until there are `upto` titles or no more. False if one could not be had."""
         generation = self.generation
         while self.loaded < self.last and len(self.keys) < upto:
             try:
                 titles, last = self.fetch(self.loaded + 1)
-            except (SignedOut, OSError) as error:
-                info.failed("Could not reach Seerr", error)
-                self.last = self.loaded  # no more tries until it is started again
+            except Exception as error:  # whatever it was, asking again at once would only repeat it
+                if generation == self.generation:  # a list since started again is not the one that failed
+                    self.last = self.loaded
+                    self.fail(error)
                 return False
-            if generation != self.generation:  # restarted meanwhile
-                return True
-            self.loaded, self.last = self.loaded + 1, last
-            fresh = [t for t in titles if (t["type"], t["id"]) not in self.keys]
-            self.keys.update((t["type"], t["id"]) for t in fresh)
-            self.getControl(GRID).addItems([card(t, self.owned.get(t["jellyfin"], 0)) for t in fresh])
+            with self.guard:
+                if generation != self.generation:
+                    return True
+                self.loaded, self.last = self.loaded + 1, last
+                fresh = [t for t in titles if (t["type"], t["id"]) not in self.keys]
+                self.keys.update((t["type"], t["id"]) for t in fresh)
+                self.getControl(GRID).addItems([card(t, self.owned.get(t["jellyfin"], 0)) for t in fresh])
         return True
 
     def more(self):
@@ -85,7 +99,7 @@ class Grid:
                 at, count = int(xbmc.getInfoLabel("Container(%d).CurrentItem" % GRID)), int(xbmc.getInfoLabel("Container(%d).NumItems" % GRID))
             except ValueError:
                 continue
-            if count and at >= count - AHEAD and not self.loading:
+            if count and at >= count - AHEAD and not self.loading and self.loaded < self.last:
                 threading.Thread(target=self.more, daemon=True).start()
 
     def nothing(self):
@@ -96,17 +110,23 @@ class Grid:
         if getattr(self, "filled", False):
             return
         self.filled = True
+        self.guard = threading.Lock()
         self.owned = library.owned()
         self.begin()
-        if not self.grow(self.back["at"] + 1):
+        threading.Thread(target=self.watch, daemon=True).start()  # also for a page that opens empty and is filtered later
+        loaded = self.grow(self.back["at"] + 1)
+        if not loaded and self.closes_when_empty:
             self.close()
             return
-        if not self.keys:
+        if loaded and not self.keys:
             self.nothing()
-            return
-        self.setFocusId(GRID)
-        self.getControl(GRID).selectItem(self.back["at"])
-        threading.Thread(target=self.watch, daemon=True).start()
+            if self.closes_when_empty:
+                return
+        if self.keys:
+            self.setFocusId(GRID)
+            self.getControl(GRID).selectItem(self.back["at"])
+        else:
+            self.setFocusId(self.empty_focus)
         pages.follow(self.then)
 
     def onClick(self, control):

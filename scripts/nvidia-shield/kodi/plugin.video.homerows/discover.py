@@ -11,6 +11,11 @@ GENRES = {
     "genres-movie": ("discover/genreslider/movie", "discover/movies/genre/%d"),
     "genres-tv": ("discover/genreslider/tv", "discover/tv/genre/%d"),
 }
+def company_id(path):
+    """The studio's or network's number, the last part of its path."""
+    return int(path.rsplit("/", 1)[1])
+
+
 STUDIOS = (
     ("Disney", "/wdrCwmRnLFJhEoH8GSfymY85KHT.png", "discover/movies/studio/2"),
     ("20th Century Studios", "/h0rjX5vjW5r8yEnUBStFarjcLT4.png", "discover/movies/studio/127928"),

@@ -189,3 +189,19 @@ def facts_line(kind, details):
     length = running_time(minutes) if minutes else "%d Season%s" % (seasons, "" if seasons == 1 else "s") if seasons else ""
     genres = ", ".join(genre["name"] for genre in (details.get("genres") or [])[:3])
     return "  ·  ".join(filter(None, [length, genres, released(date), SERIES.get(details.get("status"), "") if kind == "tv" else ""]))
+
+
+def availability(title, dbid):
+    """(is it in the library, what to say about it) for a title from Seerr."""
+    here = bool(dbid) or title["status"] == AVAILABLE
+    state = STATES[AVAILABLE] if here and title["status"] != PARTIAL else STATES.get(title["status"], "")
+    return here, state
+
+
+def badge(here, state):
+    return "owned" if here else "wanted" if state else ""
+
+
+def short_facts(title, state):
+    """What a card says before its details arrive: year, kind and where it stands."""
+    return "  ·  ".join(filter(None, [title["date"][:4], "Movie" if title["type"] == "movie" else "Series", state]))

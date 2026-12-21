@@ -112,4 +112,28 @@ class Facts(unittest.TestCase):
         self.assertEqual("2h", rules.running_time(120))
 
 
+class Availability(unittest.TestCase):
+    def test_a_title_in_the_library_is_owned_whatever_seerr_says(self):
+        here, state = rules.availability({"status": 1}, 42)
+        self.assertEqual(("owned", "In Your Library"), (rules.badge(here, state), state))
+
+    def test_a_title_seerr_has_marked_available_is_owned(self):
+        self.assertTrue(rules.availability({"status": rules.AVAILABLE}, 0)[0])
+
+    def test_a_partly_here_title_is_here_but_says_so(self):
+        here, state = rules.availability({"status": rules.PARTIAL}, 7)
+        self.assertEqual((True, "Partly Here"), (here, state))
+
+    def test_an_unknown_title_has_no_badge(self):
+        here, state = rules.availability({"status": 1}, 0)
+        self.assertEqual(("", ""), (rules.badge(here, state), state))
+
+    def test_a_requested_title_is_wanted(self):
+        here, state = rules.availability({"status": rules.PENDING}, 0)
+        self.assertEqual("wanted", rules.badge(here, state))
+
+    def test_the_short_line_names_year_kind_and_state(self):
+        self.assertEqual("2026  ·  Movie  ·  On Its Way", rules.short_facts({"date": "2026-03-01", "type": "movie"}, "On Its Way"))
+
+
 unittest.main()

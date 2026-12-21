@@ -24,7 +24,7 @@ def notify(text):
 
 
 def failed(text, error):
-    """A toast for something you asked for and did not get. Background work only logs."""
+    """A toast for something you asked for and did not get. Most background work only logs."""
     xbmc.log("homerows: %s: %r" % (text, error), xbmc.LOGWARNING)
     xbmcgui.Dialog().notification("Something Went Wrong", text, xbmcgui.NOTIFICATION_ERROR, 5000, False)
 

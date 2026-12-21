@@ -167,4 +167,4 @@ def play_failed():
     home = xbmcgui.Window(10000)
     home.clearProperty("homerows_starting")
     home.setProperty(pages.FAILED, "1")
-    info.failed("Could not play that", "playback did not start")
+    info.failed("Could not play that", RuntimeError("playback did not start"))

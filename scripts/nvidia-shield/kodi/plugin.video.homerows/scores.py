@@ -6,7 +6,7 @@ import urllib.error
 import rules
 import seerr
 
-KEEP = 7 * 24 * 3600
+KEEP = 2 * 24 * 3600  # the line under a title says "Releases ..." and "Ongoing", which change
 SAVING = threading.Lock()  # the card in focus and the fetch ahead both save
 ICONS = {"Rotten": "rt_rotten", "Spilled": "rt_aud_rotten"}
 

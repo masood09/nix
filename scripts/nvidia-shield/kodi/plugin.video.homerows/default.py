@@ -1,5 +1,5 @@
 import sys
-from urllib.parse import parse_qsl, quote, urlencode
+from urllib.parse import parse_qsl, urlencode
 
 import xbmcgui
 import xbmcplugin
@@ -75,15 +75,13 @@ def library_entry(item, numbers, answers):
 
 def title_entry(title, owned):
     kind, dbid = title["type"], owned.get(title["jellyfin"])
-    here = dbid or title["status"] == rules.AVAILABLE
-    state = rules.STATES[rules.AVAILABLE] if here and title["status"] != rules.PARTIAL else rules.STATES.get(title["status"], "")
+    here, state = rules.availability(title, dbid)
     row = xbmcgui.ListItem(title["title"], offscreen=True)
     row.setArt({"poster": rules.picture(title["poster"], "w342"), "backdrop": rules.picture(title.get("backdrop"), "w1280")})
-    facts = [title["date"][:4], "Movie" if kind == "movie" else "Series", state]
-    row.setProperty("facts", "  ·  ".join(fact for fact in facts if fact))
+    row.setProperty("facts", rules.short_facts(title, state))
     row.setProperty("key", scores.key(kind, title["id"]))
     row.setProperty("detailed", "1")
-    row.setProperty("badge", "owned" if here else "wanted" if state else "")
+    row.setProperty("badge", rules.badge(here, state))
     row.getVideoInfoTag().setPlot(title["plot"])
     return link(do="info", kind=kind, id=title["id"], dbid=dbid or 0), row, False
 
@@ -135,15 +133,13 @@ def entries(asked):
 
 
 def search():
-    """Seerr only: ask for a name, and list what it finds."""
-    text = xbmcgui.Dialog().input("Search Seerr").strip()
-    if not text:
-        return
     import browse
     import pages
+    import search as asking
 
-    # Encoded here, with %20 for a space: Seerr refuses the "+" that urlencode writes.
-    pages.run(browse.show, path="search?query=" + quote(text, safe=""), name="Results for " + text)
+    found = asking.ask()
+    if found:
+        pages.run(browse.show, path=found[0], name=found[1])
 
 
 def act(asked):

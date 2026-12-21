@@ -58,8 +58,7 @@ class Page(xbmcgui.WindowXMLDialog):
             item = xbmcgui.ListItem(title["title"], what, offscreen=True)
             item.setArt({"poster": rules.picture(title["poster"], "w342")})
             item.setProperty("open", "%d:%s:%d" % (title["id"], title["type"], dbid))
-            here = dbid or title["status"] == rules.AVAILABLE
-            item.setProperty("badge", "owned" if here else "wanted" if title["status"] in rules.STATES else "")
+            item.setProperty("badge", rules.badge(*rules.availability(title, dbid)))
             items.append(item)
         panel.addItems(items)
         if items:

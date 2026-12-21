@@ -2,6 +2,7 @@
 import json
 import os
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -15,6 +16,7 @@ import discover
 ADDON = xbmcaddon.Addon("plugin.video.homerows")
 DATA = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 SESSION = os.path.join(DATA, "session")
+SAVED = [0.0]  # when the session was last written
 
 
 class SignedOut(Exception):
@@ -58,7 +60,7 @@ class Seerr:
             with self.open(request, timeout=15) as reply:
                 result = json.load(reply)
                 if reply.headers.get("Set-Cookie"):
-                    self.keep()  # Seerr renews the session as it is used, 30 days at a time
+                    self.keep(False)  # Seerr renews the session as it is used, 30 days at a time
                 return result
         except urllib.error.HTTPError as error:
             if error.code == 401 or (error.code == 403 and path == "auth/me"):
@@ -67,7 +69,11 @@ class Seerr:
                 self.call("auth/me")  # raises SignedOut if it was the session and not this request
             raise
 
-    def keep(self):
+    def keep(self, always=True):
+        """Save the session. Once a minute is enough for a renewal: a list of scores asks hundreds of times."""
+        if not always and time.time() - SAVED[0] < 60:
+            return
+        SAVED[0] = time.time()
         # Written aside and moved into place: the service and a page can save at once.
         aside = "%s.%d.%d" % (SESSION, os.getpid(), threading.get_ident())
         self.jar.save(aside, ignore_discard=True)
@@ -88,12 +94,11 @@ class Seerr:
 
     def titles(self, path, pages=1):
         found = {}
-        for page in range(1, pages + 1):
-            reply = self.call(path, page=page)
-            for title in reply["results"]:
-                if title["mediaType"] in ("movie", "tv"):
-                    found.setdefault((title["mediaType"], title["id"]), slim(title))
-            if page >= reply["totalPages"]:
+        for number in range(1, pages + 1):
+            batch, last = self.page_of(path, number)
+            for title in batch:
+                found.setdefault((title["type"], title["id"]), title)
+            if number >= last:
                 break
         return list(found.values())
 
