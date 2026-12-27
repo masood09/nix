@@ -479,16 +479,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797121946,
-        "narHash": "sha256-aZIQcXEq5RRNCYncmPJ1GWfkomz/tp245QtF7clD4x8=",
+        "lastModified": 1798326156,
+        "narHash": "sha256-BmEmrti0fv03EdRW7IYFZecGN4Bky6PcOF2O2636uv0=",
         "owner": "tale",
         "repo": "headplane",
-        "rev": "8b9b679e793c40404fe9d3604bb792fab2a2e69c",
+        "rev": "2073fd88aa14375d5ae30752ac13c52f3214a516",
         "type": "github"
       },
       "original": {
         "owner": "tale",
-        "ref": "v0.8.3",
+        "ref": "v0.8.4",
         "repo": "headplane",
         "type": "github"
       }
