@@ -34,6 +34,15 @@
     # zen kernel.
     kernelPackages = lib.mkForce pkgs.linuxPackages;
 
+    # Forza Horizon 6 made Gamescope's compositor thread take amdgpu GCVM page
+    # faults while recreating its swapchain, then abort the whole session
+    # (6.18.68, gamescope 3.17.2). ProtonDB reports a fix from updating GPU
+    # page tables with the CPU instead of the GPU. Drop it once the crash is
+    # fixed upstream or this proves not to help.
+    kernelParams = [
+      "amdgpu.vm_update_mode=3"
+    ];
+
     kernelModules = [
       "kvm-amd"
       "kvm"
