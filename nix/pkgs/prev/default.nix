@@ -13,7 +13,7 @@
   ...
 }: let
   # renovate: datasource=github-releases depName=scrambletoolsllc/prev versioning=semver
-  version = "2.5.0";
+  version = "2.6.0";
 
   assets = {
     "x86_64-linux" = {
