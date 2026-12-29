@@ -251,6 +251,14 @@
       for _ in $(seq 1 "$tries"); do
         if [ "$mode" = sim ]; then
           id="$(pick '27Q-11' '^never$')"
+          # The sink's description carries the monitor's name only when the
+          # ELD does, and after the monitor was power-cycled on 2026-12-29 it
+          # did not ("(HDMI 2)" with no "[27Q-11]"), so the name is a
+          # preference, not a requirement: in sim mode the monitor is the only
+          # output on, hence the only HDMI/DP sink.
+          if [ -z "$id" ]; then
+            id="$(pick 'HDMI/DP' '^never$')"
+          fi
         else
           id="$(pick 'HDMI/DP' '27Q-11')"
         fi
