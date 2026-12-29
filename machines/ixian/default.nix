@@ -18,6 +18,7 @@
     ./_sim-wake.nix
     ./_suspend.nix
     ./_users.nix
+    ./_wheel-nav.nix
 
     ./../../modules/nixos
     ./../../modules/home-manager

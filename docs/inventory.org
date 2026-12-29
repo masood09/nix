@@ -785,6 +785,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | display-output | Root helper and =display-output@<mode>= units: forces the DP-2 and HDMI-A-1 connector status so one output is on; also at the end of startup and after a resume |
 | sim-wake   | Listens to the Moza R5: taps of buttons 301, 300, 643 in order start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
 | controller-wake | 8BitDo gesture: turns HDMI on, calls the Home Assistant webhook; ignored while sim mode runs |
+| wheel-nav  | Moza D-pad, A and B type arrows, Enter and Escape on a virtual keyboard, only while Steam's own UI is in front (never inside a game); Home types Shift+Tab (Steam's menu) and Menu types F9 (options); X and Y are unmapped |
 | model-router | Proxy in front of Strata (IQ3_XXS), turning the speed projection on for =-uncensored= names; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
 | Strata     | Local LLM inference on localhost:8916, behind model-router; inference mode only |
 | Tailscale  | Headscale node =100.64.0.2=                              |
@@ -823,6 +824,7 @@ end. Tick them off after the first deploy.
   (=display-output-resume=); Strata comes back; idle GPU power is not higher.
 - [ ] Monitor off or unplugged when sim is requested: the unit gives up after 30 s
   with both outputs off and the mode retries.
+- [ ] Wheel nav: in Gaming Mode's menus the D-pad moves, A selects, B goes back; inside a game the same buttons do nothing extra. Home (Shift+Tab) opens Steam's menu and Menu (F9) the options. X and Y (290, 291) can be mapped through =WHEEL_NAV_MAP=.
 - [ ] Force feedback in ACC.
 - [ ] VRR on the monitor at 144 Hz (Steam's switch): decide and, if it holds,
   turn it on.

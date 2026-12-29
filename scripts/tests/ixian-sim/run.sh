@@ -147,6 +147,64 @@ check "restart without the base: sim mode kept at first" exists "$active"
 check "restart without the base: ends after the grace period" waitfor 5 gone "$active"
 kill "${pids[1]}" 2>/dev/null || true
 
+# ------------------------------------------------------------ wheel nav ----
+# The wheel's buttons type keys on a virtual keyboard (here a FIFO) only while
+# Steam's UI is in front. Output events are read back as "key:value" pairs.
+navwheel="$tmp/nav-by-id/usb-Gudsen_MOZA_R5_Base_TEST-if02-event-joystick"
+navout="$tmp/nav.out"
+navfocus="$tmp/nav.focus"
+mkdir -p "$tmp/nav-by-id"
+mkfifo "$navwheel" "$navout"
+exec 5<>"$navwheel"
+cat "$navout" >"$tmp/nav.bin" &
+pids+=("$!")
+echo 769 >"$navfocus"
+WHEEL_NAV_PATTERN="$tmp/nav-by-id/*MOZA_R5_Base*event-joystick" WHEEL_NAV_OUT="$navout" \
+  WHEEL_NAV_FOCUS_FILE="$navfocus" WHEEL_NAV_TICK=0.05 \
+  "$py" -u "$root/machines/ixian/_wheel-nav.py" >"$tmp/nav.log" 2>&1 &
+pids+=("$!")
+sleep 0.6
+
+# keys: the EV_KEY events typed so far, as key:value, one per line.
+keys() { od -An -v -tu2 -w24 "$tmp/nav.bin" | awk '$9 == 1 { print $10 ":" $11 }'; }
+typed() { [ "$(keys | tr '\n' ' ')" = "$1" ]; }
+press() { ev "$1" 1 >&5; sleep 0.2; ev "$1" 0 >&5; sleep 0.2; }
+
+press 292
+check "nav: D-pad up types the up arrow while Steam's UI is in front" typed "103:1 103:0 "
+press 288
+press 289
+check "nav: A is Enter, B is Escape" typed "103:1 103:0 28:1 28:0 1:1 1:0 "
+
+echo 1234 >"$navfocus"
+press 292
+press 301
+check "nav: nothing typed while a game is in front, or for an unmapped button" typed "103:1 103:0 28:1 28:0 1:1 1:0 "
+
+# A key typed down is released even if the focus moves before the button is.
+echo 769 >"$navfocus"
+ev 295 1 >&5
+sleep 0.2
+echo 1234 >"$navfocus"
+ev 295 0 >&5
+sleep 0.3
+check "nav: a typed key is released after the focus moves" typed "103:1 103:0 28:1 28:0 1:1 1:0 105:1 105:0 "
+
+# A release whose press was not typed (focus was elsewhere) types nothing.
+ev 294 1 >&5
+sleep 0.3
+echo 769 >"$navfocus"
+ev 294 0 >&5
+sleep 0.3
+check "nav: a release without a typed press types nothing" typed "103:1 103:0 28:1 28:0 1:1 1:0 105:1 105:0 "
+# Home types Shift+Tab (Steam's menu) and Menu types F9 (options), as chords:
+# pressed in order, released in reverse.
+echo 769 >"$navfocus"
+press 632
+press 645
+check "nav: Home is Shift+Tab and Menu is F9" typed "103:1 103:0 28:1 28:0 1:1 1:0 105:1 105:0 42:1 15:1 15:0 42:0 67:1 67:0 "
+exec 5>&-
+
 # --------------------------------------------------- controller gesture ----
 pad="$tmp/by-id-pad/usb-8BitDo_Ultimate_2_TEST-event-joystick"
 mkdir -p "$tmp/by-id-pad" "$tmp/bin" "$tmp/cred"
