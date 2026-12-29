@@ -766,10 +766,10 @@ Defined in =nix/pkgs/= and auto-discovered.
   writes =Lenovo Group Limited 27Q-11:2560x1440@144= into the console
   account's =~/.config/gamescope/modes.cfg= (Steam has no refresh setting here,
   and Gamescope otherwise starts on the monitor's preferred 60 Hz mode); the TV
-  keeps its preferred 3840x2160 at 60 Hz. The =video= kernel parameters
-  (=DP-2:2560x1440@144=, =HDMI-A-1:3840x2160@60d=; the =d= keeps HDMI off from
-  boot) add the modes and the boot state. VRR is off until the monitor has been
-  tried at 144 Hz. To get a picture back over
+  keeps its preferred 3840x2160 at 60 Hz. The one =video= kernel parameter,
+  =HDMI-A-1:3840x2160@60d=, keeps HDMI off from boot (no parameter for the
+  monitor: =@144= made the kernel build a timing amdgpu rejects). VRR is off
+  until the monitor has been tried at 144 Hz. To get a picture back over
   SSH: =sudo display-output rescue --force= (DisplayPort) or
   =sudo display-output console --force= (HDMI); =display-output status= shows
   both connectors.

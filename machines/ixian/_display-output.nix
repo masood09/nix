@@ -23,10 +23,12 @@
 # own mode file (modes.cfg, "<make> <model>:<W>x<H>@<Hz>", which it reads for an
 # external screen before falling back to the first mode; read in 3.17.2's
 # DRMBackend.cpp). The TV has no such line and keeps its preferred 3840x2160
-# at 60 Hz (its mode in Gamescope's log). The video= parameters add the 144 Hz
-# mode as the command-line one, and the "d" on the HDMI parameter is what
-# keeps that output off from boot until the startup unit runs. VRR stays off
-# until the monitor has been tried at 144 Hz (Steam's own switch).
+# at 60 Hz (its mode in Gamescope's log). There is no video= parameter for the
+# monitor: @144 made the kernel build its own timing, which amdgpu rejects
+# ("User-defined mode not supported"), and the EDID already lists the real
+# 144 Hz mode. The "d" on the HDMI parameter keeps that output off from boot
+# until the startup unit runs. VRR stays off until the monitor has been tried
+# at 144 Hz (Steam's own switch).
 #
 # From a shell, to get a picture back:
 #   sudo display-output rescue --force   (DisplayPort on, HDMI off)
@@ -236,16 +238,17 @@
       pkgs.wireplumber
     ];
     text = ''
+      tries="''${1:-20}"
       mode="$(cat /run/console-mode/mode 2>/dev/null || echo console)"
       pick() {
-        wpctl status 2>/dev/null |
+        timeout 2 wpctl status 2>/dev/null |
           awk '/Sinks:/{s=1;next} /Sources:/{s=0} s' |
           { grep -E "$1" || true; } |
           { grep -vE "$2" || true; } |
           head -n1 |
           sed -E 's/^[^0-9]*([0-9]+)\..*/\1/'
       }
-      for _ in $(seq 1 20); do
+      for _ in $(seq 1 "$tries"); do
         if [ "$mode" = sim ]; then
           id="$(pick '27Q-11' '^never$')"
         else
@@ -258,7 +261,8 @@
         fi
         sleep 1
       done
-      echo "audio-default: no sink for $mode mode within 20 s; left as it is" >&2
+      echo "audio-default: no sink for $mode mode within ''${tries}s" >&2
+      exit 1
     '';
   };
 
@@ -271,7 +275,6 @@ in {
   config = {
     boot = {
       kernelParams = [
-        "video=${dp}:${dpMode}@144"
         "video=${hdmi}:3840x2160@60d"
       ];
     };
@@ -285,10 +288,17 @@ in {
         # is on (the monitor's speakers/headphones in sim mode, the TV
         # otherwise). Steam does not switch devices itself
         # (STEAM_DISABLE_AUDIO_DEVICE_SWITCHING=1 in Jovian's session).
+        #
+        # This runs inside gamescope-session.service's start, whose timeout is
+        # 5 s (Type=notify). The sink can take longer than that to show up
+        # right after a resume, and waiting for it here made the start time
+        # out three times in a row on 2026-12-29, which console-mode rightly
+        # took for a crash loop. So it waits 2 s here and, if the sink is
+        # still missing, keeps trying for 20 s in the background.
         "jovian/gamescope-session/pre-start" = {
           text = ''
             ${lib.getExe gamescopeMode} || true
-            ${lib.getExe audioDefault} || true
+            ${pkgs.coreutils}/bin/timeout 3 ${lib.getExe audioDefault} 2 || { ${lib.getExe audioDefault} 20 & }
           '';
         };
       };
