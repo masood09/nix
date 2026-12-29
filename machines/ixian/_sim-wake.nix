@@ -25,9 +25,9 @@ in {
   config = {
     environment = {
       # Boxflat configures the base (force, rotation, wheel rim) over its
-      # ttyACM interface. There is no desktop: add it to Steam as a non-Steam
-      # game (boxflat in the console account's PATH) from Gaming Mode's
-      # desktop-less menu, or run it from another machine's session.
+      # ttyACM interface. There is no desktop and Gaming Mode cannot add a
+      # non-Steam game, so gamectl registers a Boxflat tile (--tool in
+      # _gamectl.nix); it appears once Steam has restarted.
       systemPackages = [
         pkgs.boxflat
       ];

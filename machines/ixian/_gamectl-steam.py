@@ -43,6 +43,10 @@ Design, continued from the version that first made tiles appear:
     root Steam uses for shortcut compat data, shared with it if that
     ever happens — inside the console account's persisted home, so
     evicting a game's files never takes a prefix or its saves with it.
+  * --tool NAME=EXE adds a fixed tile that runs EXE itself (Boxflat, say):
+    no library title, no launch wrapper, no art, only a stable id from
+    crc32(Exe + NAME). Gaming Mode has no way to add a non-Steam game, so
+    this is the declarative way to have one.
   * Entries this tool owns carry the tag "gamectl"; other shortcuts are
     left alone.
   * The library's packages are self-describing: each ships its own
@@ -424,6 +428,23 @@ def desired_titles(args):
     return titles
 
 
+def tool_tiles(args):
+    """The --tool NAME=EXE tiles: the executable itself, no launch wrapper."""
+    tiles = []
+    for spec in args.tool:
+        name, _, exe = spec.partition("=")
+        if not name or not os.path.isabs(exe) or '"' in spec:
+            log(f"skip --tool {spec}: want NAME=/absolute/path, no double quotes")
+            continue
+        quoted = f'"{exe}"'
+        tiles.append({
+            "title": name, "sid": short_id(quoted, name), "quoted": quoted,
+            "startdir": f'"{os.path.dirname(exe)}"', "art": {}, "options": "",
+        })
+        log(f"tool {name}: appid {tiles[-1]['sid']}")
+    return tiles
+
+
 def sync_user(udir, titles, args):
     cfg = os.path.join(udir, "config")
     grid = os.path.join(cfg, "grid")
@@ -460,7 +481,7 @@ def sync_user(udir, titles, args):
             "StartDir": t["startdir"],
             "icon": icon,
             "ShortcutPath": "",
-            "LaunchOptions": f'launch "{t["title"]}"',
+            "LaunchOptions": t.get("options", f'launch "{t["title"]}"'),
             "IsHidden": prev.get("IsHidden", 0),
             "AllowDesktopConfig": prev.get("AllowDesktopConfig", 1),
             "AllowOverlay": prev.get("AllowOverlay", 1),
@@ -622,6 +643,7 @@ def main():
     launchp = sub.add_parser("launch", help="install if needed, then run a title")
     launchp.add_argument("title")
     p.add_argument("--sgdb-key-file", help="file holding a SteamGridDB API key")
+    p.add_argument("--tool", action="append", default=[], metavar="NAME=EXE", help="extra tile that runs EXE itself (repeatable)")
     artp = sub.add_parser("art", help="cache tile art from SteamGridDB")
     artp.add_argument("--refresh", action="store_true", help="re-fetch art already cached")
     artp.add_argument("titles", nargs="*", help="only these titles (default: all)")
@@ -654,6 +676,7 @@ def main():
         titles = desired_titles(args)
         if titles is None:
             return
+        titles += tool_tiles(args)
         for u in users:
             log(f"account {os.path.basename(u)}:")
             sync_user(u, titles, args)

@@ -797,7 +797,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | steam        | Gamescope session (-e), Steam -tenfoot       |
 | amdgpu_top   | AMD GPU/VRAM telemetry                       |
 | nvtop        | AMD variant (GPU/process monitor)            |
-| boxflat      | Moza base settings; add it to Steam as a non-Steam game (no desktop) |
+| boxflat      | Moza base settings (force, rotation); a grid tile registered by gamectl (=--tool=), so it shows after Steam restarts; needs a keyboard and mouse |
 
 **** Sim mode test checklist (ixian)
 
