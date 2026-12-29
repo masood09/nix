@@ -17,9 +17,14 @@
 # first `detect` reports connected with only fallback modes, and a second one
 # brings the real list back, so the wait re-asks every 2 s.
 #
-# Refresh rates are the kernel's command-line modes (video=), which survive
-# the connector being re-probed: DP-2 at 144 Hz and the TV's 3840x2160 at
-# 60 Hz (its mode in Gamescope's log). The "d" on the HDMI parameter is what
+# Refresh rates. Gamescope starts on the connector's first mode, the monitor's
+# preferred 60 Hz one, and Steam has no refresh setting here (measured
+# 2026-12-29), so the pre-start hook writes the monitor's line into Gamescope's
+# own mode file (modes.cfg, "<make> <model>:<W>x<H>@<Hz>", which it reads for an
+# external screen before falling back to the first mode; read in 3.17.2's
+# DRMBackend.cpp). The TV has no such line and keeps its preferred 3840x2160
+# at 60 Hz (its mode in Gamescope's log). The video= parameters add the 144 Hz
+# mode as the command-line one, and the "d" on the HDMI parameter is what
 # keeps that output off from boot until the startup unit runs. VRR stays off
 # until the monitor has been tried at 144 Hz (Steam's own switch).
 #
@@ -194,6 +199,28 @@
     '';
   };
 
+  # Puts the monitor's mode line in Gamescope's mode file before the session
+  # starts (see the header). The other lines stay, and the monitor's own line is
+  # replaced each time, so a mode picked in Steam for it does not outlast a
+  # session. The file's name is Gamescope's: make from the PNP database
+  # ("Lenovo Group Limited" for LEN) plus the EDID's model.
+  gamescopeMode = pkgs.writeShellApplication {
+    name = "gamescope-mode";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnugrep
+    ];
+    text = ''
+      file="''${XDG_CONFIG_HOME:-$HOME/.config}/gamescope/modes.cfg"
+      screen="Lenovo Group Limited 27Q-11"
+      mkdir -p "$(dirname "$file")"
+      touch "$file"
+      { grep -vF "$screen:" "$file" || true; } >"$file.new"
+      echo "$screen:${dpMode}@144" >>"$file.new"
+      mv "$file.new" "$file"
+    '';
+  };
+
   # Sets the default sink to the display that is on. Both displays' audio
   # sinks exist whatever the connector status says (the kernel keeps the ELD
   # of a forced-off output, measured 2026-12-29), so the choice is explicit:
@@ -260,6 +287,7 @@ in {
         # (STEAM_DISABLE_AUDIO_DEVICE_SWITCHING=1 in Jovian's session).
         "jovian/gamescope-session/pre-start" = {
           text = ''
+            ${lib.getExe gamescopeMode} || true
             ${lib.getExe audioDefault} || true
           '';
         };
