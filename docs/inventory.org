@@ -746,8 +746,8 @@ Defined in =nix/pkgs/= and auto-discovered.
   Start, Home) turns the HDMI output on, calls the Home Assistant webhook,
   HA wakes the TV and puts the sync box on HDMI 3, and
   =binary_sensor.ixian_gaming= starts the session on the TV; audio goes to
-  HDMI. *Sim mode* is local to ixian (no Home Assistant, no TV): holding any
-  two Moza R5 buttons for 2 s starts the session on the monitor, with audio
+  HDMI. *Sim mode* is local to ixian (no Home Assistant, no TV): tapping the Moza R5 buttons 301,
+  300, 643 in order (each within 2 s of the last) starts the session on the monitor, with audio
   on the monitor, and the base staying off the bus for 30 s ends it. The
   running mode wins: the other trigger is ignored and logged, and a game is
   never killed for it. A session that starts three times in five minutes
@@ -778,7 +778,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 |------------+----------------------------------------------------------|
 | console-mode | Mode controller (inference, console, sim): polls Home Assistant for console mode, watches =/run/sim-wake/active= for sim mode, switches the outputs, holds Strata via =/run/console-mode/gaming= (mode in =/run/console-mode/mode=) |
 | display-output | Root helper and =display-output@<mode>= units: forces the DP-2 and HDMI-A-1 connector status so one output is on; also at the end of startup and after a resume |
-| sim-wake   | Listens to the Moza R5: two buttons held 2 s start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
+| sim-wake   | Listens to the Moza R5: taps of buttons 301, 300, 643 in order start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
 | controller-wake | 8BitDo gesture: turns HDMI on, calls the Home Assistant webhook; ignored while sim mode runs |
 | model-router | Proxy in front of Strata (IQ3_XXS), turning the speed projection on for =-uncensored= names; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
 | Strata     | Local LLM inference on localhost:8916, behind model-router; inference mode only |
@@ -802,7 +802,7 @@ end. Tick them off after the first deploy.
   (=display-output status= reads both disconnected).
 - [ ] Wheelbase off then on while ixian is suspended: it wakes (hub wakeup flag
   is on; the base may not wake it - if not, say so here).
-- [ ] Hold two paddles for 2 s: monitor shows Gaming Mode at 1440p 144 Hz, TV and
+- [ ] Tap buttons 301, 300, 643 in order, each within 2 s of the last: monitor shows Gaming Mode at 1440p 144 Hz, TV and
   sync box unchanged, audio on the monitor (=wpctl status= default sink).
 - [ ] Switch the base off: session ends after about 30 s, ixian suspends as after
   console mode. A USB dropout under 30 s does not end a race.

@@ -1,6 +1,6 @@
 # Sim wake — starts sim mode from the Moza R5 wheelbase.
 #
-# Hold any two wheel buttons for two seconds and a listener (_sim-wake.py,
+# Tap three wheel buttons in order (codes 301, 300, 643) and a listener (_sim-wake.py,
 # whose header has the rules) creates /run/sim-wake/active. console-mode sees
 # the file and runs the Steam session on the monitor with the TV output off
 # (see _display-output.nix); it never touches Home Assistant or the TV. When
@@ -46,7 +46,7 @@ in {
     systemd = {
       services = {
         sim-wake = {
-          description = "Start sim mode from the wheelbase (hold two buttons) and end it when the base goes";
+          description = "Start sim mode from the wheelbase (tap 301, 300, 643) and end it when the base goes";
           wantedBy = ["multi-user.target"];
 
           serviceConfig = {

@@ -1,9 +1,11 @@
 """Sim wake: start sim mode from the Moza wheelbase, end it when the base goes.
 
-Hold any two wheel buttons (both paddles, say) for HOLD seconds and the
-listener creates ACTIVE; console-mode sees the file and runs the Steam
-session on the monitor. When the wheelbase leaves USB (it was switched off)
-and stays gone for GRACE seconds, the listener removes ACTIVE and the mode
+The gesture is a sequence of button taps, 301 then 300 then 643, each within
+STEP seconds of the one before (measured on 2026-12-29: about 0.7 s apart when
+tapped on purpose). Any other button, or a tap that comes too late, starts the
+sequence over. A match creates ACTIVE; console-mode sees the file and runs the
+Steam session on the monitor. When the wheelbase leaves USB (it was switched
+off) and stays gone for GRACE seconds, the listener removes ACTIVE and the mode
 ends. A shorter dropout, a USB hiccup mid-race, changes nothing.
 
 The running mode wins: while console mode runs (its mode file says console,
@@ -15,8 +17,8 @@ Nothing here talks to Home Assistant or the TV: sim mode is local to ixian.
 
 Only the standard library: input events are read straight from /dev/input
 (struct input_event), the device is found by its stable by-id name. Every
-path and time can be overridden through the environment (SIM_WAKE_*), which is
-how the tests drive it with a FIFO and short times.
+path, code and time can be overridden through the environment (SIM_WAKE_*),
+which is how the tests drive it with a FIFO and short times.
 """
 
 import glob
@@ -29,9 +31,9 @@ import time
 PATTERN = os.environ.get("SIM_WAKE_PATTERN", "/dev/input/by-id/*MOZA_R5_Base*event-joystick")
 ACTIVE = os.environ.get("SIM_WAKE_ACTIVE", "/run/sim-wake/active")
 CONSOLE_DIR = os.environ.get("SIM_WAKE_CONSOLE_DIR", "/run/console-mode")
-HOLD = float(os.environ.get("SIM_WAKE_HOLD", "2.0"))  # seconds two buttons are held
+SEQUENCE = [int(code) for code in os.environ.get("SIM_WAKE_SEQUENCE", "301,300,643").split(",")]
+STEP = float(os.environ.get("SIM_WAKE_STEP", "2.0"))  # seconds allowed between taps
 GRACE = float(os.environ.get("SIM_WAKE_GRACE", "30.0"))  # seconds the base may be gone
-BUTTONS = int(os.environ.get("SIM_WAKE_BUTTONS", "2"))  # buttons held together
 TICK = float(os.environ.get("SIM_WAKE_TICK", "0.25"))
 EV_KEY = 1
 EVENT = struct.Struct("llHHi")
@@ -71,15 +73,14 @@ def set_active(on):
 
 
 class Wheel:
-    """The wheelbase's input device and the buttons held on it."""
+    """The wheelbase's input device and how far through the sequence it is."""
 
     def __init__(self):
         self.path = None
         self.node = None
         self.fd = None
-        self.pressed = set()
-        self.held_since = None
-        self.fired = False
+        self.progress = 0
+        self.last_tap = 0.0
 
     def open(self):
         for path in glob.glob(PATTERN):
@@ -89,9 +90,7 @@ class Wheel:
             except OSError:
                 continue
             self.path, self.node, self.fd = path, node, fd
-            self.pressed.clear()
-            self.held_since = None
-            self.fired = False
+            self.progress = 0
             return True
         return False
 
@@ -102,8 +101,7 @@ class Wheel:
             except OSError:
                 pass
         self.path = self.node = self.fd = None
-        self.pressed.clear()
-        self.held_since = None
+        self.progress = 0
 
     def stale(self):
         """The device node is gone or was replaced (the base was switched off and on)."""
@@ -114,38 +112,41 @@ class Wheel:
         except OSError:
             return True
 
-    def feed(self, data):
-        for offset in range(0, len(data) - EVENT.size + 1, EVENT.size):
-            _, _, kind, code, value = EVENT.unpack_from(data, offset)
-            if kind != EV_KEY:
-                continue
-            if value == 1:
-                self.pressed.add(code)
-            elif value == 0:
-                self.pressed.discard(code)
-
-    def gesture(self, now):
-        """True once, when BUTTONS buttons have been held together for HOLD seconds."""
-        if len(self.pressed) < BUTTONS:
-            self.held_since = None
-            self.fired = False
-            return False
-        if self.held_since is None:
-            self.held_since = now
-        if not self.fired and now - self.held_since >= HOLD:
-            self.fired = True
+    def tap(self, code, now):
+        """Count one button press; True when it completes the sequence."""
+        if self.progress > 0 and now - self.last_tap > STEP:
+            self.progress = 0
+        if code == SEQUENCE[self.progress]:
+            self.progress += 1
+        elif code == SEQUENCE[0]:
+            self.progress = 1
+        else:
+            self.progress = 0
+        self.last_tap = now
+        if self.progress == len(SEQUENCE):
+            self.progress = 0
             return True
         return False
+
+    def feed(self, data, now):
+        """Read the presses in a chunk of events; True if one completed the sequence."""
+        matched = False
+        for offset in range(0, len(data) - EVENT.size + 1, EVENT.size):
+            _, _, kind, code, value = EVENT.unpack_from(data, offset)
+            if kind == EV_KEY and value == 1 and self.tap(code, now):
+                matched = True
+        return matched
 
 
 def main():
     wheel = Wheel()
     gone_since = None
+    sequence = ", ".join(str(code) for code in SEQUENCE)
     # A restart of this unit mid-race keeps ACTIVE (the runtime directory is
     # preserved); if the base is not there afterwards, the grace starts now.
     present = wheel.open()
     if present:
-        log(f"watching {wheel.path}: hold {BUTTONS} buttons for {HOLD:g}s")
+        log(f"watching {wheel.path}: tap {sequence}")
     else:
         log(f"watching {PATTERN}: the wheelbase is not connected")
         gone_since = time.monotonic()
@@ -164,7 +165,7 @@ def main():
                 if gone_since is not None and os.path.exists(ACTIVE):
                     log(f"wheelbase back after {now - gone_since:.0f}s; sim mode continues")
                 else:
-                    log(f"{os.path.basename(wheel.path)}: connected; hold {BUTTONS} buttons for {HOLD:g}s")
+                    log(f"{os.path.basename(wheel.path)}: connected; tap {sequence}")
                 gone_since = None
             elif gone_since is not None and now - gone_since >= GRACE and os.path.exists(ACTIVE):
                 log(f"wheelbase gone for {now - gone_since:.0f}s: ending sim mode")
@@ -173,18 +174,18 @@ def main():
             continue
 
         ready, _, _ = select.select([wheel.fd], [], [], TICK)
-        if ready:
-            try:
-                data = os.read(wheel.fd, EVENT.size * 64)
-            except OSError:
-                data = b""
-            if not data:
-                log(f"{os.path.basename(wheel.path)}: disconnected")
-                wheel.close()
-                gone_since = time.monotonic()
-                continue
-            wheel.feed(data)
-        if wheel.gesture(time.monotonic()):
+        if not ready:
+            continue
+        try:
+            data = os.read(wheel.fd, EVENT.size * 64)
+        except OSError:
+            data = b""
+        if not data:
+            log(f"{os.path.basename(wheel.path)}: disconnected")
+            wheel.close()
+            gone_since = time.monotonic()
+            continue
+        if wheel.feed(data, time.monotonic()):
             if os.path.exists(ACTIVE):
                 log("gesture: sim mode is already on")
             elif console_running():
