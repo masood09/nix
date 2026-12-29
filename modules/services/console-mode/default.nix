@@ -50,7 +50,19 @@
   updateUnits = lib.optionals strataCfg.autoUpdate.enable [
     "strata-update.service"
   ];
-  managedUnits = ["strata.service"] ++ updateUnits ++ sessionUnits;
+  # The mode (console or sim) while the marker exists. Other services read it
+  # to tell a gesture they must ignore from one they may act on.
+  modeFile = "/run/${runDirName}/mode";
+  outputPrefix = cfg.outputs.unitPrefix;
+  outputUnits = lib.optionals (outputPrefix != null) (
+    map (name: "${outputPrefix}${name}.service") [
+      "idle"
+      "console"
+      "sim"
+      "rescue"
+    ]
+  );
+  managedUnits = ["strata.service"] ++ updateUnits ++ sessionUnits ++ outputUnits;
 
   controller = pkgs.writeShellApplication {
     name = "console-mode";
@@ -73,6 +85,14 @@
       }
       session_units=(${lib.escapeShellArgs sessionUnits})
       update_units=(${lib.escapeShellArgs updateUnits})
+      mode_file=${lib.escapeShellArg modeFile}
+      sim_file=${lib.escapeShellArg (toString cfg.sim.requestFile)}
+      output_prefix=${lib.escapeShellArg (toString outputPrefix)}
+      state_file=${lib.escapeShellArg cfg.outputs.stateFile}
+      output_grace=${toString cfg.outputs.graceSeconds}
+      crash_count=${toString cfg.crashLoop.count}
+      crash_seconds=${toString cfg.crashLoop.seconds}
+      session_user=${lib.escapeShellArg sessionUser}
 
       # Only changes are logged, so a long Home Assistant outage is one line.
       last_note=""
@@ -102,12 +122,74 @@
         [ -z "$asserted" ] && [ "$(date +%s)" -ge "$retry_at" ]
       }
 
+      # Switches the display outputs for a mode ($1: idle, console, sim or
+      # rescue) through the template unit, which waits until the output
+      # reports connected and leaves both outputs off if it never does. The
+      # session is never running while this is called.
+      start_output() {
+        [ -n "$output_prefix" ] || return 0
+        if systemctl start "$output_prefix$1.service"; then
+          return 0
+        fi
+        echo "switching the outputs to $1 failed" >&2
+        return 1
+      }
+
+      # An output a gesture turned on (the controller's, before it calls Home
+      # Assistant) that never led to gaming mode goes back to idle.
+      clean_outputs() {
+        local out_mode out_at
+        [ -n "$output_prefix" ] && [ -r "$state_file" ] || return 0
+        read -r out_mode out_at <"$state_file" || return 0
+        case "$out_mode" in
+          console | sim)
+            if [ $(($(date +%s) - out_at)) -ge "$output_grace" ]; then
+              echo "the $out_mode output has been on for ''${output_grace}s without gaming mode; back to idle"
+              start_output idle || true
+            fi
+            ;;
+          *) ;;
+        esac
+      }
+
+      # The display manager relogs a crashed Steam session in place, so a
+      # crash loop shows as a stream of new login sessions for the console
+      # user, not of unit restarts. True when crash_count of them started
+      # within crash_seconds.
+      crash_times=()
+      known_sessions=" "
+      crash_loop() {
+        local now id t kept=()
+        [ "$crash_count" -gt 0 ] || return 1
+        now="$(date +%s)"
+        for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk -v u="$session_user" '$3 == u { print $1 }'); do
+          case "$known_sessions" in
+            *" $id "*) ;;
+            *)
+              known_sessions="$known_sessions$id "
+              crash_times+=("$now")
+              ;;
+          esac
+        done
+        for t in "''${crash_times[@]}"; do
+          if [ $((now - t)) -le "$crash_seconds" ]; then
+            kept+=("$t")
+          fi
+        done
+        crash_times=("''${kept[@]}")
+        [ "''${#crash_times[@]}" -ge "$crash_count" ]
+      }
+
+      # $1 = console or sim: which mode the session serves.
       apply_gaming() {
-        local ok=ok
-        echo "gaming mode: holding and stopping Strata, starting the Steam session"
+        local ok=ok want="''${1:-console}"
+        echo "$want mode: holding and stopping Strata, starting the Steam session"
+        crash_times=()
+        known_sessions=" "
         # Marker first: it holds Strata and model-router, and
         # display-manager's start condition needs it.
         touch "$marker"
+        echo "$want" >"$mode_file"
         # An update already running would test-start the new engine on the
         # GPU beside the session: the hold only blocks later starts, so stop
         # it here. Its ExecStopPost (root) tries to restore Strata, which the
@@ -118,7 +200,13 @@
           systemctl stop "$unit" || { echo "stopping $unit failed" >&2; ok=fail; }
         done
         systemctl stop strata.service || { echo "stopping Strata failed" >&2; ok=fail; }
-        systemctl start display-manager.service || { echo "starting the Steam session failed" >&2; ok=fail; }
+        # Outputs before the session, never while it runs. A failed switch
+        # leaves both outputs off and the session down; the retry covers it.
+        if start_output "$want"; then
+          systemctl start display-manager.service || { echo "starting the Steam session failed" >&2; ok=fail; }
+        else
+          ok=fail
+        fi
         applied "$ok"
       }
 
@@ -145,10 +233,13 @@
             return
           fi
         done
+        # The session is down, so the outputs may change; failing to is
+        # logged and does not hold the mode.
+        start_output idle || true
         # Load-bearing order: Strata's ExecCondition is evaluated when it
         # starts, and a start skipped by it still exits 0. Removing the
         # marker after the start would leave Strata silently stopped.
-        rm -f "$marker"
+        rm -f "$marker" "$mode_file"
         if [ "$start" = no ]; then
           applied "$ok"
           return
@@ -169,22 +260,22 @@
       # after a restart of this unit or on its first deploy. Until Home
       # Assistant answers, nothing is touched: asserting the marker's mode
       # first could stop a running game only to start it again moments later.
+      #
+      # mode: inference, gaming (console mode, Home Assistant's) or sim (the
+      # sim request file's).
       if [ -e "$marker" ]; then
         mode=gaming
+        if [ -r "$mode_file" ] && [ "$(cat "$mode_file")" = sim ]; then
+          mode=sim
+        fi
       else
         mode=inference
       fi
       asserted=""
 
-      off_since=""
-      on_since=""
-      while :; do
-        if body="$(curl -fsS -m 5 -H @"$header" "$url" 2>&1)"; then
-          state="$(jq -r '.state // empty' <<<"$body" 2>/dev/null || true)"
-        else
-          note "could not read Home Assistant, keeping $mode mode: $body"
-          state=""
-        fi
+      # Console mode follows the Home Assistant entity, with the delays that
+      # keep a quick flip from reloading Strata.
+      follow_home_assistant() {
         case "$state" in
           on)
             note "entity on"
@@ -226,6 +317,78 @@
             on_since=""
             ;;
         esac
+        if [ "$mode" = inference ]; then
+          clean_outputs
+        fi
+      }
+
+      latched=""
+
+      off_since=""
+      on_since=""
+      while :; do
+        if body="$(curl -fsS -m 5 -H @"$header" "$url" 2>&1)"; then
+          state="$(jq -r '.state // empty' <<<"$body" 2>/dev/null || true)"
+        else
+          note "could not read Home Assistant, keeping $mode mode: $body"
+          state=""
+        fi
+        sim_wanted=""
+        if [ -n "$sim_file" ] && [ -e "$sim_file" ]; then
+          sim_wanted=yes
+        fi
+
+        # A session that keeps restarting is stopped for good until whatever
+        # asked for it ends: reloading Steam in a loop helps nobody, and the
+        # rescue output leaves a picture to read the logs from.
+        if [ -z "$latched" ] && [ "$mode" != inference ] && [ -n "$asserted" ] && crash_loop; then
+          echo "the $mode session started $crash_count times within ''${crash_seconds}s: stopping it and leaving the rescue output on until its trigger ends"
+          latched=yes
+          mode=inference
+          apply_inference no
+          start_output rescue || true
+        fi
+
+        if [ -n "$latched" ]; then
+          if [ -z "$sim_wanted" ] && [ "$state" != on ]; then
+            echo "crash loop cleared: nothing asks for a session any more"
+            latched=""
+          fi
+        elif [ -n "$sim_wanted" ]; then
+          # Sim mode: Home Assistant is not consulted, so its "off" cannot
+          # end a race. A running console game is never killed for it.
+          off_since=""
+          on_since=""
+          case "$mode" in
+            gaming) note "sim mode asked for while console mode runs: ignored" ;;
+            sim)
+              note "sim mode"
+              if due; then
+                apply_gaming sim
+              fi
+              ;;
+            *)
+              mode=sim
+              apply_gaming sim
+              ;;
+          esac
+        elif [ "$mode" = sim ]; then
+          # The request ended. No delay: Home Assistant already says what
+          # comes next, and an "on" means console mode takes over at once.
+          off_since=""
+          on_since=""
+          if [ "$state" = on ]; then
+            echo "sim mode ended; the TV asks for console mode"
+            mode=gaming
+            apply_gaming console
+          else
+            echo "sim mode ended"
+            mode=inference
+            apply_inference "$after_gaming_start"
+          fi
+        else
+          follow_home_assistant
+        fi
         sleep ${toString cfg.interval}
       done
     '';
