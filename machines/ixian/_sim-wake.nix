@@ -13,6 +13,7 @@
 # item on the sim mode checklist in docs/inventory.org.
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
@@ -31,6 +32,26 @@ in {
       systemPackages = [
         pkgs.boxflat
       ];
+    };
+
+    programs = {
+      steam = {
+        # Boxflat runs inside Steam's FHS sandbox, where /etc is a tmpfs
+        # holding only Steam's own two udev rules, and it looks for
+        # /etc/udev/rules.d/99-boxflat.rules there: it answered "No udev
+        # rules detected" on 2026-12-29 although the host has the file.
+        # Binding the host's rules directory over the sandbox's puts it
+        # (and the host's other rules, Steam's own included) in view. Jovian
+        # defines this package (its own Steam build), so this extends that
+        # one: its fhsenv appends its own bwrap arguments after these.
+        package = lib.mkForce (pkgs.jovianPackages.steam.override (prev: {
+          extraBwrapArgs =
+            (prev.extraBwrapArgs or [])
+            ++ [
+              "--ro-bind /etc/udev/rules.d /etc/udev/rules.d"
+            ];
+        }));
+      };
     };
 
     services = {
