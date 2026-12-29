@@ -109,7 +109,7 @@
           sleep 2
           if [ "$(cat "$dir/status")" = connected ]; then
             case "$3" in
-              dp) if grep -q "^${dpMode}" "$dir/modes"; then return 0; fi ;;
+              dp) if [ "$(wc -c <"$dir/edid")" -gt 0 ] && grep -q "^${dpMode}" "$dir/modes"; then return 0; fi ;;
               *) if [ "$(wc -c <"$dir/edid")" -gt 0 ]; then return 0; fi ;;
             esac
           fi
@@ -183,7 +183,7 @@
           if on ${dp} 30 dp; then
             record sim
           else
-            log "the monitor did not report ${dpMode} within 30 s; both outputs off"
+            log "the monitor gave no EDID with ${dpMode} within 30 s; both outputs off"
             off ${dp}
             record idle
             exit 1
@@ -192,7 +192,7 @@
         rescue)
           off ${hdmi}
           if ! on ${dp} 20 dp; then
-            log "the monitor did not report ${dpMode}; DisplayPort left on anyway"
+            log "the monitor gave no EDID with ${dpMode}; DisplayPort left on anyway"
           fi
           record rescue
           ;;
