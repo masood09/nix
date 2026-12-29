@@ -13,7 +13,6 @@
 # item on the sim mode checklist in docs/inventory.org.
 {
   config,
-  lib,
   pkgs,
   ...
 }: let
@@ -34,24 +33,38 @@ in {
       ];
     };
 
-    programs = {
-      steam = {
-        # Boxflat runs inside Steam's FHS sandbox, where /etc is a tmpfs
-        # holding only Steam's own two udev rules, and it looks for
-        # /etc/udev/rules.d/99-boxflat.rules there: it answered "No udev
-        # rules detected" on 2026-12-29 although the host has the file.
-        # Binding the host's rules directory over the sandbox's puts it
-        # (and the host's other rules, Steam's own included) in view. Jovian
-        # defines this package (its own Steam build), so this extends that
-        # one: its fhsenv appends its own bwrap arguments after these.
-        package = lib.mkForce (pkgs.jovianPackages.steam.override (prev: {
-          extraBwrapArgs =
-            (prev.extraBwrapArgs or [])
-            ++ [
-              "--ro-bind /etc/udev/rules.d /etc/udev/rules.d"
-            ];
-        }));
-      };
+    nixpkgs = {
+      # Boxflat runs inside Steam's FHS sandbox, where /etc is a tmpfs holding
+      # only Steam's own two udev rules, and it looks for
+      # /etc/udev/rules.d/99-boxflat.rules there: it answered "No udev rules
+      # detected" on 2026-12-29 although the host has the file. Binding the
+      # host's rules directory over the sandbox's puts it (and the host's
+      # other rules, Steam's own included) in view.
+      #
+      # An overlay inside Jovian's package scope, not on pkgs.steam and not on
+      # programs.steam.package: Jovian does not touch pkgs.steam, it defines its
+      # own Steam in jovianPackages, and both its gamescope-session (the Steam
+      # Gaming Mode starts) and programs.steam.package take it from there.
+      # Overriding the module's package changed only the system's steam
+      # command, and an override of pkgs.steam changed nothing the session
+      # uses (both read from the running bwrap arguments and the session
+      # derivation). overrideScope rebuilds the scope with this Steam, so
+      # gamescope-session and steam-run pick it up. Jovian's overlay comes
+      # first (its module is imported first); its fhsenv appends its own bwrap
+      # arguments to these.
+      overlays = [
+        (_final: prev: {
+          jovianPackages = prev.jovianPackages.overrideScope (_self: super: {
+            steam = super.steam.override (old: {
+              extraBwrapArgs =
+                (old.extraBwrapArgs or [])
+                ++ [
+                  "--ro-bind /etc/udev/rules.d /etc/udev/rules.d"
+                ];
+            });
+          });
+        })
+      ];
     };
 
     services = {
