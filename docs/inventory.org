@@ -740,6 +740,34 @@ Defined in =nix/pkgs/= and auto-discovered.
   (session down, Strata up), following =binary_sensor.ixian_gaming= in Home
   Assistant on heartbeat. Gaming applies at once, inference after 2 min off;
   if Home Assistant cannot be read, the mode stays. Boot starts in inference.
+- *Modes:* three, and at most one display is on at a time. Inference (session
+  down, Strata up, both outputs off) is the default after boot, wake and any
+  mode ending. *Console mode* is the TV flow: the 8BitDo gesture (connect,
+  Start, Home) turns the HDMI output on, calls the Home Assistant webhook,
+  HA wakes the TV and puts the sync box on HDMI 3, and
+  =binary_sensor.ixian_gaming= starts the session on the TV; audio goes to
+  HDMI. *Sim mode* is local to ixian (no Home Assistant, no TV): holding any
+  two Moza R5 buttons for 2 s starts the session on the monitor, with audio
+  on the monitor, and the base staying off the bus for 30 s ends it. The
+  running mode wins: the other trigger is ignored and logged, and a game is
+  never killed for it. A session that starts three times in five minutes
+  (a crash loop) is stopped and DisplayPort is left on.
+- *Display rule:* =display-output <mode>= (as root) forces the connector
+  status; the table is what each state leaves on.
+
+  | State                        | DisplayPort (DP-2)        | HDMI (HDMI-A-1)    |
+  |------------------------------+---------------------------+--------------------|
+  | Boot, until startup finished | on                        | off                |
+  | Wake, idle, inference        | off                       | off                |
+  | Console mode                 | off                       | on, 3840x2160 60 Hz |
+  | Sim mode                     | on, 2560x1440 144 Hz      | off                |
+
+  Refresh rates are kernel command-line modes (=video=DP-2:2560x1440@144=,
+  =video=HDMI-A-1:3840x2160@60d=; the =d= keeps HDMI off from boot). VRR is
+  off until the monitor has been tried at 144 Hz. To get a picture back over
+  SSH: =sudo display-output rescue --force= (DisplayPort) or
+  =sudo display-output console --force= (HDMI); =display-output status= shows
+  both connectors.
 - *Console User:* voyageonwheels (uid 1002) — gaming account, no sudo, no SSH
 - *Admin User:* masoodahmed — wheel (sudo needs the ixian-specific password), SSH-only admin
 - *Tailnet:* Headscale node =100.64.0.2=; LiteLLM on mentat reaches model-router over it
@@ -748,7 +776,10 @@ Defined in =nix/pkgs/= and auto-discovered.
 
 | Service    | Notes                                                    |
 |------------+----------------------------------------------------------|
-| console-mode | Gaming/inference controller; polls Home Assistant, holds Strata via =/run/console-mode/gaming= |
+| console-mode | Mode controller (inference, console, sim): polls Home Assistant for console mode, watches =/run/sim-wake/active= for sim mode, switches the outputs, holds Strata via =/run/console-mode/gaming= (mode in =/run/console-mode/mode=) |
+| display-output | Root helper and =display-output@<mode>= units: forces the DP-2 and HDMI-A-1 connector status so one output is on; also at the end of startup and after a resume |
+| sim-wake   | Listens to the Moza R5: two buttons held 2 s start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
+| controller-wake | 8BitDo gesture: turns HDMI on, calls the Home Assistant webhook; ignored while sim mode runs |
 | model-router | Proxy in front of Strata (IQ3_XXS), turning the speed projection on for =-uncensored= names; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
 | Strata     | Local LLM inference on localhost:8916, behind model-router; inference mode only |
 | Tailscale  | Headscale node =100.64.0.2=                              |
@@ -760,6 +791,38 @@ Defined in =nix/pkgs/= and auto-discovered.
 | steam        | Gamescope session (-e), Steam -tenfoot       |
 | amdgpu_top   | AMD GPU/VRAM telemetry                       |
 | nvtop        | AMD variant (GPU/process monitor)            |
+| boxflat      | Moza base settings; add it to Steam as a non-Steam game (no desktop) |
+
+**** Sim mode test checklist (ixian)
+
+Written 2026-12-29 with the code; none of the live items has been run end to
+end. Tick them off after the first deploy.
+
+- [ ] Boot: monitor shows the console; after startup both outputs go dark
+  (=display-output status= reads both disconnected).
+- [ ] Wheelbase off then on while ixian is suspended: it wakes (hub wakeup flag
+  is on; the base may not wake it - if not, say so here).
+- [ ] Hold two paddles for 2 s: monitor shows Gaming Mode at 1440p 144 Hz, TV and
+  sync box unchanged, audio on the monitor (=wpctl status= default sink).
+- [ ] Switch the base off: session ends after about 30 s, ixian suspends as after
+  console mode. A USB dropout under 30 s does not end a race.
+- [ ] Controller gesture while sim runs: ignored (=journalctl -u controller-wake=),
+  the TV does not turn on.
+- [ ] Controller gesture while idle: TV wakes, HDMI output comes on, console mode
+  starts on the TV at 3840x2160 60 Hz, audio on HDMI, the pot lights follow the
+  game. Monitor stays dark.
+- [ ] Wheel gesture while console mode runs: ignored (=journalctl -u sim-wake=).
+- [ ] =binary_sensor.ixian_gaming= still on when sim mode ends: console mode takes
+  over on the TV.
+- [ ] Suspend and wake with both outputs off: both stay off after the resume
+  (=display-output-resume=); Strata comes back; idle GPU power is not higher.
+- [ ] Monitor off or unplugged when sim is requested: the unit gives up after 30 s
+  with both outputs off and the mode retries.
+- [ ] Force feedback in ACC.
+- [ ] VRR on the monitor at 144 Hz (Steam's switch): decide and, if it holds,
+  turn it on.
+- Roll back: =sudo display-output rescue --force= for a picture, then
+  =git revert= the branch and deploy; the old controller needs no new units.
 
 ** macOS Machines
 *** work-okta
