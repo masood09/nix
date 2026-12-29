@@ -1,0 +1,329 @@
+# Display outputs — at most one of ixian's two displays is on at a time.
+#
+#   state                 DisplayPort (monitor)   HDMI (TV, through the sync box)
+#   boot, until startup   on                      off
+#   idle, wake, inference off                     off
+#   console mode          off                     on, 3840x2160 60 Hz
+#   sim mode              on, 2560x1440 144 Hz    off
+#
+# "Off" is the kernel's forced connector status: amdgpu then reports the
+# connector disconnected whether or not the display is powered, so Gamescope
+# only ever sees the output a mode wants. `display-output <mode>` does the
+# switching as root; units start it through the template below, and polkit
+# lets the controller-wake listener start the console-early one (console-mode's own
+# module grants it the rest). The session is never running while it switches
+# (it refuses), and it waits for the wanted output to report connected with
+# its full modes. Measured on 2026-12-29: after a connector is forced off, the
+# first `detect` reports connected with only fallback modes, and a second one
+# brings the real list back, so the wait re-asks every 2 s.
+#
+# Refresh rates are the kernel's command-line modes (video=), which survive
+# the connector being re-probed: DP-2 at 144 Hz and the TV's 3840x2160 at
+# 60 Hz (its mode in Gamescope's log). The "d" on the HDMI parameter is what
+# keeps that output off from boot until the startup unit runs. VRR stays off
+# until the monitor has been tried at 144 Hz (Steam's own switch).
+#
+# From a shell, to get a picture back:
+#   sudo display-output rescue --force   (DisplayPort on, HDMI off)
+#   sudo display-output console --force  (HDMI on, DisplayPort off)
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
+  dp = "DP-2";
+  hdmi = "HDMI-A-1";
+  dpMode = "2560x1440";
+  marker = config.homelab.services.strata.holdFile;
+  stateDir = "/run/display-output";
+
+  displayOutput = pkgs.writeShellApplication {
+    name = "display-output";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.systemd
+    ];
+    text = ''
+      mode="''${1:-status}"
+      force=""
+      if_idle=""
+      case "''${2:-}" in
+        --force) force=yes ;;
+        --if-idle) if_idle=yes ;;
+        "") ;;
+        *) echo "usage: display-output idle|console|console-early|sim|rescue|status [--force|--if-idle]" >&2; exit 2 ;;
+      esac
+      state_file=${lib.escapeShellArg "${stateDir}/state"}
+
+      log() { echo "display-output: $*" >&2; }
+
+      # Connectors are found by name: the card number can change.
+      connector() {
+        local dir
+        for dir in /sys/class/drm/card*-"$1"; do
+          if [ -d "$dir" ]; then
+            echo "$dir"
+            return 0
+          fi
+        done
+        log "no connector $1"
+        return 1
+      }
+
+      record() {
+        mkdir -p ${lib.escapeShellArg stateDir}
+        chmod 0755 ${lib.escapeShellArg stateDir}
+        printf '%s %s\n' "$1" "$(date +%s)" >"$state_file.tmp"
+        chmod 0644 "$state_file.tmp"
+        mv "$state_file.tmp" "$state_file"
+      }
+
+      current() {
+        if [ -r "$state_file" ]; then
+          cut -d' ' -f1 "$state_file"
+        else
+          echo none
+        fi
+      }
+
+      off() {
+        echo off >"$(connector "$1")/status"
+      }
+
+      # $1 connector, $2 seconds to wait, $3 dp or hdmi (what "ready" means).
+      on() {
+        local dir end
+        dir="$(connector "$1")"
+        end=$(($(date +%s) + $2))
+        while :; do
+          echo detect >"$dir/status"
+          sleep 2
+          if [ "$(cat "$dir/status")" = connected ]; then
+            case "$3" in
+              dp) if grep -q "^${dpMode}" "$dir/modes"; then return 0; fi ;;
+              *) if [ "$(wc -c <"$dir/edid")" -gt 0 ]; then return 0; fi ;;
+            esac
+          fi
+          if [ "$(date +%s)" -ge "$end" ]; then
+            return 1
+          fi
+        done
+      }
+
+      case "$mode" in
+        status)
+          for name in ${dp} ${hdmi}; do
+            dir="$(connector "$name")"
+            echo "$name: $(cat "$dir/status") edid=$(wc -c <"$dir/edid") enabled=$(cat "$dir/enabled")"
+          done
+          echo "last mode: $(current)"
+          exit 0
+          ;;
+        idle | console | console-early | sim | rescue) ;;
+        *)
+          echo "usage: display-output idle|console|console-early|sim|rescue|status [--force|--if-idle]" >&2
+          exit 2
+          ;;
+      esac
+
+      # After a boot or a resume: leave a running session's outputs alone.
+      if [ -n "$if_idle" ] && [ -e ${lib.escapeShellArg marker} ]; then
+        log "a mode is running; leaving the outputs alone"
+        exit 0
+      fi
+
+      # Never while Gamescope runs: it would lose its output. The same mode
+      # again is a no-op, so a restarted controller can re-assert it.
+      if [ -z "$force" ] && systemctl is-active --quiet display-manager.service; then
+        if [ "$(current)" = "$mode" ]; then
+          log "the session is running and already on $mode"
+          exit 0
+        fi
+        log "refusing to switch to $mode while the session runs"
+        exit 3
+      fi
+
+      case "$mode" in
+        idle)
+          off ${hdmi}
+          off ${dp}
+          record idle
+          ;;
+        console)
+          off ${dp}
+          if on ${hdmi} 90 hdmi; then
+            record console
+          else
+            log "the TV did not report connected within 90 s; both outputs off"
+            off ${hdmi}
+            record idle
+            exit 1
+          fi
+          ;;
+        console-early)
+          # The controller gesture, before Home Assistant is asked to wake the
+          # TV: HDMI has to be probing for the sync box to find a live input
+          # 3, but the TV is not on yet, so nothing is waited for here.
+          # console-mode's own console switch (once the sensor is on) waits.
+          off ${dp}
+          echo detect >"$(connector ${hdmi})/status"
+          record console
+          ;;
+        sim)
+          off ${hdmi}
+          if on ${dp} 30 dp; then
+            record sim
+          else
+            log "the monitor did not report ${dpMode} within 30 s; both outputs off"
+            off ${dp}
+            record idle
+            exit 1
+          fi
+          ;;
+        rescue)
+          off ${hdmi}
+          if ! on ${dp} 20 dp; then
+            log "the monitor did not report ${dpMode}; DisplayPort left on anyway"
+          fi
+          record rescue
+          ;;
+      esac
+      log "outputs: $mode"
+    '';
+  };
+
+  # Sets the default sink to the display that is on. Both displays' audio
+  # sinks exist whatever the connector status says (the kernel keeps the ELD
+  # of a forced-off output, measured 2026-12-29), so the choice is explicit:
+  # the monitor's sink names it ("[27Q-11]"), the TV's is the other HDMI/DP
+  # one. It waits for the sink, since the session's PipeWire is starting.
+  audioDefault = pkgs.writeShellApplication {
+    name = "audio-default";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gawk
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.wireplumber
+    ];
+    text = ''
+      mode="$(cat /run/console-mode/mode 2>/dev/null || echo console)"
+      pick() {
+        wpctl status 2>/dev/null |
+          awk '/Sinks:/{s=1;next} /Sources:/{s=0} s' |
+          { grep -E "$1" || true; } |
+          { grep -vE "$2" || true; } |
+          head -n1 |
+          sed -E 's/^[^0-9]*([0-9]+)\..*/\1/'
+      }
+      for _ in $(seq 1 20); do
+        if [ "$mode" = sim ]; then
+          id="$(pick '27Q-11' '^never$')"
+        else
+          id="$(pick 'HDMI/DP' '27Q-11')"
+        fi
+        if [ -n "$id" ]; then
+          wpctl set-default "$id"
+          echo "audio-default: $mode mode, default sink $id"
+          exit 0
+        fi
+        sleep 1
+      done
+      echo "audio-default: no sink for $mode mode within 20 s; left as it is" >&2
+    '';
+  };
+
+  # Which units each unprivileged service may start. console-mode's own
+  # entries come from its module.
+  startable = {
+    controller-wake = ["console-early"];
+  };
+in {
+  config = {
+    boot = {
+      kernelParams = [
+        "video=${dp}:${dpMode}@144"
+        "video=${hdmi}:3840x2160@60d"
+      ];
+    };
+
+    environment = {
+      systemPackages = [displayOutput];
+
+      etc = {
+        # Sourced by Jovian's gamescope-session just after PATH is set, before
+        # Gamescope and Steam start: the default sink follows the display that
+        # is on (the monitor's speakers/headphones in sim mode, the TV
+        # otherwise). Steam does not switch devices itself
+        # (STEAM_DISABLE_AUDIO_DEVICE_SWITCHING=1 in Jovian's session).
+        "jovian/gamescope-session/pre-start" = {
+          text = ''
+            ${lib.getExe audioDefault} || true
+          '';
+        };
+      };
+    };
+
+    systemd = {
+      services = {
+        "display-output@" = {
+          description = "Switch ixian's display outputs for the %i mode";
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${lib.getExe displayOutput} %i";
+            TimeoutStartSec = 150;
+          };
+        };
+
+        # Boot leaves DisplayPort on (HDMI is off from the command line); this
+        # runs once startup is done. A startup that fails or drops to
+        # emergency mode never reaches it, so the monitor stays on.
+        display-output-startup = {
+          description = "Both display outputs off once startup has finished";
+          wantedBy = ["multi-user.target"];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${lib.getExe displayOutput} idle --if-idle";
+          };
+        };
+
+        # The forced status may not survive suspend, so re-assert idle on
+        # resume (a mode never suspends, so the guard rarely matters).
+        display-output-resume = {
+          description = "Both display outputs off after a resume";
+          wantedBy = ["post-resume.target"];
+          after = ["post-resume.target"];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${lib.getExe displayOutput} idle --if-idle";
+          };
+        };
+      };
+    };
+
+    security = {
+      polkit = {
+        extraConfig = ''
+          // ixian: which units each service may start (display-output@<mode>).
+          // See machines/ixian/_display-output.nix.
+          polkit.addRule(function (action, subject) {
+            var allowed = ${builtins.toJSON startable};
+            var modes = allowed[subject.user];
+            if (action.id == "org.freedesktop.systemd1.manage-units" &&
+                action.lookup("verb") == "start" &&
+                modes !== undefined) {
+              for (var i = 0; i < modes.length; i++) {
+                if (action.lookup("unit") == "display-output@" + modes[i] + ".service") {
+                  return polkit.Result.YES;
+                }
+              }
+            }
+          });
+        '';
+      };
+    };
+  };
+}

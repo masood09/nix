@@ -10,10 +10,12 @@
     ./hardware-configuration.nix
     ./_config.nix
     ./_controller-wake.nix
+    ./_display-output.nix
     ./_game-state.nix
     ./_gamectl.nix
     ./_networking.nix
     ./_secrets.nix
+    ./_sim-wake.nix
     ./_suspend.nix
     ./_users.nix
 
