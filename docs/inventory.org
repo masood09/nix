@@ -776,7 +776,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 
 | Service    | Notes                                                    |
 |------------+----------------------------------------------------------|
-| console-mode | Mode controller (inference, console, sim): polls Home Assistant for console mode, watches =/run/sim-wake/active= for sim mode, switches the outputs, holds Strata via =/run/console-mode/gaming= (mode in =/run/console-mode/mode=) |
+| console-mode | Mode controller (inference, console, sim): polls Home Assistant for console mode, watches =/run/console-mode/sim= for sim mode, switches the outputs, holds Strata via =/run/console-mode/gaming= (mode in =/run/console-mode/mode=) |
 | display-output | Root helper and =display-output@<mode>= units: forces the DP-2 and HDMI-A-1 connector status so one output is on; also at the end of startup and after a resume |
 | sim-wake   | Listens to the Moza R5: taps of buttons 301, 300, 643 in order start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
 | controller-wake | 8BitDo gesture: turns HDMI on, calls the Home Assistant webhook; ignored while sim mode runs |

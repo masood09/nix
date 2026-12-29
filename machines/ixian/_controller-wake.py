@@ -57,7 +57,7 @@ def node_id(path):
 
 def sim_running():
     """True while sim mode runs: the gesture must not change the TV then."""
-    if os.path.exists(os.environ.get("SIM_ACTIVE", "/run/sim-wake/active")):
+    if os.path.exists(os.environ.get("SIM_ACTIVE", "/run/console-mode/sim")):
         return True
     try:
         with open("/run/console-mode/mode") as f:

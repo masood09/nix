@@ -222,7 +222,7 @@ in {
           # A Steam session that starts three times in five minutes is a crash
           # loop: stop it and leave DisplayPort on for a look at the logs.
           sim = {
-            requestFile = "/run/sim-wake/active";
+            requestFile = "/run/console-mode/sim";
           };
 
           outputs = {

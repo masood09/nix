@@ -92,7 +92,7 @@ in {
             requestFile = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               default = null;
-              example = "/run/sim-wake/active";
+              example = "/run/console-mode/sim";
               description = ''
                 A file whose existence means "sim mode": the Steam session runs
                 whatever Home Assistant says, and Home Assistant's "off" never

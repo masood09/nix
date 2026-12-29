@@ -1,7 +1,7 @@
 # Sim wake — starts sim mode from the Moza R5 wheelbase.
 #
 # Tap three wheel buttons in order (codes 301, 300, 643) and a listener (_sim-wake.py,
-# whose header has the rules) creates /run/sim-wake/active. console-mode sees
+# whose header has the rules) creates /run/console-mode/sim. console-mode sees
 # the file and runs the Steam session on the monitor with the TV output off
 # (see _display-output.nix); it never touches Home Assistant or the TV. When
 # the wheelbase is switched off and stays gone for 30 seconds the listener
@@ -54,13 +54,19 @@ in {
             Restart = "always";
             RestartSec = 5;
 
-            DynamicUser = true;
+            # Not a DynamicUser: its runtime directory is a symlink into
+            # /run/private, which only root can enter, so console-mode never
+            # saw the file (found on the host on 2026-12-29). It runs as
+            # console-mode's own user and writes into that unit's directory,
+            # where console-mode and controller-wake already read.
+            User = "console-mode";
+            Group = "console-mode";
             # /dev/input/event* nodes are root:input 0660.
             SupplementaryGroups = ["input"];
-            # console-mode reads the file it creates, so the directory is
-            # world-readable, and a restart of this unit (a deploy) keeps it:
-            # removing it would end a race.
-            RuntimeDirectory = "sim-wake";
+            # The same directory console-mode declares, with the same
+            # settings: a restart of either unit (a deploy) keeps the request
+            # file, since removing it would end a race.
+            RuntimeDirectory = "console-mode";
             RuntimeDirectoryMode = "0755";
             RuntimeDirectoryPreserve = "yes";
 

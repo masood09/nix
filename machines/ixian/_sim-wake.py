@@ -29,7 +29,7 @@ import sys
 import time
 
 PATTERN = os.environ.get("SIM_WAKE_PATTERN", "/dev/input/by-id/*MOZA_R5_Base*event-joystick")
-ACTIVE = os.environ.get("SIM_WAKE_ACTIVE", "/run/sim-wake/active")
+ACTIVE = os.environ.get("SIM_WAKE_ACTIVE", "/run/console-mode/sim")
 CONSOLE_DIR = os.environ.get("SIM_WAKE_CONSOLE_DIR", "/run/console-mode")
 SEQUENCE = [int(code) for code in os.environ.get("SIM_WAKE_SEQUENCE", "301,300,643").split(",")]
 STEP = float(os.environ.get("SIM_WAKE_STEP", "2.0"))  # seconds allowed between taps
