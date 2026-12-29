@@ -1,0 +1,14 @@
+# Deleted: streaming apps that go unused, and a sideloading helper. They can be
+# installed again from the Play Store.
+ar.tvplayer.tv
+com.amazon.amazonvideo.livingroom
+com.amazon.music.tv
+com.esaba.downloader
+com.google.android.play.games
+com.google.android.speech.pumpkin
+com.google.android.videos
+com.google.android.youtube.tv
+com.google.android.youtube.tvmusic
+com.netflix.ninja
+com.plexapp.android
+com.plexapp.mediaserver.smb

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="window" id="1190">
+	<defaultcontrol always="true">9200</defaultcontrol>
+	<backgroundcolor>background</backgroundcolor>
+	<controls>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<texture>special://skin/extras/backgrounds/primary.jpg</texture>
+		</control>
+		<!-- The faint artwork must not mix with the wallpaper. -->
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<texture colordiffuse="background">colors/white.png</texture>
+			<visible>!String.IsEmpty(Container(9200).ListItem.Art(backdrop))</visible>
+		</control>
+		<control type="image">
+			<include>FullScreenDimensions</include>
+			<aspectratio>scale</aspectratio>
+			<fadetime>400</fadetime>
+			<texture background="true" colordiffuse="60FFFFFF">$INFO[Container(9200).ListItem.Art(backdrop)]</texture>
+			<visible>!Player.HasVideo + true + !String.IsEmpty(Container(9200).ListItem.Art(backdrop))</visible>
+		</control>
+		<include content="MelangeWall">
+			<param name="up" value="9002"/><param name="back" value="SetFocus(9002)"/><param name="sort" value=""/>
+			<param name="left" value="SetFocus(9100)"/>
+			<param name="content" value="$INFO[Container(9100).ListItem.Property(path)]"/>
+		</include>
+		<include content="MelangeBar"><param name="down" value="9200"/></include>
+		<include content="MelangeRailCard"><param name="id" value="9100"/><param name="top" value="348"/><param name="height" value="384"/></include>
+		<control type="list" id="9100">
+			<left>14</left><top>372</top><width>560</width><height>336</height>
+			<orientation>vertical</orientation>
+			<onleft>noop</onleft>
+			<onright>SetFocus(9200)</onright>
+			<onback>SetFocus(9200)</onback>
+			<include content="MelangeRailTabs"><param name="id" value="9100"/></include>
+			<content>
+				<item><label>Recently Added</label><property name="icon">added</property><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.melange/?row=added</property></item>
+				<item><label>$LOCALIZE[342]</label><property name="icon">movies</property><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.melange/?row=all-movies</property></item>
+				<item><label>TV Shows</label><property name="icon">shows</property><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.melange/?row=all-shows</property></item>
+				<item><label>$LOCALIZE[16101]</label><property name="icon">unwatched</property><onclick>SetFocus(9200)</onclick><property name="path">plugin://plugin.video.melange/?row=unwatched</property></item>
+			</content>
+		</control>
+	</controls>
+</window>

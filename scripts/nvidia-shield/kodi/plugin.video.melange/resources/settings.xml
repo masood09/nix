@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<settings version="1">
+  <section id="plugin.video.melange">
+    <category id="seerr" label="Seerr">
+      <group id="1">
+        <setting id="url" type="string" label="Address">
+          <level>0</level>
+          <default></default>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="edit" format="string"><heading>Address</heading></control>
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>

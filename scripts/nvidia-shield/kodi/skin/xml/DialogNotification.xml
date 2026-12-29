@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every toast, Kodi's own and the add-ons', in the skin's colours. -->
+<window>
+	<zorder>3</zorder>
+	<controls>
+		<control type="group">
+			<depth>DepthMax</depth>
+			<top>60</top>
+			<right>60</right>
+			<width>640</width>
+			<include>OpenClose_Right</include>
+			<visible>String.IsEmpty(Window(Home).Property(script.cinemavision.running))</visible>
+			<control type="image">
+				<width>640</width>
+				<height>140</height>
+				<texture border="20">melange/toast.png</texture>
+			</control>
+			<control type="image" id="400">
+				<left>28</left>
+				<top>30</top>
+				<width>80</width>
+				<height>80</height>
+				<aspectratio>keep</aspectratio>
+			</control>
+			<control type="fadelabel" id="401">
+				<left>136</left>
+				<top>28</top>
+				<width>476</width>
+				<height>36</height>
+				<font>font37</font>
+				<textcolor>FFFABD2F</textcolor>
+				<aligny>center</aligny>
+				<scrollout>false</scrollout>
+				<pauseatend>2000</pauseatend>
+			</control>
+			<control type="fadelabel" id="402">
+				<left>136</left>
+				<top>68</top>
+				<width>476</width>
+				<height>44</height>
+				<font>font27_narrow</font>
+				<textcolor>FFEBDBB2</textcolor>
+				<aligny>center</aligny>
+				<scrollout>false</scrollout>
+				<pauseatend>2000</pauseatend>
+			</control>
+		</control>
+	</controls>
+</window>

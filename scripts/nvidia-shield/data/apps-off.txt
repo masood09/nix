@@ -1,0 +1,52 @@
+# Came with the Shield or its setup, so switched off instead of deleted. Google's home
+# screen is not here: restore.sh switches it off itself, once Projectivy can take over.
+
+com.google.android.tvrecommendations
+
+# Voice search, casting, live channels and other Google extras
+com.google.android.katniss
+com.google.android.apps.mediashell
+com.google.android.apps.nbu.smartconnect.tv
+com.google.android.tv
+com.google.android.feedback
+com.google.android.partnersetup
+com.google.android.syncadapters.calendar
+com.google.android.marvin.talkback
+com.google.android.tts
+
+# Android extras
+com.android.hotwordenrollment.okgoogle
+com.android.hotwordenrollment.xgoogle
+com.android.printspooler
+com.android.dreams.basic
+com.android.gallery3d
+com.android.bluetoothmidiservice
+com.android.providers.calendar
+
+# Prime Video's helper
+com.amazon.amazonvideo.livingroom.nvidia
+
+# NVIDIA: games, statistics, messaging, file sharing, test tools. Without ota the
+# Shield gets no system updates.
+com.nvidia.tegrazone3
+com.nvidia.stats
+com.nvidia.feedback
+com.nvidia.shield.ask
+com.nvidia.app.messaging
+com.nvidia.nvgamecast
+com.nvidia.hotwordsetup
+com.nvidia.shield.beta
+com.nvidia.shieldbeta
+com.nvidia.diagtools
+com.nvidia.developerwidget
+com.nvidia.inputviewer
+com.nvidia.tegraprofiler.security
+com.nvidia.bluetooth.ps3usbpairer
+com.nvidia.shield.smbserver
+com.nvidia.shield.welcome
+com.nvidia.shield.registration
+com.nvidia.shield.nas
+com.nvidia.shield.smbauth
+com.nvidia.factorysyschecker
+com.nvidia.ota
+com.nvidia.NvCPLUpdater
