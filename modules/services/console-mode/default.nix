@@ -68,6 +68,7 @@
     name = "console-mode";
     runtimeInputs = [
       pkgs.coreutils
+      pkgs.gawk
       pkgs.curl
       pkgs.jq
       pkgs.systemd
@@ -162,7 +163,7 @@
         local now id t kept=()
         [ "$crash_count" -gt 0 ] || return 1
         now="$(date +%s)"
-        for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk -v u="$session_user" '$3 == u { print $1 }'); do
+        for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk -v u="$session_user" '$3 == u && $6 == "user" { print $1 }'); do
           case "$known_sessions" in
             *" $id "*) ;;
             *)
