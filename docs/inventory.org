@@ -741,7 +741,7 @@ Defined in =nix/pkgs/= and auto-discovered.
   Assistant on heartbeat. Gaming applies at once, inference after 2 min off;
   if Home Assistant cannot be read, the mode stays. Boot starts in inference.
 - *Modes:* three, and at most one display is on at a time. Inference (session
-  down, Strata up, both outputs off) is the default after boot, wake and any
+  down, Strata up, TV output off, DisplayPort left to the kernel) is the default after boot, wake and any
   mode ending. *Console mode* is the TV flow: the 8BitDo gesture (connect,
   Start, Home) turns the HDMI output on, calls the Home Assistant webhook,
   HA wakes the TV and puts the sync box on HDMI 3, and
@@ -758,7 +758,7 @@ Defined in =nix/pkgs/= and auto-discovered.
   | State                        | DisplayPort (DP-2)        | HDMI (HDMI-A-1)    |
   |------------------------------+---------------------------+--------------------|
   | Boot, until startup finished | on                        | off                |
-  | Wake, idle, inference        | off                       | off                |
+  | Wake, idle, inference        | left to the kernel        | off                |
   | Console mode                 | off                       | on, 3840x2160 60 Hz |
   | Sim mode                     | on, 2560x1440 144 Hz      | off                |
 
@@ -804,8 +804,8 @@ Defined in =nix/pkgs/= and auto-discovered.
 Written 2026-12-29 with the code; none of the live items has been run end to
 end. Tick them off after the first deploy.
 
-- [ ] Boot: monitor shows the console; after startup both outputs go dark
-  (=display-output status= reads both disconnected).
+- [ ] Boot: monitor shows the console; after startup the TV output is off and
+  DisplayPort stays as the kernel has it (=display-output status=).
 - [ ] Wheelbase off then on while ixian is suspended: it wakes (hub wakeup flag
   is on; the base may not wake it - if not, say so here).
 - [ ] Tap buttons 301, 300, 643 in order, each within 2 s of the last: monitor shows Gaming Mode at 1440p 144 Hz, TV and
@@ -820,10 +820,11 @@ end. Tick them off after the first deploy.
 - [ ] Wheel gesture while console mode runs: ignored (=journalctl -u sim-wake=).
 - [ ] =binary_sensor.ixian_gaming= still on when sim mode ends: console mode takes
   over on the TV.
-- [ ] Suspend and wake with both outputs off: both stay off after the resume
-  (=display-output-resume=); Strata comes back; idle GPU power is not higher.
+- [ ] Suspend and wake (several minutes asleep): the monitor still answers at the
+  resume (a forced-off DisplayPort did not on 2026-12-29: no EDID, no sim mode),
+  the TV output stays off (=display-output-resume=), and sim mode starts.
 - [ ] Monitor off or unplugged when sim is requested: the unit gives up after 30 s
-  with both outputs off and the mode retries.
+  with the TV off and DisplayPort left to the kernel, and the mode retries.
 - [ ] Wheel nav: in Gaming Mode's menus the D-pad moves, A selects, B goes back; inside a game the same buttons do nothing extra. Home (Shift+Tab) opens Steam's menu and Menu (F9) the options. X and Y (290, 291) can be mapped through =WHEEL_NAV_MAP=.
 - [ ] Force feedback in ACC.
 - [ ] VRR on the monitor at 144 Hz (Steam's switch): decide and, if it holds,

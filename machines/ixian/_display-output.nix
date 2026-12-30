@@ -2,13 +2,18 @@
 #
 #   state                 DisplayPort (monitor)   HDMI (TV, through the sync box)
 #   boot, until startup   on                      off
-#   idle, wake, inference off                     off
+#   idle, wake, inference left to the kernel      off
 #   console mode          off                     on, 3840x2160 60 Hz
 #   sim mode              on, 2560x1440 144 Hz    off
 #
 # "Off" is the kernel's forced connector status: amdgpu then reports the
 # connector disconnected whether or not the display is powered, so Gamescope
-# only ever sees the output a mode wants. `display-output <mode>` does the
+# only ever sees the output a mode wants. Idle forces only the TV off and
+# leaves DisplayPort as the kernel has it: with the monitor's output forced off
+# at idle, the monitor did not come back after a suspend (its EDID read failed
+# at the resume and never recovered, 2026-12-29), so DisplayPort is only forced
+# off while console mode shows the TV. Whether forcing it was the cause is not
+# established; it is what idle no longer does. `display-output <mode>` does the
 # switching as root; units start it through the template below, and polkit
 # lets the controller-wake listener start the console-early one (console-mode's own
 # module grants it the rest). The session is never running while it switches
@@ -99,6 +104,17 @@
         echo off >"$(connector "$1")/status"
       }
 
+      # Hands a connector back to the kernel: ends a forced status and does
+      # nothing if it was not forced, so no detect is provoked for nothing.
+      release() {
+        local f
+        f="$(printf '%s\n' /sys/kernel/debug/dri/*/"$1"/force | head -n 1)"
+        if [ -r "$f" ] && [ "$(cat "$f")" = unspecified ]; then
+          return 0
+        fi
+        echo detect >"$(connector "$1")/status"
+      }
+
       # $1 connector, $2 seconds to wait, $3 dp or hdmi (what "ready" means).
       on() {
         local dir end
@@ -155,7 +171,7 @@
       case "$mode" in
         idle)
           off ${hdmi}
-          off ${dp}
+          release ${dp}
           record idle
           ;;
         console)
@@ -163,8 +179,9 @@
           if on ${hdmi} 90 hdmi; then
             record console
           else
-            log "the TV did not report connected within 90 s; both outputs off"
+            log "the TV did not report connected within 90 s; TV off, DisplayPort back to the kernel"
             off ${hdmi}
+            release ${dp}
             record idle
             exit 1
           fi
@@ -183,8 +200,8 @@
           if on ${dp} 30 dp; then
             record sim
           else
-            log "the monitor gave no EDID with ${dpMode} within 30 s; both outputs off"
-            off ${dp}
+            log "the monitor gave no EDID with ${dpMode} within 30 s; TV off, DisplayPort left to the kernel"
+            release ${dp}
             record idle
             exit 1
           fi
@@ -324,10 +341,10 @@ in {
         };
 
         # Boot leaves DisplayPort on (HDMI is off from the command line); this
-        # runs once startup is done. A startup that fails or drops to
-        # emergency mode never reaches it, so the monitor stays on.
+        # runs once startup is done and keeps HDMI off, leaving DisplayPort as
+        # it is.
         display-output-startup = {
-          description = "Both display outputs off once startup has finished";
+          description = "TV output off once startup has finished";
           wantedBy = ["multi-user.target"];
           serviceConfig = {
             Type = "oneshot";
@@ -339,7 +356,7 @@ in {
         # The forced status may not survive suspend, so re-assert idle on
         # resume (a mode never suspends, so the guard rarely matters).
         display-output-resume = {
-          description = "Both display outputs off after a resume";
+          description = "TV output off after a resume";
           wantedBy = ["post-resume.target"];
           after = ["post-resume.target"];
           serviceConfig = {
