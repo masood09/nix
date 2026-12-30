@@ -8,6 +8,10 @@ Steam session on the monitor. When the wheelbase leaves USB (it was switched
 off) and stays gone for GRACE seconds, the listener removes ACTIVE and the mode
 ends. A shorter dropout, a USB hiccup mid-race, changes nothing.
 
+While the Pit House VM runs (AWAY_FLAG exists) the base is away on purpose and
+its absence does not end sim mode; the grace period counts from when the flag
+goes.
+
 The running mode wins: while console mode runs (its mode file says console,
 or the marker exists with no mode file) a gesture is logged and ignored, so
 the listener never takes the display from a running game. ACTIVE is never
@@ -31,6 +35,9 @@ import time
 PATTERN = os.environ.get("SIM_WAKE_PATTERN", "/dev/input/by-id/*MOZA_R5_Base*event-joystick")
 ACTIVE = os.environ.get("SIM_WAKE_ACTIVE", "/run/console-mode/sim")
 CONSOLE_DIR = os.environ.get("SIM_WAKE_CONSOLE_DIR", "/run/console-mode")
+# While the Pit House VM runs it owns the wheel, so the base is gone from Linux
+# on purpose: its disappearance must not end sim mode (see _moza-vm.nix).
+AWAY_FLAG = os.environ.get("SIM_WAKE_AWAY_FLAG", "/run/moza-vm/active")
 SEQUENCE = [int(code) for code in os.environ.get("SIM_WAKE_SEQUENCE", "301,300,643").split(",")]
 STEP = float(os.environ.get("SIM_WAKE_STEP", "2.0"))  # seconds allowed between taps
 GRACE = float(os.environ.get("SIM_WAKE_GRACE", "30.0"))  # seconds the base may be gone
@@ -168,8 +175,12 @@ def main():
                     log(f"{os.path.basename(wheel.path)}: connected; tap {sequence}")
                 gone_since = None
             elif gone_since is not None and now - gone_since >= GRACE and os.path.exists(ACTIVE):
-                log(f"wheelbase gone for {now - gone_since:.0f}s: ending sim mode")
-                set_active(False)
+                if os.path.exists(AWAY_FLAG):
+                    # The Pit House VM has the wheel; start counting again when it is back.
+                    gone_since = now
+                else:
+                    log(f"wheelbase gone for {now - gone_since:.0f}s: ending sim mode")
+                    set_active(False)
             time.sleep(TICK)
             continue
 
