@@ -66,7 +66,7 @@
   # to add a non-Steam game, and Boxflat (the wheelbase's settings app, see
   # _sim-wake.nix) needs one. The path is fixed for the same id-stability
   # reason as --wrapper.
-  gamectlBase = "${gamectlSteam} --library /srv/media-games/Linux --games /srv/models/games --tool Boxflat=/run/current-system/sw/bin/boxflat --user ${gamingUser} --wrapper /run/current-system/sw/bin/gamectl --proton ${protonGe}/proton --runtime ${steamRun}/bin/steam-run --sgdb-key-file ${config.sops.secrets."gamectl/steamgriddb-key".path}";
+  gamectlBase = "${gamectlSteam} --library /srv/media-games/Linux --games /srv/models/games --tool Boxflat=/run/current-system/sw/bin/boxflat --tool \"Pit House=/run/current-system/sw/bin/moza-vm-tile\" --user ${gamingUser} --wrapper /run/current-system/sw/bin/gamectl --proton ${protonGe}/proton --runtime ${steamRun}/bin/steam-run --sgdb-key-file ${config.sops.secrets."gamectl/steamgriddb-key".path}";
   steamSync = "${gamectlBase} steam";
 
   # Stage-and-unpack engine for the Questarr library (step 1 of the

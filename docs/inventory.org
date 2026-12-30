@@ -791,6 +791,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | display-output | Root helper and =display-output@<mode>= units: ask the kernel to detect the mode's connector and wait for its EDID; nothing is forced off. The =gamescope= wrapper in the session's pre-start hook picks the output per mode |
 | sim-wake   | Listens to the Moza R5: taps of buttons 301, 300, 643 in order start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
 | controller-wake | 8BitDo gesture: turns HDMI on, calls the Home Assistant webhook; ignored while sim mode runs |
+| moza-vm    | Pit House in a Windows 10 kiosk VM (libvirt, disk on =/srv/models/moza-vm=), for firmware updates, a factory reset and Pit House-only features. =moza-vm-create <iso>= installs it once; the "Pit House" tile in Gaming Mode runs =moza-vm-tile=, which starts =moza-vm.service=, shows the VM on SPICE =127.0.0.1:5930= and shuts it down when the window closes. While it runs it owns the wheel, so Boxflat, wheel-nav and the sim gesture cannot see it; =/run/moza-vm/active= keeps sim-wake from ending sim mode |
 | wheel-nav  | Moza D-pad, A and B type arrows, Enter and Escape on a virtual keyboard, only while Steam's own UI is in front (never inside a game); Home types Shift+Tab (Steam's menu) and Menu types F9 (options); X and Y are unmapped |
 | model-router | Proxy in front of Strata (IQ3_XXS), turning the speed projection on for =-uncensored= names; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
 | Strata     | Local LLM inference on localhost:8916, behind model-router; inference mode only |
@@ -832,6 +833,14 @@ end. Tick them off after the first deploy.
 - [ ] Monitor off or unplugged when sim is requested: the unit gives up after 30 s
   with no EDID, and the mode retries.
 - [ ] Wheel nav: in Gaming Mode's menus the D-pad moves, A selects, B goes back; inside a game the same buttons do nothing extra. Home (Shift+Tab) opens Steam's menu and Menu (F9) the options. X and Y (290, 291) can be mapped through =WHEEL_NAV_MAP=.
+- [ ] Pit House VM (nothing here has run on the host yet): =sudo moza-vm-create
+  <windows10.iso>= downloads Moza's package and installs Windows unattended
+  (watch =/srv/models/moza-vm/progress.png=); afterwards the Pit House tile
+  appears after a Steam restart and opens Pit House full screen; Pit House shows
+  the wheel; closing Pit House powers the VM off and Boxflat sees the wheel
+  again; sim mode survives a Pit House session. Before any firmware update
+  download Moza's offline rollback tool, keep the window open to the end, and
+  do not stop the service in the middle.
 - [ ] Force feedback in ACC.
 - [ ] VRR on the monitor at 144 Hz (Steam's switch): decide and, if it holds,
   turn it on.
