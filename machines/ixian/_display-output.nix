@@ -333,6 +333,13 @@ in {
       services = {
         "display-output@" = {
           description = "Switch ixian's display outputs for the %i mode";
+          # A deploy that changes this template must not restart its running
+          # instances: the switch restarted display-output@sim while its own
+          # reactivation had brought the display manager up, the helper
+          # refused to switch outputs under a running session, and the deploy
+          # ended with a failed unit (2026-12-29).
+          restartIfChanged = false;
+          stopIfChanged = false;
           serviceConfig = {
             Type = "oneshot";
             ExecStart = "${lib.getExe displayOutput} %i";
@@ -346,6 +353,8 @@ in {
         display-output-startup = {
           description = "TV output off once startup has finished";
           wantedBy = ["multi-user.target"];
+          # Boot-time only: rerunning it in a deploy adds nothing.
+          restartIfChanged = false;
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
@@ -358,6 +367,7 @@ in {
         display-output-resume = {
           description = "TV output off after a resume";
           wantedBy = ["post-resume.target"];
+          restartIfChanged = false;
           after = ["post-resume.target"];
           serviceConfig = {
             Type = "oneshot";
