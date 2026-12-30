@@ -1,24 +1,28 @@
-# Display outputs — at most one of ixian's two displays is on at a time.
+# Display outputs — which of ixian's two displays a mode uses.
 #
-#   state                 DisplayPort (monitor)   HDMI (TV, through the sync box)
-#   boot, until startup   on                      off
-#   idle, wake, inference left to the kernel      off
-#   console mode          off                     on, 3840x2160 60 Hz
-#   sim mode              on, 2560x1440 144 Hz    off
+#   mode          Gamescope drives                   audio
+#   console       HDMI (TV, through the sync box)    the TV
+#   sim           DisplayPort (monitor)              the monitor
+#   idle          nothing
 #
-# "Off" is the kernel's forced connector status: amdgpu then reports the
-# connector disconnected whether or not the display is powered, so Gamescope
-# only ever sees the output a mode wants. Idle forces only the TV off and
-# leaves DisplayPort as the kernel has it: with the monitor's output forced off
-# at idle, the monitor did not come back after a suspend (its EDID read failed
-# at the resume and never recovered, 2026-12-29), so DisplayPort is only forced
-# off while console mode shows the TV. Whether forcing it was the cause is not
-# established; it is what idle no longer does. `display-output <mode>` does the
-# switching as root; units start it through the template below, and polkit
-# lets the controller-wake listener start the console-early one (console-mode's own
+# Nothing is ever disabled: no connector is forced off, in the kernel or on its
+# command line. Forcing one off (status "off", and the "d" video= flag) was
+# tried first, and DisplayPort then lost its monitor after suspends (the EDID
+# read failed at the resume and never recovered, 2026-12-29) and the TV's EDID
+# did not show up for console mode the next morning. Whether forcing was the
+# cause is not established; it is what was removed. With both displays on,
+# Gamescope has to be told which to use: Jovian starts it with
+# -O '*',eDP-1, which ranks every external screen the same, and its own
+# priority list (read in 3.17.2's DRMBackend.cpp) takes "<name>,*" to mean that
+# name first and anything else after, so a wrapper (below) rewrites that one
+# argument per mode and leaves every other gamescope command line alone.
+#
+# `display-output <mode>` runs as root and only asks the kernel to detect the
+# wanted connector, then waits for its EDID (and for the monitor's 1440p).
+# Units start it through the template below, and polkit lets the
+# controller-wake listener start the console-early one (console-mode's own
 # module grants it the rest). The session is never running while it switches
-# (it refuses), and it waits for the wanted output to report connected with
-# its full modes. Measured on 2026-12-29: after a connector is forced off, the
+# (it refuses). Measured on 2026-12-29: after a connector is forced off, the
 # first `detect` reports connected with only fallback modes, and a second one
 # brings the real list back, so the wait re-asks every 2 s.
 #
@@ -31,15 +35,13 @@
 # at 60 Hz (its mode in Gamescope's log). There is no video= parameter for the
 # monitor: @144 made the kernel build its own timing, which amdgpu rejects
 # ("User-defined mode not supported"), and the EDID already lists the real
-# 144 Hz mode. The "d" on the HDMI parameter keeps that output off from boot
-# until the startup unit runs. VRR stays off until the monitor has been tried
-# at 144 Hz (Steam's own switch).
+# 144 Hz mode. VRR stays off until the monitor has been tried at 144 Hz
+# (Steam's own switch).
 #
-# From a shell, to get a picture back:
-#   sudo display-output rescue --force   (DisplayPort on, HDMI off)
-#   sudo display-output console --force  (HDMI on, DisplayPort off)
+# From a shell, to ask the kernel to look at a display again:
+#   sudo display-output rescue --force   (DisplayPort)
+#   sudo display-output console --force  (HDMI)
 {
-  config,
   lib,
   pkgs,
   ...
@@ -47,7 +49,6 @@
   dp = "DP-2";
   hdmi = "HDMI-A-1";
   dpMode = "2560x1440";
-  marker = config.homelab.services.strata.holdFile;
   stateDir = "/run/display-output";
 
   displayOutput = pkgs.writeShellApplication {
@@ -60,12 +61,10 @@
     text = ''
       mode="''${1:-status}"
       force=""
-      if_idle=""
       case "''${2:-}" in
         --force) force=yes ;;
-        --if-idle) if_idle=yes ;;
         "") ;;
-        *) echo "usage: display-output idle|console|console-early|sim|rescue|status [--force|--if-idle]" >&2; exit 2 ;;
+        *) echo "usage: display-output idle|console|console-early|sim|rescue|status [--force]" >&2; exit 2 ;;
       esac
       state_file=${lib.escapeShellArg "${stateDir}/state"}
 
@@ -100,21 +99,6 @@
         fi
       }
 
-      off() {
-        echo off >"$(connector "$1")/status"
-      }
-
-      # Hands a connector back to the kernel: ends a forced status and does
-      # nothing if it was not forced, so no detect is provoked for nothing.
-      release() {
-        local f
-        f="$(printf '%s\n' /sys/kernel/debug/dri/*/"$1"/force | head -n 1)"
-        if [ -r "$f" ] && [ "$(cat "$f")" = unspecified ]; then
-          return 0
-        fi
-        echo detect >"$(connector "$1")/status"
-      }
-
       # $1 connector, $2 seconds to wait, $3 dp or hdmi (what "ready" means).
       on() {
         local dir end
@@ -146,19 +130,13 @@
           ;;
         idle | console | console-early | sim | rescue) ;;
         *)
-          echo "usage: display-output idle|console|console-early|sim|rescue|status [--force|--if-idle]" >&2
+          echo "usage: display-output idle|console|console-early|sim|rescue|status [--force]" >&2
           exit 2
           ;;
       esac
 
-      # After a boot or a resume: leave a running session's outputs alone.
-      if [ -n "$if_idle" ] && [ -e ${lib.escapeShellArg marker} ]; then
-        log "a mode is running; leaving the outputs alone"
-        exit 0
-      fi
-
-      # Never while Gamescope runs: it would lose its output. The same mode
-      # again is a no-op, so a restarted controller can re-assert it.
+      # Not while Gamescope runs: a detect would reach it as a hotplug. The
+      # same mode again is a no-op, so a restarted controller can re-assert it.
       if [ -z "$force" ] && systemctl is-active --quiet display-manager.service; then
         if [ "$(current)" = "$mode" ]; then
           log "the session is running and already on $mode"
@@ -170,18 +148,13 @@
 
       case "$mode" in
         idle)
-          off ${hdmi}
-          release ${dp}
           record idle
           ;;
         console)
-          off ${dp}
           if on ${hdmi} 90 hdmi; then
             record console
           else
-            log "the TV did not report connected within 90 s; TV off, DisplayPort back to the kernel"
-            off ${hdmi}
-            release ${dp}
+            log "the TV gave no EDID within 90 s"
             record idle
             exit 1
           fi
@@ -191,25 +164,21 @@
           # TV: HDMI has to be probing for the sync box to find a live input
           # 3, but the TV is not on yet, so nothing is waited for here.
           # console-mode's own console switch (once the sensor is on) waits.
-          off ${dp}
           echo detect >"$(connector ${hdmi})/status"
           record console
           ;;
         sim)
-          off ${hdmi}
           if on ${dp} 30 dp; then
             record sim
           else
-            log "the monitor gave no EDID with ${dpMode} within 30 s; TV off, DisplayPort left to the kernel"
-            release ${dp}
+            log "the monitor gave no EDID with ${dpMode} within 30 s"
             record idle
             exit 1
           fi
           ;;
         rescue)
-          off ${hdmi}
           if ! on ${dp} 20 dp; then
-            log "the monitor gave no EDID with ${dpMode}; DisplayPort left on anyway"
+            log "the monitor gave no EDID with ${dpMode}"
           fi
           record rescue
           ;;
@@ -237,6 +206,54 @@
       { grep -vF "$screen:" "$file" || true; } >"$file.new"
       echo "$screen:${dpMode}@144" >>"$file.new"
       mv "$file.new" "$file"
+    '';
+  };
+
+  # `gamescope` for the session only: Jovian starts it as a bare `gamescope`
+  # with -O '*',eDP-1, which ranks every external screen the same, so with both
+  # displays connected it would take whichever it likes. This takes that one
+  # argument and puts the mode's connector first ("<name>,*": that name, then
+  # anything), reading the mode from console-mode's mode file. Any other
+  # gamescope command line, a game's launch option included, passes through
+  # untouched, and so does a session with no mode. It runs the next gamescope in
+  # PATH, which is the cap_sys_nice wrapper Jovian's script wants.
+  gamescopeOutput = pkgs.writeShellApplication {
+    name = "gamescope";
+    runtimeInputs = [pkgs.coreutils];
+    text = ''
+      mode_file="''${GAMESCOPE_OUTPUT_MODE_FILE:-/run/console-mode/mode}"
+      mode="$(cat "$mode_file" 2>/dev/null || true)"
+      case "$mode" in
+        sim) want=${dp} ;;
+        console) want=${hdmi} ;;
+        *) want="" ;;
+      esac
+
+      self="$(readlink -f "$0")"
+      real=""
+      IFS=: read -r -a dirs <<<"$PATH"
+      for d in "''${dirs[@]}"; do
+        if [ -x "$d/gamescope" ] && [ "$(readlink -f "$d/gamescope")" != "$self" ]; then
+          real="$d/gamescope"
+          break
+        fi
+      done
+      if [ -z "$real" ]; then
+        echo "gamescope: no other gamescope in PATH" >&2
+        exit 127
+      fi
+
+      args=()
+      while [ "$#" -gt 0 ]; do
+        if [ -n "$want" ] && { [ "$1" = -O ] || [ "$1" = --prefer-output ]; } && [ "''${2:-}" = '*,eDP-1' ]; then
+          args+=("$1" "$want,*")
+          shift 2
+        else
+          args+=("$1")
+          shift
+        fi
+      done
+      exec "$real" "''${args[@]}"
     '';
   };
 
@@ -298,12 +315,6 @@
   };
 in {
   config = {
-    boot = {
-      kernelParams = [
-        "video=${hdmi}:3840x2160@60d"
-      ];
-    };
-
     environment = {
       systemPackages = [displayOutput];
 
@@ -322,6 +333,7 @@ in {
         # still missing, keeps trying for 20 s in the background.
         "jovian/gamescope-session/pre-start" = {
           text = ''
+            export PATH="${gamescopeOutput}/bin:$PATH"
             ${lib.getExe gamescopeMode} || true
             ${pkgs.coreutils}/bin/timeout 3 ${lib.getExe audioDefault} 2 || { ${lib.getExe audioDefault} 20 & }
           '';
@@ -344,34 +356,6 @@ in {
             Type = "oneshot";
             ExecStart = "${lib.getExe displayOutput} %i";
             TimeoutStartSec = 150;
-          };
-        };
-
-        # Boot leaves DisplayPort on (HDMI is off from the command line); this
-        # runs once startup is done and keeps HDMI off, leaving DisplayPort as
-        # it is.
-        display-output-startup = {
-          description = "TV output off once startup has finished";
-          wantedBy = ["multi-user.target"];
-          # Boot-time only: rerunning it in a deploy adds nothing.
-          restartIfChanged = false;
-          serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = true;
-            ExecStart = "${lib.getExe displayOutput} idle --if-idle";
-          };
-        };
-
-        # The forced status may not survive suspend, so re-assert idle on
-        # resume (a mode never suspends, so the guard rarely matters).
-        display-output-resume = {
-          description = "TV output off after a resume";
-          wantedBy = ["post-resume.target"];
-          restartIfChanged = false;
-          after = ["post-resume.target"];
-          serviceConfig = {
-            Type = "oneshot";
-            ExecStart = "${lib.getExe displayOutput} idle --if-idle";
           };
         };
       };

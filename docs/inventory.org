@@ -740,9 +740,9 @@ Defined in =nix/pkgs/= and auto-discovered.
   (session down, Strata up), following =binary_sensor.ixian_gaming= in Home
   Assistant on heartbeat. Gaming applies at once, inference after 2 min off;
   if Home Assistant cannot be read, the mode stays. Boot starts in inference.
-- *Modes:* three, and at most one display is on at a time. Inference (session
-  down, Strata up, TV output off, DisplayPort left to the kernel) is the default after boot, wake and any
-  mode ending. *Console mode* is the TV flow: the 8BitDo gesture (connect,
+- *Modes:* three, and Gamescope drives one display at a time. Inference
+  (session down, Strata up) is the default after boot, wake and any mode
+  ending. *Console mode* is the TV flow: the 8BitDo gesture (connect,
   Start, Home) turns the HDMI output on, calls the Home Assistant webhook,
   HA wakes the TV and puts the sync box on HDMI 3, and
   =binary_sensor.ixian_gaming= starts the session on the TV; audio goes to
@@ -751,26 +751,32 @@ Defined in =nix/pkgs/= and auto-discovered.
   on the monitor, and the base staying off the bus for 30 s ends it. The
   running mode wins: the other trigger is ignored and logged, and a game is
   never killed for it. A session that starts three times in five minutes
-  (a crash loop) is stopped and DisplayPort is left on.
-- *Display rule:* =display-output <mode>= (as root) forces the connector
-  status; the table is what each state leaves on.
+  (a crash loop) is stopped.
+- *Display rule:* nothing is ever disabled: no connector is forced off, in the
+  kernel or on its command line (it was tried, and DisplayPort lost its monitor
+  after suspends; whether forcing caused it is not established). Both displays
+  stay available to the kernel. Which one Gamescope uses follows the mode: the
+  pre-start hook puts a =gamescope= wrapper first in PATH that rewrites
+  Jovian's =-O '*',eDP-1= to =-O DP-2,*= in sim mode and =-O HDMI-A-1,*= in
+  console mode (any other gamescope command line is untouched).
+  =display-output <mode>= (as root) only asks the kernel to detect the wanted
+  connector and waits for its EDID.
 
-  | State                        | DisplayPort (DP-2)        | HDMI (HDMI-A-1)    |
-  |------------------------------+---------------------------+--------------------|
-  | Boot, until startup finished | on                        | off                |
-  | Wake, idle, inference        | left to the kernel        | off                |
-  | Console mode                 | off                       | on, 3840x2160 60 Hz |
-  | Sim mode                     | on, 2560x1440 144 Hz      | off                |
+  | Mode    | Gamescope drives                 | Audio       |
+  |---------+----------------------------------+-------------|
+  | Console | HDMI-A-1, 3840x2160 60 Hz        | the TV      |
+  | Sim     | DP-2, 2560x1440 144 Hz           | the monitor |
+  | Idle    | nothing                          |             |
 
   The monitor runs 2560x1440 at 144 Hz because the Gamescope pre-start hook
   writes =Lenovo Group Limited 27Q-11:2560x1440@144= into the console
   account's =~/.config/gamescope/modes.cfg= (Steam has no refresh setting here,
   and Gamescope otherwise starts on the monitor's preferred 60 Hz mode); the TV
-  keeps its preferred 3840x2160 at 60 Hz. The one =video= kernel parameter,
-  =HDMI-A-1:3840x2160@60d=, keeps HDMI off from boot (no parameter for the
-  monitor: =@144= made the kernel build a timing amdgpu rejects). VRR is off
-  until the monitor has been tried at 144 Hz. To get a picture back over
-  SSH: =sudo display-output rescue --force= (DisplayPort) or
+  keeps its preferred 3840x2160 at 60 Hz. There is no =video= kernel parameter
+  (=@144= made the kernel build a timing amdgpu rejects; the =d= flag disabled
+  HDMI). VRR is off until the monitor has been tried at 144 Hz. To ask the
+  kernel to look at a display again over SSH:
+  =sudo display-output rescue --force= (DisplayPort) or
   =sudo display-output console --force= (HDMI); =display-output status= shows
   both connectors.
 - *Console User:* voyageonwheels (uid 1002) — gaming account, no sudo, no SSH
@@ -782,7 +788,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | Service    | Notes                                                    |
 |------------+----------------------------------------------------------|
 | console-mode | Mode controller (inference, console, sim): polls Home Assistant for console mode, watches =/run/console-mode/sim= for sim mode, switches the outputs, holds Strata via =/run/console-mode/gaming= (mode in =/run/console-mode/mode=) |
-| display-output | Root helper and =display-output@<mode>= units: forces the DP-2 and HDMI-A-1 connector status so one output is on; also at the end of startup and after a resume |
+| display-output | Root helper and =display-output@<mode>= units: ask the kernel to detect the mode's connector and wait for its EDID; nothing is forced off. The =gamescope= wrapper in the session's pre-start hook picks the output per mode |
 | sim-wake   | Listens to the Moza R5: taps of buttons 301, 300, 643 in order start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
 | controller-wake | 8BitDo gesture: turns HDMI on, calls the Home Assistant webhook; ignored while sim mode runs |
 | wheel-nav  | Moza D-pad, A and B type arrows, Enter and Escape on a virtual keyboard, only while Steam's own UI is in front (never inside a game); Home types Shift+Tab (Steam's menu) and Menu types F9 (options); X and Y are unmapped |
@@ -804,8 +810,8 @@ Defined in =nix/pkgs/= and auto-discovered.
 Written 2026-12-29 with the code; none of the live items has been run end to
 end. Tick them off after the first deploy.
 
-- [ ] Boot: monitor shows the console; after startup the TV output is off and
-  DisplayPort stays as the kernel has it (=display-output status=).
+- [ ] Boot: monitor shows the console; both connectors show connected with their
+  EDID after startup (=display-output status=), nothing forced.
 - [ ] Wheelbase off then on while ixian is suspended: it wakes (hub wakeup flag
   is on; the base may not wake it - if not, say so here).
 - [ ] Tap buttons 301, 300, 643 in order, each within 2 s of the last: monitor shows Gaming Mode at 1440p 144 Hz, TV and
@@ -821,15 +827,15 @@ end. Tick them off after the first deploy.
 - [ ] =binary_sensor.ixian_gaming= still on when sim mode ends: console mode takes
   over on the TV.
 - [ ] Suspend and wake (several minutes asleep): the monitor still answers at the
-  resume (a forced-off DisplayPort did not on 2026-12-29: no EDID, no sim mode),
-  the TV output stays off (=display-output-resume=), and sim mode starts.
+  resume (a forced-off DisplayPort did not on 2026-12-29: no EDID, no sim mode)
+  and sim mode starts. Nothing is forced now, so this tests the change.
 - [ ] Monitor off or unplugged when sim is requested: the unit gives up after 30 s
-  with the TV off and DisplayPort left to the kernel, and the mode retries.
+  with no EDID, and the mode retries.
 - [ ] Wheel nav: in Gaming Mode's menus the D-pad moves, A selects, B goes back; inside a game the same buttons do nothing extra. Home (Shift+Tab) opens Steam's menu and Menu (F9) the options. X and Y (290, 291) can be mapped through =WHEEL_NAV_MAP=.
 - [ ] Force feedback in ACC.
 - [ ] VRR on the monitor at 144 Hz (Steam's switch): decide and, if it holds,
   turn it on.
-- Roll back: =sudo display-output rescue --force= for a picture, then
+- Roll back: =sudo display-output rescue --force= to look at DisplayPort again, then
   =git revert= the branch and deploy; the old controller needs no new units.
 
 ** macOS Machines

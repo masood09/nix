@@ -67,7 +67,7 @@ def sim_running():
 
 
 def tv_output_on():
-    """Turn the HDMI output on (and DisplayPort off) before Home Assistant is asked.
+    """Ask the kernel to look at the HDMI output before Home Assistant is asked.
 
     The sync box only passes a live input 3 through once ixian's HDMI is
     probing; the unit does not wait for the TV, which is not on yet.
@@ -78,7 +78,7 @@ def tv_output_on():
     unit = os.environ.get("OUTPUT_UNIT", "display-output@console-early.service")
     result = subprocess.run(["systemctl", "start", unit], capture_output=True, text=True, check=False)
     if result.returncode == 0:
-        log("HDMI output on, DisplayPort off")
+        log("asked the kernel to detect the HDMI output")
     else:
         log(f"could not switch the outputs ({result.stderr.strip() or result.returncode}); asking Home Assistant anyway")
 
