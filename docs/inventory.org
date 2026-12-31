@@ -842,6 +842,14 @@ Code: =machines/ixian/_moza-vm.nix= and =machines/ixian/moza-vm/=.
   1.2.11.8 on 2026-12-30). Moza's "Offline Firmware Update Tool" on its
   download page is a 2023 package (base firmware up to 1.2.1.32, many hardware
   revisions); it was not used. Wheel and pedal firmware were not updated.
+- *The base's USB product id changed* from 0004 to 0014 with firmware
+  1.2.11.8 (the vendor id, 346e, did not). Linux copes: the force-feedback
+  driver binds and the by-id names are the same. ACC does not: it builds a
+  device's identity from the vendor and product ids, so after the update it
+  treated the base as a new device with no bindings (its log showed the Product
+  ID change). The bindings were copied onto the new identity in
+  =Config/controls.json= and the =Moza R5 Guide Bindings= preset, with the old
+  identity left in place; do the same after any update that changes the id.
 - *What went wrong the first time (2026-12-30):* the hand-over was a udev
   trigger that ran one attach by USB address. During the update it ran when
   the base had just disconnected, found nothing and never ran again, so the VM
@@ -861,8 +869,14 @@ end. Tick them off after the first deploy.
 
 - [ ] Boot: monitor shows the console; both connectors show connected with their
   EDID after startup (=display-output status=), nothing forced.
-- [ ] Wheelbase off then on while ixian is suspended: it wakes (hub wakeup flag
-  is on; the base may not wake it - if not, say so here).
+- [X] Wheelbase off then on while ixian is suspended: it wakes (2026-12-31, after
+  3.5 h asleep: the base connected, the gesture followed and sim mode started).
+  It first did not: the base had been moved to a rear port on the CPU's xHCI,
+  whose USB 2 root hub had wakeup off, since the rules covered only the
+  ASMedia hubs and the chipset's root hub. =_suspend.nix= now enables the CPU
+  xHCI's root hub as well; checked by clearing the flag and replaying the hub's
+  =add= event, which turned it back on. If the base moves to another port or
+  controller, check =/sys/bus/usb/devices/usb*/power/wakeup= for its root hub.
 - [ ] Tap buttons 301, 300, 643 in order, each within 2 s of the last: monitor shows Gaming Mode at 1440p 144 Hz, TV and
   sync box unchanged, audio on the monitor (=wpctl status= default sink).
 - [ ] Switch the base off: session ends after about 30 s, ixian suspends as after
