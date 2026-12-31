@@ -175,10 +175,14 @@
 
       graceful_stop() {
         echo "moza-vm: asking Windows to shut down"
-        ${virsh} shutdown ${vmName} >/dev/null 2>&1 || true
-
-        for _ in $(seq 1 120); do
+        # Asked again every 10 s: Windows ignores the request while it is still
+        # booting (a window closed seconds after the tile started), so a single
+        # request would leave the VM, and the wheel, stuck for good.
+        for i in $(seq 0 119); do
           [ "$(state)" = running ] || { echo "moza-vm: VM is off, the wheel is back on Linux"; return 0; }
+          if [ $((i % 10)) -eq 0 ]; then
+            ${virsh} shutdown ${vmName} >/dev/null 2>&1 || true
+          fi
           sleep 1
         done
         echo "moza-vm: Windows did not shut down within 120 s; leaving the VM running (a forced stop could break a firmware update)" >&2
