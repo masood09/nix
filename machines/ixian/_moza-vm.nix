@@ -38,8 +38,8 @@
   # from the files below each time.
   dir = "/srv/models/moza-vm";
   spicePort = 5930;
-  memoryMiB = 4096;
-  vcpus = 2;
+  memoryMiB = 8192;
+  vcpus = 6;
   diskGiB = 40;
   width = 1600;
   height = 900;
@@ -73,9 +73,29 @@
         <features>
           <acpi/>
           <apic/>
+          <!-- Windows' paravirtual interfaces: far less overhead per interrupt,
+               timer and lock than the emulated hardware it would use otherwise. -->
+          <hyperv mode='custom'>
+            <relaxed state='on'/>
+            <vapic state='on'/>
+            <spinlocks state='on' retries='8191'/>
+            <vpindex state='on'/>
+            <synic state='on'/>
+            <stimer state='on'/>
+            <frequencies state='on'/>
+            <tlbflush state='on'/>
+            <ipi state='on'/>
+          </hyperv>
         </features>
-        <cpu mode='host-passthrough'/>
-        <clock offset='localtime'/>
+        <!-- One socket: Windows 10 Pro uses at most two, so the cores must not
+             be presented as separate sockets. -->
+        <cpu mode='host-passthrough'>
+          <topology sockets='1' dies='1' cores='${toString vcpus}' threads='1'/>
+        </cpu>
+        <clock offset='localtime'>
+          <timer name='hpet' present='no'/>
+          <timer name='hypervclock' present='yes'/>
+        </clock>
         <on_poweroff>destroy</on_poweroff>
         <on_reboot>restart</on_reboot>
         <on_crash>destroy</on_crash>
