@@ -363,7 +363,7 @@
         fi
         sleep 1
       done
-      virt-viewer --wait spice://127.0.0.1:${toString spicePort} || true
+      remote-viewer spice://127.0.0.1:${toString spicePort} || true
       # The window closed: shut Windows down gracefully (a no-op if the kiosk
       # already powered it off) so the wheel comes back to Linux.
       systemctl stop moza-vm.service || true
