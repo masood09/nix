@@ -62,6 +62,9 @@
     pkgs.writeText "${vmName}${lib.optionalString install "-install"}.xml" ''
       <domain type='kvm'>
         <name>${vmName}</name>
+        <!-- Fixed, so the install definition can be replaced by the run one:
+             libvirt refuses the same name under a different (random) UUID. -->
+        <uuid>3a458258-1bee-4577-a473-8be386cba546</uuid>
         <memory unit='MiB'>${toString memoryMiB}</memory>
         <vcpu placement='static'>${toString vcpus}</vcpu>
         <os>
