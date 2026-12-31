@@ -278,8 +278,13 @@
       log "Windows language: $lang"
 
       # 2. Moza's offline Pit House package.
+      # The list is read into a variable first: grep -q quits at its first match,
+      # which kills unzip with a broken pipe, and under pipefail that reads as
+      # "not found".
       check_zip() {
-        unzip -Z1 "$1" 2>/dev/null | grep -qxF 'MOZA Pit House/bin/MOZA Pit House.exe'
+        local list
+        list="$(unzip -Z1 "$1" 2>/dev/null)" || return 1
+        grep -qxF 'MOZA Pit House/bin/MOZA Pit House.exe' <<<"$list"
       }
       zip=${dir}/cache/pithouse.zip
       if [ -n "$zip_arg" ]; then
