@@ -429,7 +429,9 @@ in {
             RequiresMountsFor = "/srv/models";
             ConditionPathExists = "${dir}/disk.qcow2";
           };
-          restartIfChanged = false;
+          # Restarted by a deploy so a changed definition (size, devices) is stored
+          # without a reboot. Defining an existing VM only updates what it boots
+          # with next time, so this is safe while the VM is running.
           path = [pkgs.libvirt];
           serviceConfig = {
             Type = "oneshot";
