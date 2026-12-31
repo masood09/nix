@@ -130,7 +130,13 @@
       ids=(${idsArray})
       flag=/run/moza-vm/active
 
-      state() { ${virsh} domstate ${vmName} 2>/dev/null || echo missing; }
+      # virsh prints a blank line on stdout for an unknown domain, so the text
+      # is stripped of line breaks before anything compares it.
+      state() {
+        local s
+        s="$(${virsh} domstate ${vmName} 2>/dev/null)" || s=missing
+        printf '%s' "$s" | tr -d '\r\n'
+      }
 
       # Every attached or attachable Moza USB device as "bus device".
       moza_devices() {
@@ -237,12 +243,18 @@
       die() { echo "moza-vm-create: $*" >&2; exit 1; }
 
       [ "$(id -u)" = 0 ] || die "run it as root"
+      domstate() {
+        local s
+        s="$(${virsh} domstate ${vmName} 2>/dev/null)" || s=missing
+        printf '%s' "$s" | tr -d '\r\n'
+      }
+
       [ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
       iso="$(readlink -f "$1")"
       zip_arg="''${2:-}"
       [ -f "$iso" ] || die "no such file: $iso"
       ${virsh} list >/dev/null 2>&1 || die "libvirt is not reachable (is libvirtd running?)"
-      case "$(${virsh} domstate ${vmName} 2>/dev/null || echo missing)" in
+      case "$(domstate)" in
         missing) ;;
         "shut off")
           if [ -e ${dir}/disk.qcow2 ]; then
@@ -307,7 +319,7 @@
       ${virsh} define ${installXml} >/dev/null
       ${virsh} start ${vmName} >/dev/null
       start=$SECONDS
-      while [ "$(${virsh} domstate ${vmName} 2>/dev/null)" = running ]; do
+      while [ "$(domstate)" = running ]; do
         if [ $((SECONDS - start)) -gt 10800 ]; then
           die "still not finished after 3 hours; look at ${dir}/progress.png and C:\\MOZA\\setup.log in the VM"
         fi
