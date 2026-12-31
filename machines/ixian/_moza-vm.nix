@@ -176,21 +176,28 @@
         done
       }
 
-      attach_all() {
-        local bus dev n=0
+      # Hand over every Moza device that is present and not yet in the VM. A
+      # device is only marked as handed over once the attach worked, so one that
+      # was caught mid-enumeration is simply tried again on the next pass. A
+      # firmware update makes the base vanish and return under a new address
+      # several times; each return is a new address and is picked up here.
+      declare -A held=()
+      attach_new() {
+        local bus dev key
         while read -r bus dev; do
           [ -n "$bus" ] || continue
+          key="$bus/$dev"
+          [ -z "''${held[$key]:-}" ] || continue
           if ${virsh} attach-device ${vmName} /dev/stdin --live >/dev/null 2>&1 <<XML
       <hostdev mode='subsystem' type='usb' managed='yes'>
         <source><address bus='$bus' device='$dev'/></source>
       </hostdev>
       XML
           then
-            echo "moza-vm: attached USB device $bus/$dev"
-            n=$((n + 1))
+            held[$key]=1
+            echo "moza-vm: handed USB device $key to the VM"
           fi
         done < <(moza_devices)
-        echo "moza-vm: $n device(s) attached"
       }
 
       graceful_stop() {
@@ -218,28 +225,29 @@
           esac
           trap 'graceful_stop; exit 0' TERM INT
           ${virsh} start ${vmName} >/dev/null
-          attach_all
           install -d /run/moza-vm
           : >"$flag"
           # Only while Windows runs; when Pit House closes the kiosk powers the
-          # VM off and this ends, which ends the service.
-          while [ "$(state)" = running ]; do
-            sleep 2 &
+          # VM off and this ends, which ends the service. Twice a second the
+          # devices are looked at, the VM's state every fourth time.
+          tick=0
+          while true; do
+            if [ $((tick % 4)) -eq 0 ] && [ "$(state)" != running ]; then
+              break
+            fi
+            attach_new
+            tick=$((tick + 1))
+            sleep 0.5 &
             wait $!
           done
           echo "moza-vm: VM stopped"
-          ;;
-        attach)
-          # The udev rule's hook: a Moza device (re)appeared. Only while the VM runs.
-          [ -e "$flag" ] && [ "$(state)" = running ] || exit 0
-          attach_all
           ;;
         status)
           echo "VM: $(state)"
           [ -e "$flag" ] && echo "wheel: with the VM" || echo "wheel: with Linux"
           ;;
         *)
-          echo "usage: moza-vm-ctl run|attach|status" >&2
+          echo "usage: moza-vm-ctl run|status" >&2
           exit 2
           ;;
       esac
@@ -462,35 +470,6 @@ in {
             RuntimeDirectoryMode = "0755";
           };
         };
-
-        # Started by udev when a Moza device (re)appears: while the VM runs, give
-        # it the device. A firmware update makes the base come back as a new one.
-        moza-vm-attach = {
-          description = "Hand a (re)connected Moza device to the Pit House VM";
-          after = ["libvirtd.service"];
-          restartIfChanged = false;
-          serviceConfig = {
-            Type = "oneshot";
-            ExecStart = "${lib.getExe moza-vm-ctl} attach";
-          };
-        };
-      };
-    };
-
-    services = {
-      udev = {
-        extraRules =
-          lib.concatMapStringsSep "\n" (id: let
-            parts = lib.splitString ":" id;
-            vid = lib.elemAt parts 0;
-            pid =
-              if lib.length parts > 1
-              then lib.elemAt parts 1
-              else null;
-          in ''
-            ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="${vid}"${lib.optionalString (pid != null) '', ATTR{idProduct}=="${pid}"''}, TAG+="systemd", ENV{SYSTEMD_WANTS}+="moza-vm-attach.service"
-          '')
-          usbIds;
       };
     };
 
