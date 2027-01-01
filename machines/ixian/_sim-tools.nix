@@ -248,6 +248,18 @@
     mouse_scroll_down = none
   '';
 
+  # Openbox's own default config with one rule added: Pit House's main window
+  # starts minimized. Drawn on screen it takes about three cores (minimized, half
+  # a core), and it is a settings tool, so it waits in the taskbar until wanted.
+  # Matched by title ("MOZA Pit House 1.x release"), so its popups and splash
+  # windows, which have shorter titles, still show. The grep fails the build if
+  # a newer Openbox changes its default file and the rule no longer lands.
+  openboxRc = pkgs.runCommand "sim-tools-openbox-rc.xml" {} ''
+    sed 's|^<applications>$|<applications>\n  <application title="MOZA Pit House 1.*">\n    <iconic>yes</iconic>\n  </application>|' \
+      ${pkgs.openbox}/etc/xdg/openbox/rc.xml >$out
+    grep -q 'title="MOZA Pit House 1' $out
+  '';
+
   waitForDisplay = pkgs.writeShellScript "sim-tools-wait-display" ''
     for _ in $(seq 1 100); do
       [ -S /tmp/.X11-unix/X${toString display} ] && exit 0
@@ -779,7 +791,7 @@ in {
                 serviceConfig = {
                   ExecCondition = simOnly;
                   ExecStartPre = waitForDisplay;
-                  ExecStart = "${pkgs.openbox}/bin/openbox";
+                  ExecStart = "${pkgs.openbox}/bin/openbox --config-file ${openboxRc}";
                   Restart = "on-failure";
                   RestartSec = 10;
                 };
