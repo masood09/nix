@@ -109,9 +109,9 @@
     # Settings only. Pit House installs from the vendor's own repositories and
     # updates itself when it starts, so it is not pinned either. It reaches the
     # base through the prefix's COM port (com3 is /dev/ttyACM0), which the udev
-    # rule below opens to the console user. Firmware updates stay in the Pit
-    # House VM (_moza-vm.nix): an update restarts the base under another USB id,
-    # and a failed one bricked it once.
+    # rule below opens to the console user. Not for firmware: an update restarts
+    # the base under another USB id, and a failed one bricked it once, so do
+    # firmware updates from Windows on another machine.
     pithouse = {
       module = "pithouse";
       exe = ''C:\Program Files (x86)\MOZA Pit House\MOZA Pit House.exe'';

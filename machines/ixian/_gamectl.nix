@@ -62,10 +62,7 @@
   # every rebuild and Steam would drop each tile's play time, art and
   # prefix. /run/current-system/sw/bin/gamectl resolves to whatever
   # version this same config just activated.
-  # --tool adds a tile that runs an executable itself: Gaming Mode has no way
-  # to add a non-Steam game, and the Pit House tile (see _moza-vm.nix) needs
-  # one. The path is fixed for the same id-stability reason as --wrapper.
-  gamectlBase = "${gamectlSteam} --library /srv/media-games/Linux --games /srv/models/games --tool \"Pit House=/run/current-system/sw/bin/moza-vm-tile\" --user ${gamingUser} --wrapper /run/current-system/sw/bin/gamectl --proton ${protonGe}/proton --runtime ${steamRun}/bin/steam-run --sgdb-key-file ${config.sops.secrets."gamectl/steamgriddb-key".path}";
+  gamectlBase = "${gamectlSteam} --library /srv/media-games/Linux --games /srv/models/games --user ${gamingUser} --wrapper /run/current-system/sw/bin/gamectl --proton ${protonGe}/proton --runtime ${steamRun}/bin/steam-run --sgdb-key-file ${config.sops.secrets."gamectl/steamgriddb-key".path}";
   steamSync = "${gamectlBase} steam";
 
   # Stage-and-unpack engine for the Questarr library (step 1 of the

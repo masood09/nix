@@ -43,7 +43,7 @@ Design, continued from the version that first made tiles appear:
     root Steam uses for shortcut compat data, shared with it if that
     ever happens — inside the console account's persisted home, so
     evicting a game's files never takes a prefix or its saves with it.
-  * --tool NAME=EXE adds a fixed tile that runs EXE itself (Pit House, say):
+  * --tool NAME=EXE adds a fixed tile that runs EXE itself (a settings app, say):
     no library title, no launch wrapper, no art, only a stable id from
     crc32(Exe + NAME). Gaming Mode has no way to add a non-Steam game, so
     this is the declarative way to have one.

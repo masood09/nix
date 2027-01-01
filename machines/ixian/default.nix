@@ -14,7 +14,6 @@
     ./_display-output.nix
     ./_game-state.nix
     ./_gamectl.nix
-    ./_moza-vm.nix
     ./_networking.nix
     ./_secrets.nix
     ./_sim-wake.nix

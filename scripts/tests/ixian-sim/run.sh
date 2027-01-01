@@ -55,7 +55,6 @@ logged() { grep -q -- "$2" "$1"; }
 # ---------------------------------------------------------------- wheel ----
 wheel="$tmp/by-id/usb-Gudsen_MOZA_R5_Base_TEST-if02-event-joystick"
 active="$tmp/run/sim-wake/active"
-away="$tmp/away"
 console="$tmp/console"
 mkdir -p "$tmp/by-id" "$console"
 
@@ -68,7 +67,7 @@ gesture() { tap 301; tap 300; tap 643 0.3; }
 
 simwake() { # LOG
   SIM_WAKE_PATTERN="$tmp/by-id/*MOZA_R5_Base*event-joystick" \
-    SIM_WAKE_ACTIVE="$active" SIM_WAKE_CONSOLE_DIR="$console" SIM_WAKE_AWAY_FLAG="$away" \
+    SIM_WAKE_ACTIVE="$active" SIM_WAKE_CONSOLE_DIR="$console" \
     SIM_WAKE_STEP=0.6 SIM_WAKE_GRACE=2 SIM_WAKE_TICK=0.05 \
     "$py" -u "$root/machines/ixian/_sim-wake.py" >"$1" 2>&1 &
   pids+=("$!")
@@ -115,19 +114,6 @@ check "short dropout: logged" logged "$tmp/sim.log" "sim mode continues"
 # The base staying gone for longer than the grace period ends it.
 unplug
 check "long disconnect: sim mode ends" waitfor 5 gone "$active"
-plug
-sleep 0.5
-
-# The Pit House VM has the wheel on purpose: its absence does not end sim mode,
-# and the grace period counts again from when the flag goes.
-gesture
-check "away flag: sim mode starts" waitfor 3 exists "$active"
-touch "$away"
-unplug
-sleep 3.5
-check "wheel away with the VM: sim mode stays" exists "$active"
-rm -f "$away"
-check "away flag gone: the grace period ends sim mode" waitfor 6 gone "$active"
 plug
 sleep 0.5
 

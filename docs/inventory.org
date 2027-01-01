@@ -791,7 +791,6 @@ Defined in =nix/pkgs/= and auto-discovered.
 | display-output | Root helper and =display-output@<mode>= units: ask the kernel to detect the mode's connector and wait for its EDID; nothing is forced off. The =gamescope= wrapper in the session's pre-start hook picks the output per mode |
 | sim-wake   | Listens to the Moza R5: taps of buttons 301, 300, 643 in order start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
 | controller-wake | 8BitDo gesture: turns HDMI on, calls the Home Assistant webhook; ignored while sim mode runs |
-| moza-vm    | Pit House in a Windows 10 kiosk VM (libvirt, disk on =/srv/models/moza-vm=), for firmware updates, a factory reset and Pit House-only features; the Pit House tile in Gaming Mode starts =moza-vm.service=, shows the VM with =remote-viewer= and shuts it down when the window closes. While it runs it owns the wheel (wheel-nav and the sim gesture cannot see it) and =/run/moza-vm/active= keeps sim-wake from ending sim mode. See Pit House VM below |
 | wheel-nav  | Moza D-pad, A and B type arrows, Enter and Escape on a virtual keyboard, only while Steam's own UI is in front (never inside a game); Home types Shift+Tab (Steam's menu) and Menu types F9 (options); X and Y are unmapped |
 | model-router | Proxy in front of Strata (IQ3_XXS), turning the speed projection on for =-uncensored= names; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
 | Strata     | Local LLM inference on localhost:8916, behind model-router; inference mode only |
@@ -805,42 +804,14 @@ Defined in =nix/pkgs/= and auto-discovered.
 | amdgpu_top   | AMD GPU/VRAM telemetry                       |
 | nvtop        | AMD variant (GPU/process monitor)            |
 
-**** Pit House VM (ixian)
+**** Moza wheelbase and firmware (ixian)
 
-Moza's Pit House needs Windows, and only it updates the wheelbase's firmware,
-so ixian runs it in a small Windows 10 VM that owns the wheel while it runs.
-Code: =machines/ixian/_moza-vm.nix= and =machines/ixian/moza-vm/=.
+There is no Windows on ixian: the Pit House VM that did firmware updates was
+removed on 2027-01-01 (it is in the git history). Pit House under Wine is a
+sim tool for settings only; update the base, wheel and pedals from Windows on
+another machine, with the base plugged straight into a USB port, not a hub.
+The settings live in the base itself.
 
-- *Install (once):* =sudo moza-vm-create <windows10.iso>= with a Microsoft 22H2
-  ISO (check it against the SHA256 on Microsoft's download page). It downloads
-  Moza's offline package, builds a =MOZA_SETUP= disc, installs Windows from an
-  answer file and runs =setup.ps1=: unpack Pit House, trust and install Moza's
-  drivers, the Visual C++ runtimes, a firewall rule, a kiosk shell and an
-  automatic login. Moza's newest public offline installer is 1.3.5.36 (the
-  page's "Pit House 2.0" is a separate beta line); newer 1.x builds come from
-  Pit House's own updater, which works in the VM (1.4.3.8 on 2026-12-30).
-- *Run:* the tile starts =moza-vm.service=, which starts the VM and hands it
-  every Moza USB device. It looks twice a second and hands over any device it
-  has not yet given the VM, so a base that restarts and returns under a new
-  address (a firmware update does this several times) is picked up again.
-  Closing Pit House's window stops the service, which asks Windows to shut
-  down (repeated every 10 s for up to 120 s; it never forces it off) and gives
-  the wheel back to Linux. The kiosk itself powers the VM off about 20 s after
-  Pit House is gone, unless a process named after Moza or Pit House, or
-  =msiexec=, is running, so its updater can finish.
-- *Size and speed:* 6 vCPUs as one socket (Windows 10 Pro uses at most two
-  sockets), 8 GB, Hyper-V enlightenments. Pit House draws its interface in
-  software and uses most of whatever CPU it is given, so clicks take seconds;
-  the VM has no GPU driver. Work through it at its pace.
-- *Firmware updates* (the reason for the VM): plug the base straight into a
-  rear USB port, not a hub; keep the window open to the end; never stop the
-  service in the middle. If an update fails, wait two minutes before anything
-  else. A base left in upgrade mode shows on USB with only its two serial
-  interfaces and no joystick; Pit House's own Firmware Manager recognised it
-  ("R5 Base: device is in upgrade mode") and its retry restored it (to
-  1.2.11.8 on 2026-12-30). Moza's "Offline Firmware Update Tool" on its
-  download page is a 2023 package (base firmware up to 1.2.1.32, many hardware
-  revisions); it was not used. Wheel and pedal firmware were not updated.
 - *The base's USB product id changed* from 0004 to 0014 with firmware
   1.2.11.8 (the vendor id, 346e, did not). Linux copes: the force-feedback
   driver binds and the by-id names are the same. ACC does not: it builds a
@@ -849,17 +820,11 @@ Code: =machines/ixian/_moza-vm.nix= and =machines/ixian/moza-vm/=.
   ID change). The bindings were copied onto the new identity in
   =Config/controls.json= and the =Moza R5 Guide Bindings= preset, with the old
   identity left in place; do the same after any update that changes the id.
-- *What went wrong the first time (2026-12-30):* the hand-over was a udev
-  trigger that ran one attach by USB address. During the update it ran when
-  the base had just disconnected, found nothing and never ran again, so the VM
-  lost the base mid-update and the update failed. Replaced by the polling
-  loop above; tested with a stub =virsh= and a fake USB tree, and then by the
-  real recovery.
-- *From the host:* =journalctl -u moza-vm=; =sudo virsh -c qemu:///system
-  list --all=; the VM's screen with =sudo virsh -c qemu:///system screenshot
-  moza-win out.png=. =moza-vm-define= stores the definition at boot and on a
-  deploy; the UUID is fixed in the XML, because libvirt refuses one name under
-  two UUIDs.
+- A failed update can leave the base in "upgrade mode": on USB it shows only its
+  two serial interfaces and no joystick. Pit House's Firmware Manager
+  recognised it ("R5 Base: device is in upgrade mode") and its retry restored
+  it (to 1.2.11.8 on 2026-12-30). After a failed update, wait two minutes
+  before anything else.
 
 **** Sim mode test checklist (ixian)
 
@@ -894,19 +859,6 @@ end. Tick them off after the first deploy.
 - [ ] Monitor off or unplugged when sim is requested: the unit gives up after 30 s
   with no EDID, and the mode retries.
 - [ ] Wheel nav: in Gaming Mode's menus the D-pad moves, A selects, B goes back; inside a game the same buttons do nothing extra. Home (Shift+Tab) opens Steam's menu and Menu (F9) the options. X and Y (290, 291) can be mapped through =WHEEL_NAV_MAP=.
-- [X] Pit House VM, first run (2026-12-30): the unattended install, Pit House
-  starting in the kiosk, the tile, Pit House detecting the base, the wheel
-  returning to Linux when the window closes with sim mode continuing, and a
-  base recovered from "upgrade mode" by Pit House's own retry. The setup
-  script was finished by hand in that first VM (see below), so:
-- [ ] Pit House VM, fresh install from the current files: automatic login
-  after the first boot, the firewall rule, the Visual C++ runtimes and an
-  in-app upgrade all work without hand fixes. The answer file's first-logon
-  command did not run on the first install (suspected: the deprecated
-  =SkipMachineOOBE= and =SkipUserOOBE=, since removed); this is unconfirmed.
-- [ ] Pit House VM, wheel and pedal firmware: Pit House could not fetch their
-  latest versions ("Failed to retrieve the latest firmware information"); find
-  out why before updating either.
 - [ ] Force feedback in ACC.
 - [ ] VRR on the monitor at 144 Hz (Steam's switch): decide and, if it holds,
   turn it on.
