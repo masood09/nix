@@ -1,6 +1,6 @@
-# Pit House VM — Moza's own software, for what Boxflat cannot do (firmware
-# updates, a factory reset, Pit House-only features), in a small Windows 10 VM
-# that owns the wheel while it runs.
+# Pit House VM — Moza's own software, for firmware updates, a factory reset
+# and Pit House-only features, in a small Windows 10 VM that owns the wheel
+# while it runs.
 #
 # The idea comes from github.com/Par-python/moza-vm (MIT): Pit House has no
 # Linux build and does not run under Wine, so a kiosk VM with the Moza USB
@@ -21,8 +21,8 @@
 # Nothing here is tested on the host yet: the VM needs a Windows ISO and ixian
 # awake. See the checklist in docs/inventory.org.
 #
-# While the VM runs it owns the wheel, so Linux cannot see it: Boxflat,
-# wheel-nav and the sim gesture are blind. /run/moza-vm/active tells sim-wake
+# While the VM runs it owns the wheel, so Linux cannot see it: wheel-nav and
+# the sim gesture are blind. /run/moza-vm/active tells sim-wake
 # not to end sim mode over that.
 {
   config,

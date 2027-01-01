@@ -8,9 +8,9 @@
 # removes the file and the mode ends, after which ixian suspends as it does
 # after console mode. A shorter USB dropout changes nothing.
 #
-# Switching the base on should wake ixian from suspend through the wakeup flag
-# on the ASMedia hub it sits behind (_suspend.nix). That is untested: it is an
-# item on the sim mode checklist in docs/inventory.org.
+# Switching the base on wakes ixian from suspend through the wakeup flag on the
+# USB root hub it is plugged into (_suspend.nix); checked on 2026-12-31 and on
+# the sim mode checklist in docs/inventory.org.
 {
   config,
   pkgs,
@@ -23,60 +23,6 @@
     (builtins.readFile ./_sim-wake.py);
 in {
   config = {
-    environment = {
-      # Boxflat configures the base (force, rotation, wheel rim) over its
-      # ttyACM interface. There is no desktop and Gaming Mode cannot add a
-      # non-Steam game, so gamectl registers a Boxflat tile (--tool in
-      # _gamectl.nix); it appears once Steam has restarted.
-      systemPackages = [
-        pkgs.boxflat
-      ];
-    };
-
-    nixpkgs = {
-      # Boxflat runs inside Steam's FHS sandbox, where /etc is a tmpfs holding
-      # only Steam's own two udev rules, and it looks for
-      # /etc/udev/rules.d/99-boxflat.rules there: it answered "No udev rules
-      # detected" on 2026-12-29 although the host has the file. Binding the
-      # host's rules directory over the sandbox's puts it (and the host's
-      # other rules, Steam's own included) in view.
-      #
-      # An overlay inside Jovian's package scope, not on pkgs.steam and not on
-      # programs.steam.package: Jovian does not touch pkgs.steam, it defines its
-      # own Steam in jovianPackages, and both its gamescope-session (the Steam
-      # Gaming Mode starts) and programs.steam.package take it from there.
-      # Overriding the module's package changed only the system's steam
-      # command, and an override of pkgs.steam changed nothing the session
-      # uses (both read from the running bwrap arguments and the session
-      # derivation). overrideScope rebuilds the scope with this Steam, so
-      # gamescope-session and steam-run pick it up. Jovian's overlay comes
-      # first (its module is imported first); its fhsenv appends its own bwrap
-      # arguments to these.
-      overlays = [
-        (_final: prev: {
-          jovianPackages = prev.jovianPackages.overrideScope (_self: super: {
-            steam = super.steam.override (old: {
-              extraBwrapArgs =
-                (old.extraBwrapArgs or [])
-                ++ [
-                  "--ro-bind /etc/udev/rules.d /etc/udev/rules.d"
-                ];
-            });
-          });
-        })
-      ];
-    };
-
-    services = {
-      udev = {
-        # Its rules give the logged-in user (uaccess) the Moza ttyACM device
-        # and /dev/uinput, so the console account needs no extra group.
-        packages = [
-          pkgs.boxflat
-        ];
-      };
-    };
-
     systemd = {
       services = {
         sim-wake = {

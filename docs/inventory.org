@@ -791,7 +791,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | display-output | Root helper and =display-output@<mode>= units: ask the kernel to detect the mode's connector and wait for its EDID; nothing is forced off. The =gamescope= wrapper in the session's pre-start hook picks the output per mode |
 | sim-wake   | Listens to the Moza R5: taps of buttons 301, 300, 643 in order start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
 | controller-wake | 8BitDo gesture: turns HDMI on, calls the Home Assistant webhook; ignored while sim mode runs |
-| moza-vm    | Pit House in a Windows 10 kiosk VM (libvirt, disk on =/srv/models/moza-vm=), for firmware updates, a factory reset and Pit House-only features; the Pit House tile in Gaming Mode starts =moza-vm.service=, shows the VM with =remote-viewer= and shuts it down when the window closes. While it runs it owns the wheel (Boxflat, wheel-nav and the sim gesture cannot see it) and =/run/moza-vm/active= keeps sim-wake from ending sim mode. See Pit House VM below |
+| moza-vm    | Pit House in a Windows 10 kiosk VM (libvirt, disk on =/srv/models/moza-vm=), for firmware updates, a factory reset and Pit House-only features; the Pit House tile in Gaming Mode starts =moza-vm.service=, shows the VM with =remote-viewer= and shuts it down when the window closes. While it runs it owns the wheel (wheel-nav and the sim gesture cannot see it) and =/run/moza-vm/active= keeps sim-wake from ending sim mode. See Pit House VM below |
 | wheel-nav  | Moza D-pad, A and B type arrows, Enter and Escape on a virtual keyboard, only while Steam's own UI is in front (never inside a game); Home types Shift+Tab (Steam's menu) and Menu types F9 (options); X and Y are unmapped |
 | model-router | Proxy in front of Strata (IQ3_XXS), turning the speed projection on for =-uncensored= names; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
 | Strata     | Local LLM inference on localhost:8916, behind model-router; inference mode only |
@@ -804,7 +804,6 @@ Defined in =nix/pkgs/= and auto-discovered.
 | steam        | Gamescope session (-e), Steam -tenfoot       |
 | amdgpu_top   | AMD GPU/VRAM telemetry                       |
 | nvtop        | AMD variant (GPU/process monitor)            |
-| boxflat      | Moza base settings (force, rotation); a grid tile registered by gamectl (=--tool=), so it shows after Steam restarts; needs a keyboard and mouse |
 
 **** Pit House VM (ixian)
 
