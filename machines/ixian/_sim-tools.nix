@@ -1,5 +1,8 @@
 # Sim tools — Windows programs that go with a sim session, run in Wine on a
-# hidden screen: Crew Chief (spotter, race engineer) now, more later.
+# hidden screen: Crew Chief (spotter, race engineer), SimHub (telemetry), Pit
+# House (Moza settings only) and ACC Results Companion (session history). The
+# operator's view, with the settings that live outside Nix and what to do when
+# something breaks, is "Sim tools (ixian)" in docs/inventory.org.
 #
 # The linux-simracing-utils installer (github.com/srounce/linux-simracing-utils)
 # gives them one Wine environment, plus Winecarte, which bridges ACC's shared
@@ -9,30 +12,41 @@
 #     start. Sim mode ends: all of it stops. Each is a unit hanging off the Steam
 #     session (gamescope-session.target) that runs only while the mode is sim, so
 #     console mode and inference mode never see any of it.
-#   * Shared units, written once: the hidden screen (Xvnc, VNC on localhost
-#     only, never on Gamescope's display), a window manager, the Wine server
-#     with Wine's own services, and winehub (the bridge to ACC). Each program is
+#   * Shared units, written once: the hidden screen (Xvnc at 1920x1080, VNC on
+#     localhost only, never on Gamescope's display), a window manager (Openbox,
+#     with Pit House's window set to start minimized) and a taskbar (tint2), the
+#     Wine server with Wine's own services, and winehub (the bridge to ACC).
+#     Each program is
 #     a client of that one server in a unit of its own, generated from the
 #     table of tools below, so stopping or crashing one leaves the rest alone.
 #     Every program restarts whenever it exits: after a crash, and after its own
 #     "Save profile and restart".
 #   * Pinned: the installer commit (fetched by Nix, with a content hash), the
 #     Wine and Winecarte tags, and any download a tool needs that has no
-#     version (a kept copy whose checksum is checked). Nothing updates by itself,
-#     with one exception: SimHub's module downloads GitHub's newest release when
-#     it installs (and its .NET runtimes come from Microsoft through winetricks),
-#     so what it installs is whatever is current on the day of the install.
-#     Reinstalling is how it updates; tech-debt.md has the entry.
+#     version (a kept copy whose checksum is checked), and an MSI from a site
+#     that needs a login (a kept copy the user places in the cache). Nothing
+#     updates by itself, with two exceptions: SimHub's module downloads GitHub's
+#     newest release when it installs (its .NET runtimes come from Microsoft
+#     through winetricks), and Pit House comes from the vendor's page and
+#     repositories and then updates itself, so what they are is whatever was
+#     current on the day. Reinstalling is how SimHub updates; tech-debt.md has
+#     the entry.
 #
 # A program's own settings (Crew Chief's game, voices, mute button and 2 GB sound
 # pack) are state in the Wine environment under the gaming user's home, set once
 # over VNC. They are not in Nix and survive rebuilds.
 #
-# To add a program: one entry in `tools` (the upstream module id, the .exe, and
-# a pinned download if it needs one), then sudo simtoolsctl install. The install
+# To add a program: one entry in `tools` (the upstream module id, or an msi; the
+# .exe; and a pinned download if it needs one), then sudo simtoolsctl install. The install
 # is run by hand, never by a deploy or at boot. simtoolsctl also starts, stops
 # and reads the units of the console user's session, which has no SSH of its own.
 # To reach the screen from a laptop: simtoolsctl vnc prints the two commands.
+#
+# Two more things sit here because the programs need them. Crew Chief looks for
+# ACC's broadcasting.json under its own Wine's Documents, so the install links
+# that folder to ACC's. Pit House reaches the base through the prefix's COM port
+# (/dev/ttyACM0), which a udev rule below opens to the user logged in at the
+# seat.
 #
 # Three upstream gaps the install unit covers (see docs/agents/tech-debt.md):
 #   * winetricks must be on the PATH (the installer exits without it).
