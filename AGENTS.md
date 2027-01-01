@@ -46,6 +46,7 @@ Commands are in `justfile`. Run the narrowest check first:
 - Port, UID or GID change: `just eval-diff <host>` per host enabling the service (see `docs/agents/registry.md`).
 - Flake wiring: `just test`. Installer: `just build-iso`.
 - Attic or the PostgreSQL module: `just vm-test` (a minute; starts Attic in a VM and uses it).
+- ixian's sim mode, console-mode, the wheel or controller listeners: `just test-sim` (fake input events, and the real controller script under a simulated clock; seconds; `just test` runs it).
 
 `just ci`: how the latest CI run is going.
 
