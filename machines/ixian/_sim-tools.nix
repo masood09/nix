@@ -852,6 +852,10 @@ in {
                 requires = ["sim-tools-display.service"];
                 wants = ["sim-tools-wm.service"];
                 after = ["sim-tools-display.service" "sim-tools-wm.service"];
+                # tint2 runs a button's command through sh, which a user unit's
+                # default PATH does not have: without it a click only logs "Failed
+                # to execute".
+                path = [pkgs.bash];
                 environment = {
                   DISPLAY = ":${toString display}";
                 };
