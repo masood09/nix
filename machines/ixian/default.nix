@@ -10,6 +10,7 @@
     ./hardware-configuration.nix
     ./_config.nix
     ./_controller-wake.nix
+    ./_crewchief.nix
     ./_display-output.nix
     ./_game-state.nix
     ./_gamectl.nix
