@@ -19,6 +19,14 @@
 # Boot wipes /run, so a host always boots into inference; the controller then
 # applies whatever Home Assistant says.
 #
+# A third mode, sim, is asked for by a request file (sim.requestFile) instead
+# of Home Assistant. The two never start over each other: a request that
+# arrives while console mode runs is deleted, not queued, and Home Assistant's
+# "on" is ignored while sim mode runs. When sim mode ends and the entity is
+# still on, apply_gaming stops the sim session before switching the outputs,
+# which display-output refuses to do under a running one; a session already on
+# the wanted output is never stopped, so a retry cannot kill a running game.
+#
 # The controller polls the entity. "on" applies gaming once it has held for
 # gamingDelay, and "off" applies inference once it has held for
 # inferenceDelay; anything else (unavailable, unknown, HTTP or network
@@ -182,6 +190,32 @@
       }
 
       # $1 = console or sim: which mode the session serves.
+      # The output the last switch left on ("<mode> <time>" in the state file
+      # display-output writes), empty when outputs are not managed. The early
+      # console output, which the controller turns on before Home Assistant
+      # answers, counts as console.
+      output_mode() {
+        local out_mode=""
+        [ -n "$output_prefix" ] && [ -r "$state_file" ] || return 0
+        read -r out_mode _ <"$state_file" || true
+        [ "$out_mode" = console-early ] && out_mode=console
+        echo "$out_mode"
+      }
+
+      # Stops the Steam session and its user manager. One unit per call: with
+      # several units, systemctl (systemd 262) enqueues them as one batch whose
+      # polkit check carries no single unit name, so the per-unit rule cannot
+      # allow it ("Failed to enqueue jobs: Access denied").
+      stop_session() {
+        local unit
+        for unit in "''${session_units[@]}"; do
+          if ! systemctl stop "$unit"; then
+            echo "stopping $unit failed" >&2
+            return 1
+          fi
+        done
+      }
+
       apply_gaming() {
         local ok=ok want="''${1:-console}"
         echo "$want mode: holding and stopping Strata, starting the Steam session"
@@ -201,9 +235,19 @@
           systemctl stop "$unit" || { echo "stopping $unit failed" >&2; ok=fail; }
         done
         systemctl stop strata.service || { echo "stopping Strata failed" >&2; ok=fail; }
-        # Outputs before the session, never while it runs. A failed switch
-        # leaves both outputs off and the session down; the retry covers it.
-        if start_output "$want"; then
+        # Outputs before the session, never while it runs. A session still up
+        # on the other mode's output (sim mode ended while the TV asks for
+        # console mode) is stopped first, because the helper refuses to switch
+        # under it. One already on the wanted output is left alone: a retry
+        # must never kill a running game. A failed switch leaves both outputs
+        # off and the session down; the retry covers it.
+        local switch=yes have
+        have="$(output_mode)"
+        if [ -n "$have" ] && [ "$have" != "$want" ] && systemctl is-active --quiet display-manager.service; then
+          echo "$want mode: the session is on the $have output; stopping it first"
+          stop_session || { ok=fail; switch=no; }
+        fi
+        if [ "$switch" = yes ] && start_output "$want"; then
           systemctl start display-manager.service || { echo "starting the Steam session failed" >&2; ok=fail; }
         else
           ok=fail
@@ -220,20 +264,12 @@
         else
           echo "inference mode: stopping the Steam session, starting Strata"
         fi
-        # One unit per call: with several units, systemctl (systemd 262)
-        # enqueues them as one batch whose polkit check carries no single
-        # unit name, so the per-unit rule cannot allow it ("Failed to
-        # enqueue jobs: Access denied").
-        local unit
-        for unit in "''${session_units[@]}"; do
-          if ! systemctl stop "$unit"; then
-            # The marker stays, so the session keeps its claim on the GPU
-            # and Strata stays held until the stop succeeds.
-            echo "stopping $unit failed" >&2
-            applied fail
-            return
-          fi
-        done
+        if ! stop_session; then
+          # The marker stays, so the session keeps its claim on the GPU
+          # and Strata stays held until the stop succeeds.
+          applied fail
+          return
+        fi
         # The session is down, so the outputs may change; failing to is
         # logged and does not hold the mode.
         start_output idle || true
@@ -361,9 +397,18 @@
           off_since=""
           on_since=""
           case "$mode" in
-            gaming) note "sim mode asked for while console mode runs: ignored" ;;
+            gaming)
+              # Dropped, not queued: left on disk it would start sim mode the
+              # moment console mode ends, without a new gesture.
+              note "sim mode asked for while console mode runs: ignored"
+              rm -f "$sim_file" || echo "could not remove $sim_file" >&2
+              ;;
             sim)
-              note "sim mode"
+              if [ "$state" = on ]; then
+                note "console mode asked for while sim mode runs: ignored until sim mode ends"
+              else
+                note "sim mode"
+              fi
               if due; then
                 apply_gaming sim
               fi
