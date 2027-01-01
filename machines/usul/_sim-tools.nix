@@ -84,7 +84,9 @@
 
       ready=0
       for _ in $(seq 1 50); do
-        if (exec 3<>"/dev/tcp/127.0.0.1/$local_port") 2>/dev/null; then
+        # Look for the listening socket; connecting to the VNC port to test it
+        # would count as a failed login on the server.
+        if port_in_use "$local_port"; then
           ready=1
           break
         fi

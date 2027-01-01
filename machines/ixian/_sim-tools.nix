@@ -578,7 +578,12 @@ in {
                 description = "The sim tools' hidden screen (VNC on localhost only)";
                 serviceConfig = {
                   ExecCondition = simOnly;
-                  ExecStart = "${pkgs.tigervnc}/bin/Xvnc :${toString display} -localhost -nolisten tcp -SecurityTypes None -AlwaysShared -geometry 1280x800 -depth 24";
+                  # -UseBlacklist=0: every client arrives through an SSH tunnel as
+                  # 127.0.0.1, and Xvnc counts a connection that drops before the
+                  # handshake as a failed login, so a few quick opens and closes
+                  # locked the only viewer out ("Too many security failures").
+                  # There is no login to guard: no password, localhost only.
+                  ExecStart = "${pkgs.tigervnc}/bin/Xvnc :${toString display} -localhost -nolisten tcp -SecurityTypes None -UseBlacklist=0 -AlwaysShared -geometry 1280x800 -depth 24";
                   Restart = "on-failure";
                   RestartSec = 10;
                 };
