@@ -18,7 +18,11 @@
 #     "Save profile and restart".
 #   * Pinned: the installer commit (fetched by Nix, with a content hash), the
 #     Wine and Winecarte tags, and any download a tool needs that has no
-#     version (a kept copy whose checksum is checked). Nothing updates by itself.
+#     version (a kept copy whose checksum is checked). Nothing updates by itself,
+#     with one exception: SimHub's module downloads GitHub's newest release when
+#     it installs (and its .NET runtimes come from Microsoft through winetricks),
+#     so what it installs is whatever is current on the day of the install.
+#     Reinstalling is how it updates; tech-debt.md has the entry.
 #
 # A program's own settings (Crew Chief's game, voices, mute button and 2 GB sound
 # pack) are state in the Wine environment under the gaming user's home, set once
@@ -93,6 +97,13 @@
         url = "https://thecrewchief.org/downloads/CrewChiefV4.msi";
         referer = "https://thecrewchief.org";
       };
+    };
+
+    # No pinned download: the module fetches the latest GitHub release itself.
+    # Its install adds .NET 4.8, Core 3.1 and 8 to the prefix (slow, several GB).
+    simhub = {
+      module = "simhub";
+      exe = ''C:\Program Files (x86)\SimHub\SimHubWPF.exe'';
     };
   };
   toolNames = lib.attrNames tools;
@@ -304,7 +315,9 @@
       bus='HKLM\System\CurrentControlSet\Services\winebus'
       wine reg add "$bus" /v DisableInput /t REG_DWORD /d 0 /f
       wine reg add "$bus" /v DisableHidraw /t REG_DWORD /d 1 /f
-      wineserver -w
+      # SimHub's installer can leave SimHub running, and -w waits for every Wine
+      # program to exit, so the wait is capped before the server is stopped.
+      timeout 120 wineserver -w || true
       wineserver -k || true
 
       printf 'installer %s\nwine %s\nwinecarte %s\nmodules %s\n%s' \
@@ -497,6 +510,9 @@
     };
   };
 
+  # The program's file in the Wine prefix, from its Windows path.
+  exeFile = t: "${dir}/pfx/drive_c${lib.replaceStrings ["\\"] ["/"] (lib.removePrefix "C:" t.exe)}";
+
   # A Wine client in a unit of its own. It needs the server, and prefers the
   # window manager and winehub, but the others do not depend on it.
   toolUnit = name: t:
@@ -511,6 +527,9 @@
       unitConfig =
         sessionUnit.unitConfig
         // {
+          # Only once this program is installed: a tool added to the table
+          # before its install must not start and fail in a loop.
+          ConditionPathExists = [installed (exeFile t)];
           # A broken install cannot loop forever.
           StartLimitIntervalSec = 300;
           StartLimitBurst = 10;
