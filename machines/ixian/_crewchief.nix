@@ -116,9 +116,14 @@
   '';
 
   # Crew Chief's own path uses backslashes, which a unit's ExecStart would
-  # read as escapes; a script keeps them literal.
+  # read as escapes; a script keeps them literal. The launcher returns when
+  # Crew Chief quits, and Crew Chief quits to restart itself ("Save profile and
+  # restart"), so the unit then waits for the prefix's Wine server: it lives as
+  # long as any process in the prefix does, and the unit ends when Crew Chief
+  # is really closed. A crash still fails the unit and is restarted.
   runCrewChief = pkgs.writeShellScript "crewchief-run" ''
-    exec ${installed} 'C:\CrewChiefV4\CrewChiefV4.exe'
+    ${installed} 'C:\CrewChiefV4\CrewChiefV4.exe' || exit $?
+    exec ${dir}/bin/wineserver -w
   '';
 
   crewchiefInstall = pkgs.writeShellApplication {
