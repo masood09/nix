@@ -253,7 +253,8 @@
           log "the kept copy $kept has checksum $have, not the pinned $want; remove it to download again"
           exit 1
         fi
-        cp "$kept" "$dir/$file"
+        # -f: the copy an earlier install left is read-only, like the kept one.
+        cp -f "$kept" "$dir/$file"
       }
 
       # The installer's own files come from the pinned commit; everything the
