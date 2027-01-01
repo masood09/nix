@@ -118,6 +118,14 @@
   # The screen. Display 77 is far from Gamescope's (:0, :1); VNC is 5900 plus
   # the display number, on localhost only. The installer gets a separate display
   # so it never collides with a running session.
+  # Larger than the programs' windows on purpose. Wine treats a window that
+  # covers the whole screen as a fullscreen game: it grabs the pointer and
+  # follows it by relative motion, which drifts against a VNC screen's absolute
+  # pointer (hover and clicks landed in the wrong place at 1280x800, where
+  # SimHub's window was exactly the screen's size). Keep it above what the
+  # programs ask for; the laptop viewer scrolls if its own screen is smaller.
+  screenSize = "1920x1080";
+
   display = 77;
   installDisplay = 78;
   vncPort = 5900 + display;
@@ -603,7 +611,7 @@ in {
                   # handshake as a failed login, so a few quick opens and closes
                   # locked the only viewer out ("Too many security failures").
                   # There is no login to guard: no password, localhost only.
-                  ExecStart = "${pkgs.tigervnc}/bin/Xvnc :${toString display} -localhost -nolisten tcp -SecurityTypes None -UseBlacklist=0 -AlwaysShared -geometry 1280x800 -depth 24";
+                  ExecStart = "${pkgs.tigervnc}/bin/Xvnc :${toString display} -localhost -nolisten tcp -SecurityTypes None -UseBlacklist=0 -AlwaysShared -geometry ${screenSize} -depth 24";
                   Restart = "on-failure";
                   RestartSec = 10;
                 };
