@@ -189,7 +189,6 @@
         [ "''${#crash_times[@]}" -ge "$crash_count" ]
       }
 
-      # $1 = console or sim: which mode the session serves.
       # The output the last switch left on ("<mode> <time>" in the state file
       # display-output writes), empty when outputs are not managed. The early
       # console output, which the controller turns on before Home Assistant
@@ -216,8 +215,9 @@
         done
       }
 
+      # $1 = console or sim: which mode the session serves.
       apply_gaming() {
-        local ok=ok want="''${1:-console}"
+        local ok=ok want="''${1:-console}" switch=yes have
         echo "$want mode: holding and stopping Strata, starting the Steam session"
         crash_times=()
         known_sessions=" "
@@ -241,7 +241,6 @@
         # under it. One already on the wanted output is left alone: a retry
         # must never kill a running game. A failed switch leaves both outputs
         # off and the session down; the retry covers it.
-        local switch=yes have
         have="$(output_mode)"
         if [ -n "$have" ] && [ "$have" != "$want" ] && systemctl is-active --quiet display-manager.service; then
           echo "$want mode: the session is on the $have output; stopping it first"

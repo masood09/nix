@@ -22,6 +22,8 @@ root="$(cd "$(dirname "$0")/../../.." && pwd)"
 if [ "${1:-}" != --inner ]; then
   if ! unshare -Urm true 2>/dev/null; then
     echo "skip: unprivileged user namespaces are not available here"
+    # A skip passes the recipe, so say so where a reader of a CI run sees it.
+    [ -z "${GITHUB_ACTIONS:-}" ] || echo "::warning title=console-mode test skipped::unprivileged user namespaces are not available on this runner, so the controller was not exercised"
     exit 0
   fi
   script="${CONSOLE_MODE_SCRIPT:-}"
@@ -65,6 +67,13 @@ if [ "${1:-}" != --inner ]; then
     b="$(first_at "$2" "$3")"
     [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]
   }
+  # first_before_last A B SCENARIO: the first call A comes before the last call B.
+  first_before_last() {
+    local a b
+    a="$(first_at "$1" "$3")"
+    b="$(last_at "$2" "$3")"
+    [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]
+  }
   count() { grep -c -F -- "$1" "$tmp/$2/calls.log" || true; }
   final() { cat "$tmp/$1/final.$2" 2>/dev/null || true; }
 
@@ -82,7 +91,7 @@ if [ "${1:-}" != --inner ]; then
   check "sim then console: the last stop comes before the console output" \
     last_before_first "stop display-manager.service" "start display-output@console.service" sim-then-console
   check "sim then console: the session starts again after the console output" \
-    bash -c 'a=$(grep -n -F "start display-output@console.service" "$1/calls.log" | cut -d: -f1 | head -1); b=$(grep -n -F "start display-manager.service" "$1/calls.log" | tail -1 | cut -d: -f1); [ "$a" -lt "$b" ]' _ "$tmp/sim-then-console"
+    first_before_last "start display-output@console.service" "start display-manager.service" sim-then-console
   check "sim then console: ends on the console output, mode console" \
     test "$(final sim-then-console output | cut -d' ' -f1)" = console -a "$(final sim-then-console mode)" = console
   check "sim then console: the session is up at the end" \
@@ -97,11 +106,11 @@ if [ "${1:-}" != --inner ]; then
     test "$(grep -m1 -o 'display-output@[a-z]*' "$tmp/both-at-once/calls.log")" = "display-output@sim"
   check "both at once: the console output is switched once, after the session was stopped" \
     test "$(count 'display-output@console.service' both-at-once)" = 1
-  check "both at once: that stop is the only one, and it comes before the console output" \
+  check "both at once: the session is stopped exactly once" \
     bash -c 'test "$(grep -c -F "stop display-manager.service" "$1/calls.log")" = 1' _ "$tmp/both-at-once"
   check "both at once: the session stop comes after sim started" \
     first_before_first "start display-output@sim.service" "stop display-manager.service" both-at-once
-  check "both at once: and before the console output" \
+  check "both at once: and that stop comes before the console output" \
     last_before_first "stop display-manager.service" "start display-output@console.service" both-at-once
   check "both at once: console is the final mode" \
     test "$(final both-at-once mode)" = console
@@ -130,12 +139,27 @@ if [ "${1:-}" != --inner ]; then
   check "retry: sim mode is complete in the end" \
     test "$(final retry-keeps-session mode)" = sim -a "$(final retry-keeps-session dm)" = 1
 
+  # 5. Sim mode ends while the TV asks for console mode, and stopping the
+  #    session fails once: nothing is switched under the running session, the
+  #    apply is retried, and then completes on the console output.
+  run stop-fails-once
+  check "stop fails: the failed stop is logged and the apply retried" \
+    bash -c 'grep -q "stopping display-manager.service failed" "$1/out.log" && grep -q "incomplete; retrying" "$1/out.log"' _ "$tmp/stop-fails-once"
+  check "stop fails: the output is not switched under the session" \
+    test "$(count 'display-output@console.service' stop-fails-once)" = 1
+  check "stop fails: that one switch comes after the stop that worked" \
+    last_before_first "stop display-manager.service" "start display-output@console.service" stop-fails-once
+  check "stop fails: idle apply, the failed stop and the good one" \
+    test "$(count 'stop display-manager.service' stop-fails-once)" = 3
+  check "stop fails: ends on the console output with the session up" \
+    test "$(final stop-fails-once output | cut -d' ' -f1)" = console -a "$(final stop-fails-once dm)" = 1
+
   echo
   if [ "$fails" -eq 0 ]; then
     echo "all passed"
   else
     echo "$fails failed"
-    for s in sim-then-console both-at-once console-then-sim-request retry-keeps-session; do
+    for s in sim-then-console both-at-once console-then-sim-request retry-keeps-session stop-fails-once; do
       echo "--- $s: calls"
       cat "$tmp/$s/calls.log" 2>/dev/null || true
       echo "--- $s: output"
@@ -173,6 +197,10 @@ at() {
 }
 sim_on() { echo sim >/run/console-mode/sim; }
 sim_off() { rm -f /run/console-mode/sim; }
+sim_off_and_break_stop() {
+  sim_off
+  echo 1 >"$T/dm-stop-fails-once"
+}
 ha() { echo "$1" >"$T/ha"; }
 snapshot() {
   cp /run/display-output/state "$T/final.output" 2>/dev/null || true
@@ -205,6 +233,14 @@ case "$scenario" in
       at 60 sim-on sim_on
       at 160 ha-off ha off
       if [ "$(now)" -ge 1320 ]; then snapshot; exit 0; fi
+    }
+    ;;
+  stop-fails-once)
+    events() {
+      at 20 sim-on sim_on
+      at 60 ha-on ha on
+      at 100 sim-off sim_off_and_break_stop
+      if [ "$(now)" -ge 1200 ]; then snapshot; exit 0; fi
     }
     ;;
   retry-keeps-session)
@@ -255,7 +291,13 @@ systemctl() {
       ;;
     stop)
       case "$2" in
-        display-manager.service) echo 0 >"$T/dm" ;;
+        display-manager.service)
+          if [ -e "$T/dm-stop-fails-once" ]; then
+            rm -f "$T/dm-stop-fails-once"
+            return 1
+          fi
+          echo 0 >"$T/dm"
+          ;;
         strata.service)
           if [ -e "$T/strata-fails-once" ]; then
             rm -f "$T/strata-fails-once"
@@ -275,7 +317,7 @@ systemctl() {
     *) return 0 ;;
   esac
 }
-export -f now at sim_on sim_off ha snapshot events date curl loginctl sleep systemctl
+export -f now at sim_on sim_off sim_off_and_break_stop ha snapshot events date curl loginctl sleep systemctl
 
 # what is already true when the controller starts
 events
