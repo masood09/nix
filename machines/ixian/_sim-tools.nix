@@ -248,7 +248,7 @@
     background_color = #3b3b3b 100
     border_color = #888888 100
 
-    panel_items = ${lib.concatStrings (map (_: "P") onDemandNames)}T
+    panel_items = ${lib.concatStrings (map (_: "P") onDemandNames)}TS
     panel_size = 100% 30
     panel_margin = 0 0
     panel_padding = 4 3 4
@@ -257,6 +257,13 @@
     panel_layer = top
     strut_policy = follow_size
     autohide = 0
+
+    # The tray: SimHub hides its main window there when closed or minimized,
+    # and without a tray nothing on the screen brings it back.
+    systray_padding = 4 2 4
+    systray_background_id = 0
+    systray_sort = ascending
+    systray_icon_size = 24
 
     taskbar_mode = single_desktop
     taskbar_padding = 0 0 4
