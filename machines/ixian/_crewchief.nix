@@ -36,9 +36,14 @@
 #     evdev (DisableInput 0, DisableHidraw 1) after every installer run, because
 #     each run sets its own values again.
 #
-# ACC's side (broadcasting.json for the spotter) is not here. ACC binds its
-# UDP listener on every interface, so the firewall is what keeps port 9000
-# local; an assertion below fails the build if it is ever opened.
+# ACC's side is one file, broadcasting.json, which ships with the port at 0.
+# sudo crewchiefctl acc-setup (ACC closed; --check only looks) sets port 9000
+# and Crew Chief's default password, editing just those two values as text so
+# ACC's UTF-16 encoding and layout stay as it wrote them, and keeping the first
+# original as broadcasting.json.before-crewchief. Crew Chief already aims at
+# 127.0.0.1:9000. ACC binds its UDP listener on every interface, so the firewall
+# is what keeps port 9000 local; an assertion below fails the build if it is
+# ever opened, and crewchiefctl acc-ports shows the listener while ACC runs.
 {
   config,
   lib,
@@ -82,8 +87,15 @@
 
   # ACC's Steam app id, for "is the game running?" checks, and the port its
   # broadcasting API listens on.
+  # Steam runs a game under a process named exactly reaper, with the app id in
+  # its arguments. The scripts match that name, not a substring of any command
+  # line, which a shell that merely mentions the id would also satisfy.
   accAppId = "805550";
   accUdpPort = 9000;
+
+  # ACC's own Proton prefix, not Crew Chief's: ACC reads broadcasting.json from
+  # here at start.
+  accConfigDir = "${home}/.local/share/Steam/steamapps/compatdata/${accAppId}/pfx/drive_c/users/steamuser/Documents/Assetto Corsa Competizione/Config";
 
   sessionTarget = "gamescope-session.target";
 
@@ -137,7 +149,7 @@
       cache=${cache}
       log() { printf 'crewchief-install: %s\n' "$*"; }
 
-      if pgrep -f 'reaper SteamLaunch AppId=${accAppId}' >/dev/null; then
+      if pgrep -a -x reaper | grep -q 'AppId=${accAppId}'; then
         log "ACC is running; close it first. The install is heavy on CPU and disk."
         exit 1
       fi
@@ -236,9 +248,111 @@
     '';
   };
 
+  # Turns on ACC's broadcasting API for Crew Chief's spotter: UDP port 9000,
+  # password "asd" (Crew Chief's own default). ACC ships the file with the port
+  # at 0. Only those two values change: the file is edited as text, not
+  # re-serialised, so its encoding (UTF-16, as ACC writes it), line endings and
+  # spelling stay byte for byte what ACC made. The first original is kept.
+  crewchiefAccSetup = pkgs.writeShellApplication {
+    name = "crewchief-acc-setup";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.diffutils
+      pkgs.glibc.bin
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.jq
+      pkgs.procps
+    ];
+    text = ''
+      file="''${BROADCASTING_JSON:-${accConfigDir}/broadcasting.json}"
+      want_port=${toString accUdpPort}
+      want_pass=asd
+      apply=1
+      [ "''${1:-}" = "--check" ] && apply=0
+      log() { printf 'crewchief-acc-setup: %s\n' "$*"; }
+
+      if pgrep -a -x reaper | grep -q 'AppId=${accAppId}'; then
+        log "ACC is running; close it first (it rewrites this file when it exits)"
+        exit 1
+      fi
+      if [ ! -f "$file" ]; then
+        log "no $file: start ACC once so it writes its defaults, then close it"
+        exit 1
+      fi
+
+      # The encoding ACC used, so it can be written back the same way.
+      head2="$(head -c 2 "$file" | od -An -tx1 | tr -d ' \n')"
+      bom=0
+      case "$head2" in
+        fffe) enc=UTF-16LE; bom=1 ;;
+        ??00) enc=UTF-16LE ;;
+        *) enc=UTF-8 ;;
+      esac
+
+      tmp="$(mktemp -d)"
+      trap 'rm -rf "$tmp"' EXIT
+      iconv -f "$enc" -t UTF-8 "$file" | sed '1s/^\xEF\xBB\xBF//' >"$tmp/old"
+      if ! jq -e . "$tmp/old" >/dev/null 2>&1; then
+        log "$file is not valid JSON; leaving it alone"
+        exit 1
+      fi
+      for key in updListenerPort connectionPassword; do
+        if ! grep -q "\"$key\"" "$tmp/old"; then
+          log "the key $key (spelling matters) is not in $file; leaving it alone"
+          exit 1
+        fi
+      done
+
+      have_port="$(jq -r .updListenerPort "$tmp/old")"
+      have_pass="$(jq -r .connectionPassword "$tmp/old")"
+      if [ "$have_port" = "$want_port" ] && [ "$have_pass" = "$want_pass" ]; then
+        log "already set: port $have_port, password \"$have_pass\""
+        exit 0
+      fi
+      log "encoding $enc$([ "$bom" = 1 ] && echo ' with a BOM'); port $have_port -> $want_port, password \"$have_pass\" -> \"$want_pass\""
+      if [ "$apply" = 0 ]; then
+        log "--check: nothing written"
+        exit 0
+      fi
+
+      sed -E \
+        -e "s/(\"updListenerPort\"[[:space:]]*:[[:space:]]*)[0-9]+/\1$want_port/" \
+        -e "s/(\"connectionPassword\"[[:space:]]*:[[:space:]]*)\"[^\"]*\"/\1\"$want_pass\"/" \
+        "$tmp/old" >"$tmp/new"
+      jq -e . "$tmp/new" >/dev/null
+      [ "$(jq -r .updListenerPort "$tmp/new")" = "$want_port" ]
+      [ "$(jq -r .connectionPassword "$tmp/new")" = "$want_pass" ]
+      [ "$(jq -S 'del(.updListenerPort, .connectionPassword)' "$tmp/old")" = "$(jq -S 'del(.updListenerPort, .connectionPassword)' "$tmp/new")" ] \
+        || { log "the edit would change more than the two values; leaving the file alone"; exit 1; }
+
+      if [ "$bom" = 1 ]; then printf '\377\376' >"$tmp/out"; else : >"$tmp/out"; fi
+      iconv -f UTF-8 -t "$enc" "$tmp/new" >>"$tmp/out"
+
+      bak="$file.before-crewchief"
+      if [ ! -e "$bak" ]; then
+        cp -p "$file" "$bak"
+        log "kept the original as $bak"
+      fi
+      # Written in place, so the owner and mode stay as ACC had them.
+      cat "$tmp/out" >"$file"
+
+      iconv -f "$enc" -t UTF-8 "$file" | sed '1s/^\xEF\xBB\xBF//' | cmp -s - "$tmp/new" \
+        || { log "verification failed; restore $bak"; exit 1; }
+      log "done: $file now has port $want_port and password \"$want_pass\""
+    '';
+  };
+
   crewchiefctl = pkgs.writeShellApplication {
     name = "crewchiefctl";
-    runtimeInputs = [pkgs.coreutils pkgs.systemd];
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.iproute2
+      pkgs.nftables
+      pkgs.systemd
+      pkgs.util-linux
+    ];
     text = ''
       user=${gamingUser}
       user_units="crewchief-display crewchief-wm crewchief"
@@ -262,12 +376,21 @@
           journalctl --no-pager -n "''${2:-80}" _UID="$(id -u "$user")" \
             _SYSTEMD_USER_UNIT=crewchief.service + _SYSTEMD_USER_UNIT=crewchief-display.service + _SYSTEMD_USER_UNIT=crewchief-wm.service
           ;;
+        acc-setup)
+          shift
+          runuser -u "$user" -- ${lib.getExe crewchiefAccSetup} "$@"
+          ;;
+        acc-ports)
+          echo "UDP ${toString accUdpPort} listeners (ACC binds it while a session runs):"
+          ss -H -lunp 'sport = :${toString accUdpPort}' || true
+          echo "firewall rules naming ${toString accUdpPort}: $(nft list ruleset 2>/dev/null | grep -cE 'dport.*\b${toString accUdpPort}\b' || true) (0 expected)"
+          ;;
         vnc)
           echo "on your laptop: ssh -N -L ${toString vncPort}:127.0.0.1:${toString vncPort} <ixian>"
           echo "then:           vncviewer 127.0.0.1::${toString vncPort}"
           ;;
         *)
-          echo "usage: sudo crewchiefctl install|status|start|stop|restart|logs [lines]|vnc" >&2
+          echo "usage: sudo crewchiefctl install|status|start|stop|restart|logs [lines]|vnc|acc-setup [--check]|acc-ports" >&2
           exit 2
           ;;
       esac
