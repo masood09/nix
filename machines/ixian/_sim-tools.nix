@@ -150,7 +150,8 @@
 
   # ACC's own Proton prefix, not the tools': ACC reads broadcasting.json from
   # here at start.
-  accConfigDir = "${home}/.local/share/Steam/steamapps/compatdata/${accAppId}/pfx/drive_c/users/steamuser/Documents/Assetto Corsa Competizione/Config";
+  accDocsDir = "${home}/.local/share/Steam/steamapps/compatdata/${accAppId}/pfx/drive_c/users/steamuser/Documents/Assetto Corsa Competizione";
+  accConfigDir = "${accDocsDir}/Config";
 
   sessionTarget = "gamescope-session.target";
 
@@ -335,6 +336,18 @@
       bus='HKLM\System\CurrentControlSet\Services\winebus'
       wine reg add "$bus" /v DisableInput /t REG_DWORD /d 0 /f
       wine reg add "$bus" /v DisableHidraw /t REG_DWORD /d 1 /f
+      # Crew Chief looks for ACC's broadcasting.json in its own Wine's Documents
+      # and, not finding it, refuses to start with "needs to be updated and the
+      # game restarted". The file is in ACC's own prefix (sim-tools-acc-setup
+      # sets it), so the folder is linked rather than copied: one file, and
+      # nothing for Crew Chief to rewrite. A dangling link is fine until ACC
+      # has run once.
+      acc_link="$dir/pfx/drive_c/users/$(id -un)/Documents/Assetto Corsa Competizione"
+      if [ ! -e "$acc_link" ] && [ ! -L "$acc_link" ]; then
+        ln -s ${lib.escapeShellArg accDocsDir} "$acc_link"
+        log "linked Crew Chief's Documents to ACC's folder"
+      fi
+
       # SimHub's installer can leave SimHub running, and -w waits for every Wine
       # program to exit, so the wait is capped before the server is stopped.
       timeout 120 wineserver -w || true
