@@ -80,8 +80,13 @@
   };
 
   # The programs. The key names the unit (sim-tools-<key>).
-  #   module    the linux-simracing-utils module that installs it
+  #   module    the linux-simracing-utils module that installs it; left out for
+  #             a program with an msi instead
   #   exe       its Windows path
+  #   msi       optional, instead of a module: an MSI kept in the tools' cache
+  #             (the user puts it there: its site needs a login, so Nix cannot
+  #             fetch it). The install checks its checksum and runs it silently
+  #             when the program's file is missing.
   #   download  optional: a file the module looks for in the install folder, for
   #             a program whose download has no version. A copy is kept and its
   #             checksum enforced; a different file from the site is refused.
@@ -106,6 +111,20 @@
       exe = ''C:\Program Files (x86)\SimHub\SimHubWPF.exe'';
     };
 
+    # ACC Results Companion (BoHo): records ACC's sessions and shows results and
+    # statistics. Its MSI is from a login-gated site, so it is a kept copy (1.24.27,
+    # installed to Program Files\BoHo). It reads ACC's Results and Config folders
+    # through the Documents link made above, and its window is a .NET form with a
+    # bundled Chromium for some pages.
+    arc = {
+      exe = ''C:\Program Files\BoHo\ACC Results Companion\ACCResults.exe'';
+      msi = {
+        file = "ACCResults-1.24.27.msi";
+        version = "1.24.27";
+        sha256 = "bd1c2834b9d9413c6b0d857196b9b5955365786ecdae9cf59ac607e41cdb0feb";
+      };
+    };
+
     # Settings only. Pit House installs from the vendor's own repositories and
     # updates itself when it starts, so it is not pinned either. It reaches the
     # base through the prefix's COM port (com3 is /dev/ttyACM0), which the udev
@@ -118,7 +137,7 @@
     };
   };
   toolNames = lib.attrNames tools;
-  modules = lib.concatMapStringsSep "," (t: t.module) (lib.attrValues tools);
+  modules = lib.concatMapStringsSep "," (t: t.module) (lib.filter (t: t ? module) (lib.attrValues tools));
 
   installerSource = pkgs.fetchFromGitHub {
     owner = "srounce";
@@ -210,6 +229,13 @@
   in ''
     stage_download ${lib.escapeShellArg d.file} ${lib.escapeShellArg d.cacheFile} ${lib.escapeShellArg d.version} ${d.sha256} ${lib.escapeShellArg d.url} ${lib.escapeShellArg d.referer}
   '';
+  msiTools = lib.filter (t: t ? msi) (lib.attrValues tools);
+  msiSteps =
+    lib.concatMapStrings (t: ''
+      install_msi ${lib.escapeShellArg t.msi.file} ${lib.escapeShellArg t.msi.version} ${t.msi.sha256} ${lib.escapeShellArg (exeFile t)}
+    '')
+    msiTools;
+  msiStamps = lib.concatMapStrings (t: "msi ${t.msi.file} ${t.msi.version} sha256 ${t.msi.sha256}\n") msiTools;
   downloadSteps = lib.concatMapStrings downloadStep (lib.filter (t: t ? download) (lib.attrValues tools));
   downloadStamps = lib.concatMapStrings (t: "download ${t.download.file} ${t.download.version} sha256 ${t.download.sha256}\n") (lib.filter (t: t ? download) (lib.attrValues tools));
 
@@ -336,6 +362,25 @@
       bus='HKLM\System\CurrentControlSet\Services\winebus'
       wine reg add "$bus" /v DisableInput /t REG_DWORD /d 0 /f
       wine reg add "$bus" /v DisableHidraw /t REG_DWORD /d 1 /f
+      # A program that comes as an MSI the user placed in the cache. A missing or
+      # wrong file is reported and skipped, so it cannot block the other tools.
+      install_msi() {
+        local file="$1" version="$2" want="$3" exe="$4" kept="$cache/$1" have
+        if [ -f "$exe" ]; then return 0; fi
+        if [ ! -f "$kept" ]; then
+          log "$file is not in $cache: download it (the site needs a login), put it there and install again"
+          return 0
+        fi
+        have="$(sha256sum "$kept" | cut -d' ' -f1)"
+        if [ "$have" != "$want" ]; then
+          log "$kept has checksum $have, not the pinned $want; not installing it"
+          return 0
+        fi
+        log "installing $file ($version)"
+        wine msiexec /i "$(printf 'Z:%s' "$kept" | sed 's|/|\\|g')" /qn || log "the installer for $file failed"
+      }
+      ${msiSteps}
+
       # Crew Chief looks for ACC's broadcasting.json in its own Wine's Documents
       # and, not finding it, refuses to start with "needs to be updated and the
       # game restarted". The file is in ACC's own prefix (sim-tools-acc-setup
@@ -354,7 +399,7 @@
       wineserver -k || true
 
       printf 'installer %s\nwine %s\nwinecarte %s\nmodules %s\n%s' \
-        ${pins.installer.rev} ${pins.wine} ${pins.winecarte} ${modules} ${lib.escapeShellArg downloadStamps} >"$dir/.pins"
+        ${pins.installer.rev} ${pins.wine} ${pins.winecarte} ${modules} ${lib.escapeShellArg (downloadStamps + msiStamps)} >"$dir/.pins"
       log "done; the tools run with the next sim mode session"
     '';
   };
