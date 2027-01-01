@@ -133,8 +133,13 @@
       colordepth=32
       disableencryption=1
       EOF_PROFILE
-              dbus-run-session --config-file=${dbusConfig} -- remmina --no-tray-icon -c "$profile" || true
-              rm -f "$profile"
+              # A config directory of its own, so the close confirmation is off for
+              # this window only and the user's Remmina preferences stay untouched.
+              conf="$(mktemp -d)"
+              mkdir "$conf/remmina"
+              printf '[remmina_pref]\nconfirm_close=false\n' >"$conf/remmina/remmina.pref"
+              XDG_CONFIG_HOME="$conf" dbus-run-session --config-file=${dbusConfig} -- remmina --no-tray-icon -c "$profile" || true
+              rm -rf "$profile" "$conf"
             fi
             echo "sim-tools: closed the tunnel; $host can suspend again" >&2
     '';
