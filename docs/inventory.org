@@ -795,7 +795,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | console-mode | Mode controller (inference, console, sim): polls Home Assistant for console mode, watches =/run/console-mode/sim= for sim mode, switches the outputs, holds Strata via =/run/console-mode/gaming= (mode in =/run/console-mode/mode=) |
 | display-output | Root helper and =display-output@<mode>= units: ask the kernel to detect the mode's connector and wait for its EDID; nothing is forced off. The =gamescope= wrapper in the session's pre-start hook picks the output per mode |
 | sim-wake   | Listens to the Moza R5: taps of buttons 301, 300, 643 in order start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
-| sim-tools  | Windows sim programs in Wine on a hidden 1920x1080 screen, only while sim mode runs: Crew Chief, SimHub, Pit House (settings only, starts minimized) and ACC Results Companion, with a taskbar. A user unit each; the screen is VNC on localhost, opened from usul with =sim-tools=; =sudo simtoolsctl status=. See Sim tools (ixian) below |
+| sim-tools  | Windows sim programs in Wine on a hidden 1920x1080 screen, only while sim mode runs: Crew Chief, SimHub, Pit House (settings only, on demand from a taskbar button) and ACC Results Companion, with a taskbar. A user unit each; the screen is VNC on localhost, opened from usul with =sim-tools=; =sudo simtoolsctl status=. See Sim tools (ixian) below |
 | controller-wake | 8BitDo gesture: turns HDMI on, calls the Home Assistant webhook; ignored while sim mode runs |
 | wheel-nav  | Moza D-pad, A and B type arrows, Enter and Escape on a virtual keyboard, only while Steam's own UI is in front (never inside a game); Home types Shift+Tab (Steam's menu) and Menu types F9 (options); X and Y are unmapped |
 | model-router | Proxy in front of Strata (IQ3_XXS), turning the speed projection on for =-uncensored= names; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
@@ -837,11 +837,15 @@ shared memory out of Steam's Proton prefix into the tools' Wine.
   sim mode is off, or when the screen did not come up. While it is open the SSH
   connection keeps ixian from suspending. =simtoolsctl vnc= prints the two
   commands by hand.
-- *On the screen:* click a program's button in the taskbar to bring it forward,
-  and again to minimize it; right- and middle-click do nothing there. Pit House
-  starts minimized (an Openbox rule on its main window's title): drawn on screen
-  it took 276 to 357 % of a core in a race, minimized about 55 %. Keep it
-  minimized and restore it only to change a setting.
+- *On the screen:* a taskbar along the top. Click a program's button to bring
+  it forward, and again to minimize it; right- and middle-click do nothing on
+  those. Pit House is on demand: it does not start with sim mode, and closing
+  it ends it. The "Pit House" button at the left starts it (right-click stops
+  it); =sudo simtoolsctl start pithouse= does the same. While it ran, the
+  wheelbase dropped off USB and came back within seconds, six times in one
+  morning and never in the hours it was stopped (the cause is not known), and
+  drawn on screen it took 276 to 357 % of a core. Start it to change a
+  setting, and close it before you drive.
 - *Install and update:* =sudo simtoolsctl install=, by hand (a deploy and a boot
   never run it). It needs ACC closed, stops the tools, runs the installer, and
   starts them again. The installer commit, the Wine and Winecarte tags and
@@ -893,6 +897,9 @@ shared memory out of Steam's Proton prefix into the tools' Wine.
   - Crew Chief goes silent after some minutes: count its streams
     (=pactl list sink-inputs=); about 64 means =use_naudio= is on. Restarting the
     Crew Chief unit releases them.
+  - The wheel is found in ACC (force feedback works) but nothing responds:
+    the base's USB id changed and ACC made an empty entry for it. See the
+    Moza section below.
   - A program will not start: =sudo simtoolsctl logs 50=. Every tool unit needs
     the install's marker and its own program file, and waits for both.
   - Everything restarting in a loop (seen once, before a reboot, with Crew
@@ -900,8 +907,8 @@ shared memory out of Steam's Proton prefix into the tools' Wine.
     Chief from an earlier Wine server still alive): the cause was not found;
     a reboot cleared it and it has not returned.
 - *Costs measured (2027-01-01):* the taskbar 18 to 24 MB and no CPU; ACC Results
-  Companion 0.4 % idle; Pit House minimized about 55 % of a core; Crew Chief and
-  SimHub a few percent.
+  Companion 0.4 % idle; Pit House 55 % of a core minimized and 276 to 357 % drawn
+  (hence on demand); Crew Chief and SimHub a few percent.
 
 **** Moza wheelbase and firmware (ixian)
 
@@ -919,6 +926,17 @@ The settings live in the base itself.
   ID change). The bindings were copied onto the new identity in
   =Config/controls.json= and the =Moza R5 Guide Bindings= preset, with the old
   identity left in place; do the same after any update that changes the id.
+- *It changed back* on 2027-01-01: the base started to enumerate as 0004 again
+  (from 06:51; the cause is not known, Pit House's compatibility mode is the
+  suspect). ACC found the wheel and initialised its force feedback, but the
+  entry it had made for that identity was empty, so nothing was bound: the
+  wheel looked lost in the game. Its log names the identity it sees ("DIRECT
+  INPUT DEVICE ... Product ID"): 1324142 is 0014 and 275566 is 0004.
+  =controls.json= has one entry per identity; the working entry was copied onto
+  the other, keeping the target's own id and instance guid and the name ACC
+  detects ("Gudsen MOZA R5 Base"), in that file and in the preset. Both
+  identities now hold the same setup, so either id works. Do it with ACC
+  closed, and keep a copy of both files first.
 - A failed update can leave the base in "upgrade mode": on USB it shows only its
   two serial interfaces and no joystick. Pit House's Firmware Manager
   recognised it ("R5 Base: device is in upgrade mode") and its retry restored
@@ -969,8 +987,8 @@ simulated clock).
   called flags, laps and fuel, and its radio check was heard.
 - [X] Crew Chief audio over a 10-minute race with =use_naudio= off: no stream left
   behind, no stall.
-- [ ] Frame rate and force feedback unchanged with the tools running and Pit
-  House minimized (Pit House drawn on screen costs a quarter of the CPU).
+- [ ] Frame rate and force feedback unchanged with the tools running (Pit House
+  is on demand: close it first, drawn on screen it costs a quarter of the CPU).
 - [ ] ACC Results Companion records a live session and leaves =broadcasting.json=
   as it was (its checksum before and after).
 - [ ] Crew Chief logged "Fuel was not initialised correctly" at the start of every
