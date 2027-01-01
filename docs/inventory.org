@@ -750,8 +750,13 @@ Defined in =nix/pkgs/= and auto-discovered.
   300, 643 in order (each within 2 s of the last) starts the session on the monitor, with audio
   on the monitor, and the base staying off the bus for 30 s ends it. The
   running mode wins: the other trigger is ignored and logged, and a game is
-  never killed for it. A session that starts three times in five minutes
-  (a crash loop) is stopped.
+  never killed for it. The ignored trigger is dropped, not queued: a sim
+  request that arrives while console mode runs is deleted, so it cannot start
+  sim mode when console mode ends. Console mode does not start while sim mode
+  runs, whatever Home Assistant says. When sim mode ends and the sensor is
+  still on, the sim session is stopped, the output switched and console mode
+  started on the TV; the outputs never change under a running session. A
+  session that starts three times in five minutes (a crash loop) is stopped.
 - *Display rule:* nothing is ever disabled: no connector is forced off, in the
   kernel or on its command line (it was tried, and DisplayPort lost its monitor
   after suspends; whether forcing caused it is not established). Both displays
@@ -897,8 +902,6 @@ shared memory out of Steam's Proton prefix into the tools' Wine.
 - *Costs measured (2027-01-01):* the taskbar 18 to 24 MB and no CPU; ACC Results
   Companion 0.4 % idle; Pit House minimized about 55 % of a core; Crew Chief and
   SimHub a few percent.
-- *Gone:* Boxflat (2026-12-31) and the Pit House VM (2027-01-01); both are in the
-  git history.
 
 **** Moza wheelbase and firmware (ixian)
 
@@ -924,8 +927,10 @@ The settings live in the base itself.
 
 **** Sim mode test checklist (ixian)
 
-Written 2026-12-29 with the code; none of the live items has been run end to
-end. Tick them off after the first deploy.
+Written 2026-12-29 with the code; items are ticked as they are run on the
+host. The controller's mode rules are also covered without hardware by
+=just test-sim= (fake wheel input, and the real controller script under a
+simulated clock).
 
 - [ ] Boot: monitor shows the console; both connectors show connected with their
   EDID after startup (=display-output status=), nothing forced.
@@ -947,8 +952,10 @@ end. Tick them off after the first deploy.
   starts on the TV at 3840x2160 60 Hz, audio on HDMI, the pot lights follow the
   game. Monitor stays dark.
 - [ ] Wheel gesture while console mode runs: ignored (=journalctl -u sim-wake=).
-- [ ] =binary_sensor.ixian_gaming= still on when sim mode ends: console mode takes
-  over on the TV.
+- [ ] =binary_sensor.ixian_gaming= still on when sim mode ends: the sim session stops
+  and console mode takes over on the TV. (The controller's logic for this is
+  tested with stubs in =scripts/tests/console-mode/run.sh=; it had never run
+  live, and the first version of it looped forever.)
 - [ ] Suspend and wake (several minutes asleep): the monitor still answers at the
   resume (a forced-off DisplayPort did not on 2026-12-29: no EDID, no sim mode)
   and sim mode starts. Nothing is forced now, so this tests the change.

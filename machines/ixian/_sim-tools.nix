@@ -743,8 +743,8 @@ in {
         # The Moza base's serial port, for the user logged in at the seat (the
         # console account in a sim session). A 70- file, because the uaccess
         # tag is acted on by 73-seat-late.rules: a rule in extraRules (99-local)
-        # would tag it too late. Boxflat's old rule opened the port to everyone
-        # with MODE=0666; this one names the seat's user.
+        # would tag it too late. It names the seat's user and nobody else; a
+        # mode of 0666 would open the port to every account.
         packages = [
           (pkgs.writeTextDir "lib/udev/rules.d/70-moza-serial.rules" ''
             SUBSYSTEM=="tty", KERNEL=="ttyACM*", ATTRS{idVendor}=="346e", TAG+="uaccess"
