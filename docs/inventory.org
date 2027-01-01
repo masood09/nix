@@ -790,6 +790,7 @@ Defined in =nix/pkgs/= and auto-discovered.
 | console-mode | Mode controller (inference, console, sim): polls Home Assistant for console mode, watches =/run/console-mode/sim= for sim mode, switches the outputs, holds Strata via =/run/console-mode/gaming= (mode in =/run/console-mode/mode=) |
 | display-output | Root helper and =display-output@<mode>= units: ask the kernel to detect the mode's connector and wait for its EDID; nothing is forced off. The =gamescope= wrapper in the session's pre-start hook picks the output per mode |
 | sim-wake   | Listens to the Moza R5: taps of buttons 301, 300, 643 in order start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
+| sim-tools  | Windows sim programs in Wine on a hidden 1920x1080 screen, only while sim mode runs: Crew Chief, SimHub, Pit House (settings only, starts minimized) and ACC Results Companion, with a taskbar. A user unit each; the screen is VNC on localhost, opened from usul with =sim-tools=; =sudo simtoolsctl status=. See Sim tools (ixian) below |
 | controller-wake | 8BitDo gesture: turns HDMI on, calls the Home Assistant webhook; ignored while sim mode runs |
 | wheel-nav  | Moza D-pad, A and B type arrows, Enter and Escape on a virtual keyboard, only while Steam's own UI is in front (never inside a game); Home types Shift+Tab (Steam's menu) and Menu types F9 (options); X and Y are unmapped |
 | model-router | Proxy in front of Strata (IQ3_XXS), turning the speed projection on for =-uncensored= names; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
@@ -803,6 +804,101 @@ Defined in =nix/pkgs/= and auto-discovered.
 | steam        | Gamescope session (-e), Steam -tenfoot       |
 | amdgpu_top   | AMD GPU/VRAM telemetry                       |
 | nvtop        | AMD variant (GPU/process monitor)            |
+
+**** Sim tools (ixian)
+
+Windows programs that go with a sim session, run in Wine on a screen of their
+own that nothing draws on: Crew Chief (spotter and race engineer), SimHub
+(telemetry, dashboards), Pit House (Moza settings) and ACC Results Companion
+(session history). Code: =machines/ixian/_sim-tools.nix= (the header there is the
+technical description) and, for the laptop, =machines/usul/_sim-tools.nix=. They are
+set up with the linux-simracing-utils installer and Winecarte, which bridges ACC's
+shared memory out of Steam's Proton prefix into the tools' Wine.
+
+- *Lifecycle:* sim mode starts, the screen, the window manager, a taskbar, Wine,
+  winehub (the bridge to ACC) and every program start; sim mode ends, all of it
+  stops. Each is a user unit of the gaming user's Steam session
+  (=sim-tools-<name>=) that only runs while the mode is sim, so console and
+  inference mode never see any of it. A program that exits (a crash, or Crew
+  Chief's "save and restart") is started again after 5 s.
+- *The screen:* Xvnc at 1920x1080, VNC on localhost only, never on Gamescope's
+  display. It is larger than the programs' windows on purpose: a window as big as
+  the screen makes Wine grab the pointer as if it were a game, and hover and
+  clicks then land away from the cursor (seen on SimHub and Pit House at
+  1280x800). Openbox manages it, with a tint2 taskbar along the bottom.
+- *From usul:* the =sim-tools= launcher (a desktop entry too) checks that ixian
+  answers and is in sim mode, opens an SSH tunnel and TigerVNC, and closes the
+  tunnel when the viewer quits. It says plainly when ixian is asleep or off, when
+  sim mode is off, or when the screen did not come up. While it is open the SSH
+  connection keeps ixian from suspending. =simtoolsctl vnc= prints the two
+  commands by hand.
+- *On the screen:* click a program's button in the taskbar to bring it forward,
+  and again to minimize it; right- and middle-click do nothing there. Pit House
+  starts minimized (an Openbox rule on its main window's title): drawn on screen
+  it took 276 to 357 % of a core in a race, minimized about 55 %. Keep it
+  minimized and restore it only to change a setting.
+- *Install and update:* =sudo simtoolsctl install=, by hand (a deploy and a boot
+  never run it). It needs ACC closed, stops the tools, runs the installer, and
+  starts them again. The installer commit, the Wine and Winecarte tags and
+  Crew Chief's download are pinned; SimHub and Pit House fetch their latest
+  release at install time and Pit House then updates itself (tech-debt.md). ACC
+  Results Companion is an MSI from a site that needs a login: download it, put it
+  in the gaming user's =~/.cache/sim-tools/= under the name in the module, and
+  the install checks its checksum before running it silently. A missing or wrong
+  file is reported and skipped.
+- *ACC's side:* one file, =broadcasting.json= in ACC's own prefix, which ships with
+  the port at 0. =sudo simtoolsctl acc-setup= (ACC closed; =--check= only looks)
+  sets port 9000 and the default password by editing just those two values.
+  Crew Chief looks for that file under its own Wine's Documents, so the install
+  links that Documents folder to ACC's; without the link it refuses to start
+  with "needs to be updated and the game restarted". ACC binds UDP 9000 on every
+  interface, so the firewall is what keeps it local (a build assertion fails if it
+  is opened; =simtoolsctl acc-ports= shows the listener).
+- *Settings that live in the prefix, not in Nix* (set once over VNC; they
+  survive rebuilds and a reinstall keeps them):
+  - Crew Chief: game Assetto Corsa Competizione, your name, the mute button on
+    the wheel (a button number that the UI shows one higher), =run_immediately=
+    on (this is what starts it with the session; auto-detect is on but has
+    never fired here), and =use_naudio= *off*. With it on, every sound clip opens
+    an audio stream that Wine never closes; at about 64 no sound plays ("Gave up
+    waiting for nAudio playbackStopped callback", 3.5 minutes into a race).
+    WASAPI crashes Crew Chief under this Wine, and Wine's ALSA driver leaks the
+    same way, so the switch is the fix. Voice recognition is off: there is no
+    microphone path yet (the monitor's jack is output only; the only input is
+    the motherboard's).
+  - SimHub: the free edition; its first-run choices.
+  - Pit House: the base, wheel and pedals show as connected; presets are the
+    ones copied from the removed VM. It can show a tip that Horizon
+    compatibility mode "may cause force feedback anomalies" in ACC; that is
+    the wheel's setting to decide.
+  - ACC Results Companion: finds ACC's Results and Config through the same
+    Documents link and keeps its own database beside them.
+- *Commands:* =sudo simtoolsctl status|start|stop|restart [tool]|logs [n]|vnc|install|acc-setup|acc-ports=.
+  Stopping the display stops every dependent; restarting one program leaves the
+  rest alone.
+- *If something breaks:*
+  - The viewer says "Too many security failures": Xvnc counts a connection that
+    drops before the handshake as a failed login, and the tunnel makes every
+    client localhost. The blacklist is off now; an older Xvnc keeps it until it
+    restarts.
+  - Pit House says "Device detection failed" with everything disconnected: the
+    gaming user cannot open the Moza serial port. =70-moza-serial.rules= tags it
+    for the user at the seat; a port created before the rule existed needs
+    =udevadm trigger --action=change --sysname-match=ttyACM0=.
+  - Crew Chief goes silent after some minutes: count its streams
+    (=pactl list sink-inputs=); about 64 means =use_naudio= is on. Restarting the
+    Crew Chief unit releases them.
+  - A program will not start: =sudo simtoolsctl logs 50=. Every tool unit needs
+    the install's marker and its own program file, and waits for both.
+  - Everything restarting in a loop (seen once, before a reboot, with Crew
+    Chief and SimHub ending each other about every 17 s and an 8-hour-old Crew
+    Chief from an earlier Wine server still alive): the cause was not found;
+    a reboot cleared it and it has not returned.
+- *Costs measured (2027-01-01):* the taskbar 18 to 24 MB and no CPU; ACC Results
+  Companion 0.4 % idle; Pit House minimized about 55 % of a core; Crew Chief and
+  SimHub a few percent.
+- *Gone:* Boxflat (2026-12-31) and the Pit House VM (2027-01-01); both are in the
+  git history.
 
 **** Moza wheelbase and firmware (ixian)
 
@@ -859,6 +955,23 @@ end. Tick them off after the first deploy.
 - [ ] Monitor off or unplugged when sim is requested: the unit gives up after 30 s
   with no EDID, and the mode retries.
 - [ ] Wheel nav: in Gaming Mode's menus the D-pad moves, A selects, B goes back; inside a game the same buttons do nothing extra. Home (Shift+Tab) opens Steam's menu and Menu (F9) the options. X and Y (290, 291) can be mapped through =WHEEL_NAV_MAP=.
+- [X] Sim tools (2027-01-01): they start with sim mode and stop with it (checked by
+  ending and starting sim mode), survive a deploy, and the taskbar lists their
+  windows. Crew Chief connected to ACC (shared memory at about 400 packets a
+  second, UDP 9000, 206 real-time and 206 car updates in its first session),
+  called flags, laps and fuel, and its radio check was heard.
+- [X] Crew Chief audio over a 10-minute race with =use_naudio= off: no stream left
+  behind, no stall.
+- [ ] Frame rate and force feedback unchanged with the tools running and Pit
+  House minimized (Pit House drawn on screen costs a quarter of the CPU).
+- [ ] ACC Results Companion records a live session and leaves =broadcasting.json=
+  as it was (its checksum before and after).
+- [ ] Crew Chief logged "Fuel was not initialised correctly" at the start of every
+  lap of the race; find out why.
+- [ ] Pit House's Horizon compatibility mode tip: decide whether to turn it off
+  (it may affect force feedback in ACC).
+- [ ] The taskbar shows an "Unnamed Window" next to the four programs; hide it or
+  leave it.
 - [ ] Force feedback in ACC.
 - [ ] VRR on the monitor at 144 Hz (Steam's switch): decide and, if it holds,
   turn it on.
