@@ -182,6 +182,72 @@
     [ "$(cat /run/console-mode/mode 2>/dev/null)" = sim ]
   '';
 
+  # The panel's config: a bar along the bottom of the hidden screen that lists the
+  # programs' windows, so a minimized one is a click away (the screen has no
+  # desktop, and Openbox alone has no taskbar). Tasks only: no clock, tray or
+  # launchers. A click on a task minimizes it if it is in front, and restores it
+  # otherwise. Right- and middle-click do nothing, so a stray click cannot close
+  # a program.
+  tint2rc = pkgs.writeText "sim-tools-tint2rc" ''
+    # Background 1: the bar
+    rounded = 0
+    border_width = 0
+    background_color = #1e1e1e 100
+    border_color = #000000 0
+
+    # Background 2: a task
+    rounded = 2
+    border_width = 1
+    background_color = #333333 100
+    border_color = #555555 100
+
+    # Background 3: the active task
+    rounded = 2
+    border_width = 1
+    background_color = #2d6a9f 100
+    border_color = #7fb2e5 100
+
+    # Background 4: a minimized task
+    rounded = 2
+    border_width = 1
+    background_color = #1a1a1a 100
+    border_color = #3c3c3c 100
+
+    panel_items = T
+    panel_size = 100% 30
+    panel_margin = 0 0
+    panel_padding = 4 3 4
+    panel_background_id = 1
+    panel_position = bottom center horizontal
+    panel_layer = top
+    strut_policy = follow_size
+    autohide = 0
+
+    taskbar_mode = single_desktop
+    taskbar_padding = 0 0 4
+    taskbar_background_id = 0
+    taskbar_active_background_id = 0
+
+    task_icon = 0
+    task_text = 1
+    task_centered = 1
+    task_maximum_size = 260 24
+    task_padding = 8 3 8
+    task_font = Sans 9
+    task_font_color = #dddddd 100
+    task_active_font_color = #ffffff 100
+    task_iconified_font_color = #8a8a8a 100
+    task_background_id = 2
+    task_active_background_id = 3
+    task_iconified_background_id = 4
+
+    mouse_left = toggle_iconify
+    mouse_middle = none
+    mouse_right = none
+    mouse_scroll_up = none
+    mouse_scroll_down = none
+  '';
+
   waitForDisplay = pkgs.writeShellScript "sim-tools-wait-display" ''
     for _ in $(seq 1 100); do
       [ -S /tmp/.X11-unix/X${toString display} ] && exit 0
@@ -512,7 +578,7 @@
     text = ''
       user=${gamingUser}
       tools=(${lib.concatMapStringsSep " " (n: "sim-tools-${n}") toolNames})
-      shared=(sim-tools-display sim-tools-wm sim-tools-wine sim-tools-winehub)
+      shared=(sim-tools-display sim-tools-wm sim-tools-panel sim-tools-wine sim-tools-winehub)
       ctl() { systemctl --user --machine="$user@.host" "$@"; }
 
       [ "$(id -u)" = 0 ] || { echo "simtoolsctl: run it with sudo" >&2; exit 1; }
@@ -552,7 +618,7 @@
           ;;
         logs)
           journalctl --no-pager -n "''${2:-80}" _UID="$(id -u "$user")" \
-            ${lib.concatMapStringsSep " + " (u: "_SYSTEMD_USER_UNIT=${u}.service") (["sim-tools-display" "sim-tools-wm" "sim-tools-wine" "sim-tools-winehub"] ++ map (n: "sim-tools-${n}") toolNames)}
+            ${lib.concatMapStringsSep " + " (u: "_SYSTEMD_USER_UNIT=${u}.service") (["sim-tools-display" "sim-tools-wm" "sim-tools-panel" "sim-tools-wine" "sim-tools-winehub"] ++ map (n: "sim-tools-${n}") toolNames)}
           ;;
         vnc)
           echo "on your laptop: ssh -N -L ${toString vncPort}:127.0.0.1:${toString vncPort} <ixian>"
@@ -714,6 +780,27 @@ in {
                   ExecCondition = simOnly;
                   ExecStartPre = waitForDisplay;
                   ExecStart = "${pkgs.openbox}/bin/openbox";
+                  Restart = "on-failure";
+                  RestartSec = 10;
+                };
+              };
+
+            # A taskbar for the screen, about 25 MB and no measurable CPU. It
+            # needs the window manager: that is what reserves its strip.
+            sim-tools-panel =
+              sessionUnit
+              // {
+                description = "Taskbar for the sim tools' screen";
+                requires = ["sim-tools-display.service"];
+                wants = ["sim-tools-wm.service"];
+                after = ["sim-tools-display.service" "sim-tools-wm.service"];
+                environment = {
+                  DISPLAY = ":${toString display}";
+                };
+                serviceConfig = {
+                  ExecCondition = simOnly;
+                  ExecStartPre = waitForDisplay;
+                  ExecStart = "${pkgs.tint2}/bin/tint2 -c ${tint2rc}";
                   Restart = "on-failure";
                   RestartSec = 10;
                 };
