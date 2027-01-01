@@ -954,8 +954,8 @@ simulated clock).
 - [ ] Wheel gesture while console mode runs: ignored (=journalctl -u sim-wake=).
 - [ ] =binary_sensor.ixian_gaming= still on when sim mode ends: the sim session stops
   and console mode takes over on the TV. (The controller's logic for this is
-  tested with stubs in =scripts/tests/console-mode/run.sh=; it had never run
-  live, and the first version of it looped forever.)
+  tested with stubs in =scripts/tests/console-mode/run.sh=; the live run is
+  still open.)
 - [ ] Suspend and wake (several minutes asleep): the monitor still answers at the
   resume (a forced-off DisplayPort did not on 2026-12-29: no EDID, no sim mode)
   and sim mode starts. Nothing is forced now, so this tests the change.
