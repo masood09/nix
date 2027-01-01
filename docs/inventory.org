@@ -830,10 +830,12 @@ shared memory out of Steam's Proton prefix into the tools' Wine.
   display. It is larger than the programs' windows on purpose: a window as big as
   the screen makes Wine grab the pointer as if it were a game, and hover and
   clicks then land away from the cursor (seen on SimHub and Pit House at
-  1280x800). Openbox manages it, with a tint2 taskbar along the bottom.
+  1280x800). Openbox manages it, with a tint2 taskbar along the top.
 - *From usul:* the =sim-tools= launcher (a desktop entry too) checks that ixian
-  answers and is in sim mode, opens an SSH tunnel and TigerVNC, and closes the
-  tunnel when the viewer quits. It says plainly when ixian is asleep or off, when
+  answers and is in sim mode, opens an SSH tunnel and Remmina, and closes the
+  tunnel when the viewer quits. Remmina scales the whole screen to fit its
+  window, so the laptop never scrolls whatever the window's size (TigerVNC's
+  viewer cannot scale, and the remote screen cannot shrink). It says plainly when ixian is asleep or off, when
   sim mode is off, or when the screen did not come up. While it is open the SSH
   connection keeps ixian from suspending. =simtoolsctl vnc= prints the two
   commands by hand.
