@@ -13,8 +13,8 @@
 #     session (gamescope-session.target) that runs only while the mode is sim, so
 #     console mode and inference mode never see any of it.
 #   * Shared units, written once: the hidden screen (Xvnc at 1920x1080, VNC on
-#     localhost only, never on Gamescope's display), a window manager (Openbox,
-#     with Pit House's window set to start minimized) and a taskbar (tint2), the
+#     localhost only, never on Gamescope's display), a window manager (Openbox)
+#     and a taskbar (tint2, with a button for each tool on demand), the
 #     Wine server with Wine's own services, and winehub (the bridge to ACC).
 #     Each program is
 #     a client of that one server in a unit of its own, generated from the
@@ -101,6 +101,10 @@
   #             (the user puts it there: its site needs a login, so Nix cannot
   #             fetch it). The install checks its checksum and runs it silently
   #             when the program's file is missing.
+  #   autostart optional, default true. false: not started with sim mode and not
+  #             restarted when it exits; a button in the taskbar starts it (left
+  #             click) and stops it (right click), or simtoolsctl start <key>
+  #   label     optional: the name on that button, default the key
   #   download  optional: a file the module looks for in the install folder, for
   #             a program whose download has no version. A copy is kept and its
   #             checksum enforced; a different file from the site is refused.
@@ -139,7 +143,11 @@
       };
     };
 
-    # Settings only. Pit House installs from the vendor's own repositories and
+    # On demand, for settings only. While Pit House ran, the base dropped off USB
+    # and came back within seconds, over and over (six times in one morning, none
+    # in the hours it was stopped), which ended a sim session once when it stayed
+    # away past 30 s; its cause is not known (tech-debt.md). So it starts with a
+    # click on the taskbar, and closing it ends it. Pit House installs from the vendor's own repositories and
     # updates itself when it starts, so it is not pinned either. It reaches the
     # base through the prefix's COM port (com3 is /dev/ttyACM0), which the udev
     # rule below opens to the console user. Not for firmware: an update restarts
@@ -147,10 +155,16 @@
     # firmware updates from Windows on another machine.
     pithouse = {
       module = "pithouse";
+      autostart = false;
+      label = "Pit House";
       exe = ''C:\Program Files (x86)\MOZA Pit House\MOZA Pit House.exe'';
     };
   };
   toolNames = lib.attrNames tools;
+  autoStart = name: tools.${name}.autostart or true;
+  # Started with sim mode and again whenever they exit; the others wait for a click.
+  autoToolNames = lib.filter autoStart toolNames;
+  onDemandNames = lib.filter (n: !(autoStart n)) toolNames;
   modules = lib.concatMapStringsSep "," (t: t.module) (lib.filter (t: t ? module) (lib.attrValues tools));
 
   installerSource = pkgs.fetchFromGitHub {
@@ -196,12 +210,13 @@
     [ "$(cat /run/console-mode/mode 2>/dev/null)" = sim ]
   '';
 
-  # The panel's config: a bar along the bottom of the hidden screen that lists the
+  # The panel's config: a bar along the top of the hidden screen that lists the
   # programs' windows, so a minimized one is a click away (the screen has no
-  # desktop, and Openbox alone has no taskbar). Tasks only: no clock, tray or
-  # launchers. A click on a task minimizes it if it is in front, and restores it
-  # otherwise. Right- and middle-click do nothing, so a stray click cannot close
-  # a program.
+  # desktop, and Openbox alone has no taskbar). A click on a task minimizes it if
+  # it is in front, and restores it otherwise. Right- and middle-click on a task
+  # do nothing, so a stray click cannot close a program. No clock or tray. One
+  # text button for each tool on demand, before the tasks: left-click starts it,
+  # right-click stops it (text, because the screen has no icon theme).
   tint2rc = pkgs.writeText "sim-tools-tint2rc" ''
     # Background 1: the bar
     rounded = 0
@@ -227,12 +242,18 @@
     background_color = #1a1a1a 100
     border_color = #3c3c3c 100
 
-    panel_items = T
+    # Background 5: a button
+    rounded = 2
+    border_width = 1
+    background_color = #3b3b3b 100
+    border_color = #888888 100
+
+    panel_items = ${lib.concatStrings (map (_: "P") onDemandNames)}T
     panel_size = 100% 30
     panel_margin = 0 0
     panel_padding = 4 3 4
     panel_background_id = 1
-    panel_position = bottom center horizontal
+    panel_position = top center horizontal
     panel_layer = top
     strut_policy = follow_size
     autohide = 0
@@ -260,18 +281,20 @@
     mouse_right = none
     mouse_scroll_up = none
     mouse_scroll_down = none
-  '';
+    ${lib.concatMapStrings (n: ''
 
-  # Openbox's own default config with one rule added: Pit House's main window
-  # starts minimized. Drawn on screen it takes about three cores (minimized, half
-  # a core), and it is a settings tool, so it waits in the taskbar until wanted.
-  # Matched by title ("MOZA Pit House 1.x release"), so its popups and splash
-  # windows, which have shorter titles, still show. The grep fails the build if
-  # a newer Openbox changes its default file and the rule no longer lands.
-  openboxRc = pkgs.runCommand "sim-tools-openbox-rc.xml" {} ''
-    sed 's|^<applications>$|<applications>\n  <application title="MOZA Pit House 1.*">\n    <iconic>yes</iconic>\n  </application>|' \
-      ${pkgs.openbox}/etc/xdg/openbox/rc.xml >$out
-    grep -q 'title="MOZA Pit House 1' $out
+        button = new
+        button_text = ${tools.${n}.label or n}
+        button_tooltip = Start ${tools.${n}.label or n} (right-click stops it)
+        button_lclick_command = ${pkgs.systemd}/bin/systemctl --user start sim-tools-${n}.service
+        button_rclick_command = ${pkgs.systemd}/bin/systemctl --user stop sim-tools-${n}.service
+        button_font = Sans 9
+        button_font_color = #dddddd 100
+        button_padding = 10 3 10
+        button_background_id = 5
+        button_centered = 1
+      '')
+      onDemandNames}
   '';
 
   waitForDisplay = pkgs.writeShellScript "sim-tools-wait-display" ''
@@ -603,7 +626,8 @@
     ];
     text = ''
       user=${gamingUser}
-      tools=(${lib.concatMapStringsSep " " (n: "sim-tools-${n}") toolNames})
+      tools=(${lib.concatMapStringsSep " " (n: "sim-tools-${n}") autoToolNames})
+      on_demand=(${lib.concatMapStringsSep " " (n: "sim-tools-${n}") onDemandNames})
       shared=(sim-tools-display sim-tools-wm sim-tools-panel sim-tools-wine sim-tools-winehub)
       ctl() { systemctl --user --machine="$user@.host" "$@"; }
 
@@ -626,7 +650,7 @@
           ctl start "''${tools[@]}" || true
           ;;
         status)
-          ctl status --no-pager "''${shared[@]}" "''${tools[@]}" || true
+          ctl status --no-pager "''${shared[@]}" "''${tools[@]}" "''${on_demand[@]}" || true
           ;;
         start|stop|restart)
           verb="$1"
@@ -661,7 +685,7 @@
           ;;
         *)
           echo "usage: sudo simtoolsctl install|status|vnc|acc-setup [--check]|acc-ports" >&2
-          echo "       sudo simtoolsctl start|stop|restart [tool...]   (no tool: all)" >&2
+          echo "       sudo simtoolsctl start|stop|restart [tool...]   (no tool: those that start with sim mode)" >&2
           echo "       sudo simtoolsctl logs [lines]      tools: ${lib.concatStringsSep ", " toolNames}" >&2
           exit 2
           ;;
@@ -687,8 +711,12 @@
   # window manager and winehub, but the others do not depend on it.
   toolUnit = name: t:
     sessionUnit
+    // lib.optionalAttrs (!(autoStart name)) {
+      # Only a click (or simtoolsctl start) starts it; the session still stops it.
+      wantedBy = [];
+    }
     // {
-      description = "${name} (sim tool, runs in Wine)";
+      description = "${name} (sim tool, runs in Wine${lib.optionalString (!(autoStart name)) ", on demand"})";
       requires = ["sim-tools-wine.service"];
       wants = ["sim-tools-wm.service" "sim-tools-winehub.service"];
       after = ["sim-tools-wine.service" "sim-tools-wm.service" "sim-tools-winehub.service"];
@@ -709,8 +737,12 @@
         ExecStartPre = waitForDisplay;
         ExecStart = runTool name t;
         # Whenever it exits: a crash, or its own "save and restart". The stop
-        # that comes with a restart clears whatever it had half started.
-        Restart = "always";
+        # that comes with a restart clears whatever it had half started. A tool
+        # on demand is not: closing it ends it, or it would reopen at once.
+        Restart =
+          if autoStart name
+          then "always"
+          else "no";
         RestartSec = 5;
         # Below the game in CPU and disk priority: ACC's frame rate is the
         # thing that must not change.
@@ -805,7 +837,7 @@ in {
                 serviceConfig = {
                   ExecCondition = simOnly;
                   ExecStartPre = waitForDisplay;
-                  ExecStart = "${pkgs.openbox}/bin/openbox --config-file ${openboxRc}";
+                  ExecStart = "${pkgs.openbox}/bin/openbox";
                   Restart = "on-failure";
                   RestartSec = 10;
                 };
