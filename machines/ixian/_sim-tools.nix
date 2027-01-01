@@ -105,6 +105,17 @@
       module = "simhub";
       exe = ''C:\Program Files (x86)\SimHub\SimHubWPF.exe'';
     };
+
+    # Settings only. Pit House installs from the vendor's own repositories and
+    # updates itself when it starts, so it is not pinned either. It reaches the
+    # base through the prefix's COM port (com3 is /dev/ttyACM0), which the udev
+    # rule below opens to the console user. Firmware updates stay in the Pit
+    # House VM (_moza-vm.nix): an update restarts the base under another USB id,
+    # and a failed one bricked it once.
+    pithouse = {
+      module = "pithouse";
+      exe = ''C:\Program Files (x86)\MOZA Pit House\MOZA Pit House.exe'';
+    };
   };
   toolNames = lib.attrNames tools;
   modules = lib.concatMapStringsSep "," (t: t.module) (lib.attrValues tools);
@@ -575,6 +586,21 @@ in {
 
     environment = {
       systemPackages = [simtoolsctl];
+    };
+
+    services = {
+      udev = {
+        # The Moza base's serial port, for the user logged in at the seat (the
+        # console account in a sim session). A 70- file, because the uaccess
+        # tag is acted on by 73-seat-late.rules: a rule in extraRules (99-local)
+        # would tag it too late. Boxflat's old rule opened the port to everyone
+        # with MODE=0666; this one names the seat's user.
+        packages = [
+          (pkgs.writeTextDir "lib/udev/rules.d/70-moza-serial.rules" ''
+            SUBSYSTEM=="tty", KERNEL=="ttyACM*", ATTRS{idVendor}=="346e", TAG+="uaccess"
+          '')
+        ];
+      };
     };
 
     systemd = {
