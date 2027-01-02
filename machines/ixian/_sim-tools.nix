@@ -195,6 +195,14 @@
   accAppId = "805550";
   accUdpPort = 9000;
 
+  # SimHub's web dashboards, for a phone or tablet on the LAN. The number is
+  # SimHub's own default (its SimHubWebPort setting), held in the Registry. The
+  # program listens on every interface, so the firewall decides who reaches it:
+  # the LAN interface opens it, and nothing listens while sim mode is off
+  # because SimHub starts and stops with the mode.
+  simhubPort = (import ../../lib/registry.nix).identities.simhub.ports.dashboard.number;
+  lanInterface = "enp5s0";
+
   # ACC's own Proton prefix, not the tools': ACC reads broadcasting.json from
   # here at start.
   accDocsDir = "${home}/.local/share/Steam/steamapps/compatdata/${accAppId}/pfx/drive_c/users/steamuser/Documents/Assetto Corsa Competizione";
@@ -775,6 +783,16 @@ in {
 
     environment = {
       systemPackages = [simtoolsctl];
+    };
+
+    networking = {
+      firewall = {
+        interfaces = {
+          ${lanInterface} = {
+            allowedTCPPorts = [simhubPort];
+          };
+        };
+      };
     };
 
     services = {

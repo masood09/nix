@@ -839,6 +839,13 @@ shared memory out of Steam's Proton prefix into the tools' Wine.
   sim mode is off, or when the screen did not come up. While it is open the SSH
   connection keeps ixian from suspending. =simtoolsctl vnc= prints the two
   commands by hand.
+- *Dashboards on a phone or tablet:* SimHub's web dashboards are at
+  =http://<ixian's LAN address>:8888/= (the Registry's =simhub= entry; SimHub's
+  own =SimHubWebPort= setting must stay at that number). The firewall opens the
+  port on the LAN interface only, and SimHub listens only while sim mode runs,
+  so it is reachable only then. Tailscale's interface accepts everything, as for
+  every port on ixian, so the port is reachable from the tailnet too while it
+  listens.
 - *On the screen:* a taskbar along the top. Click a program's button to bring
   it forward, and again to minimize it; right- and middle-click do nothing on
   those. Pit House is on demand: it does not start with sim mode, and closing
