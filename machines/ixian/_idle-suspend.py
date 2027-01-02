@@ -51,6 +51,17 @@ def log(message):
     print(message, flush=True)
 
 
+def unit_running(unit):
+    """True while the unit is running, including a oneshot in `activating`.
+
+    `systemctl is-active` fails for `activating`, which is the whole run of a
+    Type=oneshot service such as nixos-upgrade or nix-gc (ixian suspended in
+    the middle of an upgrade that way), so the state is read directly.
+    """
+    state = run("systemctl", "show", unit, "-p", "ActiveState", "--value").stdout.strip()
+    return state in ("active", "activating", "reloading")
+
+
 def run(*argv):
     return subprocess.run(argv, capture_output=True, text=True, check=False)
 
@@ -106,7 +117,7 @@ class Idle:
         if out.strip():
             reasons.append(f"{len(out.strip().splitlines())} SSH connection(s)")
         for unit in self.a.busy_unit:
-            if run("systemctl", "is-active", "--quiet", unit).returncode == 0:
+            if unit_running(unit):
                 reasons.append(unit)
         due = self.next_scheduled()
         if due is not None and due - time.time() < self.a.wake_early + 120:
