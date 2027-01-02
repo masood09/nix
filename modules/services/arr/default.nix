@@ -800,13 +800,14 @@ in {
     };
 
     users = {
-      # nixflix forces the aurral user to a bare {group, isSystemUser}, which drops
-      # any uid set at normal priority. Forced at the same priority so the two
-      # merge, as for media below. The primary group stays nixflix's default,
-      # media, so Jellyfin and slskd can read the library Aurral writes.
+      # nixflix forces the aurral user to {group, isSystemUser, uid}, taking the uid
+      # from its own table (92). Forced at the same priority so the two merge, as
+      # for media below, with the uid forced too, so the Registry's number beats
+      # nixflix's instead of conflicting with it. The primary group stays nixflix's
+      # default, media, so Jellyfin and slskd can read the library Aurral writes.
       users = lib.mkIf cfg.aurral.enable {
         aurral = lib.mkForce {
-          uid = aurral.entry.uid.number;
+          uid = lib.mkForce aurral.entry.uid.number;
         };
       };
 
