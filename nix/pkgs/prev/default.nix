@@ -7,6 +7,7 @@
   libxkbcommon,
   makeWrapper,
   libgcc,
+  stdenv,
   stdenvNoCC,
   vulkan-loader,
   wayland,
@@ -47,6 +48,8 @@ in
     buildInputs = [
       fontconfig
       libgcc
+      # 2.6.0 links libstdc++, which libgcc does not carry.
+      stdenv.cc.cc.lib
       libxkbcommon
       vulkan-loader
       wayland
