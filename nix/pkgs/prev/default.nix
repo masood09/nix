@@ -7,21 +7,22 @@
   libxkbcommon,
   makeWrapper,
   libgcc,
+  stdenv,
   stdenvNoCC,
   vulkan-loader,
   wayland,
   ...
 }: let
   # renovate: datasource=github-releases depName=scrambletoolsllc/prev versioning=semver
-  version = "2.5.0";
+  version = "2.6.0";
 
   assets = {
     "x86_64-linux" = {
-      hash = "sha256-xnK/dZo4WiiVLxqh8H55N4wbnP5flzgw0S+hacGDzgw=";
+      hash = "sha256-jVRGJR35piawTs505raI3p/bhFkZfIhq/z4JYYlZZm8=";
       suffix = "x86_64";
     };
     "aarch64-linux" = {
-      hash = "sha256-kkCq8Hlz2ed9f3RqqHBjb0HCD2xlMhTyFq5GKJktZ54=";
+      hash = "sha256-TJujQqXLfX02w7bf5sDnduXlO5FY8OOBknISZOR15Y4=";
       suffix = "aarch64";
     };
   };
@@ -47,6 +48,8 @@ in
     buildInputs = [
       fontconfig
       libgcc
+      # 2.6.0 links libstdc++, which libgcc does not carry.
+      stdenv.cc.cc.lib
       libxkbcommon
       vulkan-loader
       wayland
