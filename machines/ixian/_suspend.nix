@@ -42,6 +42,23 @@
   consoleUser = config.homelab.desktop.gaming.user;
   strataCfg = config.homelab.services.strata;
 
+  # One line at the start and one at the end of every nixos-upgrade run, in the
+  # unit's own journal stream (which Alloy ships to Loki), so that a run with no
+  # result line is a run that never ended: systemd's own "Finished" or "Failed"
+  # line is missing whenever the host suspends or loses power mid-run, and
+  # nothing else says which generation the host ended up on.
+  upgradeStart = pkgs.writeShellScript "nixos-upgrade-log-start" ''
+    from="$(${pkgs.coreutils}/bin/readlink /run/current-system)"
+    echo "$from" > /run/nixos-upgrade.from
+    echo "nixos-upgrade: starting; running $from"
+  '';
+  upgradeEnd = pkgs.writeShellScript "nixos-upgrade-log-end" ''
+    now="$(${pkgs.coreutils}/bin/readlink /run/current-system)"
+    from="$(${pkgs.coreutils}/bin/cat /run/nixos-upgrade.from 2>/dev/null || echo unknown)"
+    if [ "$now" = "$from" ]; then moved=unchanged; else moved="switched to $now"; fi
+    echo "nixos-upgrade: finished result=$SERVICE_RESULT exit_code=$EXIT_CODE exit_status=$EXIT_STATUS; system $moved"
+  '';
+
   idleSuspend =
     pkgs.writers.writePython3 "idle-suspend" {
       flakeIgnore = ["E501"];
@@ -51,6 +68,13 @@ in {
   config = {
     systemd = {
       services = {
+        nixos-upgrade = {
+          serviceConfig = {
+            ExecStartPre = [upgradeStart];
+            ExecStopPost = [upgradeEnd];
+          };
+        };
+
         idle-suspend = {
           description = "Suspend ixian when idle, and set up its wake";
           wantedBy = ["multi-user.target"];
