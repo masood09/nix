@@ -17,7 +17,7 @@
   origins = ["assigned" "upstream"];
   spaces = ["ports" "ids"];
   protocols = ["tcp" "udp"];
-  exceptionKinds = ["collision" "droppedPin"];
+  exceptionKinds = ["collision" "droppedPin" "reservedId"];
   # The sections of a table that map names to entries.
   sections = ["identities" "blocks" "exceptions"];
 
@@ -94,7 +94,16 @@
     identities = e.identities or null;
   in
     if !(lib.elem (e.kind or null) exceptionKinds)
-    then ''kind must be "collision" or "droppedPin"''
+    then ''kind must be "collision", "droppedPin" or "reservedId"''
+    else if e.kind == "reservedId"
+    then
+      if !(lib.isString (e.identity or null))
+      then "identity must be a name"
+      else if !(hasInt "number" e)
+      then "number must be an integer"
+      else if !(lib.isList (e.reservedFor or null) && e.reservedFor != [] && lib.all lib.isString e.reservedFor && lib.unique e.reservedFor == e.reservedFor)
+      then "reservedFor must list the different NixOS names the number is reserved for"
+      else explanationProblem e
     else if e.kind == "droppedPin"
     then
       if !(lib.isString (e.identity or null))
@@ -287,6 +296,7 @@
       uidGidMismatch = "is a uid whose gid is ${toString (f.gid or null)}; only an upstream split may differ";
       reservedId = "is reserved by NixOS for another name";
       staleException = "is no longer shared by every claimant of collision exception ${f.exception or ""}";
+      staleReservedId = "no longer matches reservedId exception ${f.exception or ""}: the identity must still claim it and NixOS must reserve it for exactly the names the exception lists";
     }.${
       f.kind
     };
@@ -373,7 +383,7 @@
       problem = exceptionProblem e;
       isPin = hasInt "intended" e;
       space =
-        if isPin
+        if isPin || (e.kind or null) == "reservedId"
         then "ids"
         else if lib.elem (e.space or null) spaces
         then e.space
@@ -506,11 +516,20 @@
 
   # Only identities' own numbers are judged. A dropped pin's `intended` never
   # lands on a host, and nixflix intends some numbers NixOS reserves for others.
+  reservedNames = a: sorted (lib.unique (map (r: r.name) (lib.filter (r: r.name != a.identity) (reservedFor a.from))));
+
+  # A reservedId exception excuses one identity's claim on one number, for exactly
+  # the names NixOS reserves it for: a new reservation makes the claim fail again.
+  reservedExcused = table: a:
+    lib.any (e:
+      e.identity == a.identity && e.number == a.from && sorted e.reservedFor == reservedNames a)
+    (lib.attrValues (exceptionsOfKind table "reservedId"));
+
   reservedIds = table: claims:
     lib.concatMap (a: let
       others = lib.filter (r: r.name != a.identity) (reservedFor a.from);
     in
-      lib.optional (a.space == "ids" && others != []) (failure table claims {
+      lib.optional (a.space == "ids" && others != [] && !(reservedExcused table a)) (failure table claims {
         kind = "reservedId";
         inherit (a) space from;
         claimants = [a.path] ++ map (r: r.path) others;
@@ -532,6 +551,20 @@
         claimants = sorted e.identities;
       })
     (lib.filterAttrs stale (exceptionsOfKind table "collision"));
+
+  staleReservedIds = table: claims: let
+    stale = _: e:
+      !(lib.any (a: a.space == "ids" && a.identity == e.identity && a.from == e.number && reservedNames a == sorted e.reservedFor) (allocationsOf table));
+  in
+    lib.mapAttrsToList (name: e:
+      failure table claims {
+        kind = "staleReservedId";
+        space = "ids";
+        from = e.number;
+        exception = name;
+        claimants = ["${e.identity}.uid"];
+      })
+    (lib.filterAttrs stale (exceptionsOfKind table "reservedId"));
 in {
   check = raw: let
     table = readable raw;
@@ -545,6 +578,7 @@ in {
       uidGidMismatches
       reservedIds
       staleExceptions
+      staleReservedIds
     ];
 
   nextFree = raw: let

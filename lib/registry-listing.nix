@@ -154,11 +154,21 @@
     - Tracking: ${e.tracking}
   '';
 
-  # Collisions first, then dropped pins.
+  reservedId = name: e: ''
+
+    ** Reserved id: ${e.identity} ${toString e.number}
+
+    - Name: =${name}=
+    - NixOS reserves it for: ${lib.concatStringsSep ", " (lib.sort lib.lessThan e.reservedFor)}
+    - Reason: ${e.reason}
+    - Tracking: ${e.tracking}
+  '';
+
+  # Collisions first, then dropped pins, then reserved ids.
   exceptions = table: let
     ofKind = kind: render: lib.concatStrings (lib.mapAttrsToList render (lib.filterAttrs (_: e: e.kind == kind) table.exceptions));
   in
-    ofKind "collision" collision + ofKind "droppedPin" droppedPin;
+    ofKind "collision" collision + ofKind "droppedPin" droppedPin + ofKind "reservedId" reservedId;
 in {
   render = table:
     ''

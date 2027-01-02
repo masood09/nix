@@ -58,17 +58,19 @@ Next free: *3027*
 
 ** Outside every Block
 
-| UID | GID | Identity  | Origin   | Notes                                                                                                                             |
-|-----+-----+-----------+----------+-----------------------------------------------------------------------------------------------------------------------------------|
-| 38  |     | sabnzbd   | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
-| 146 |     | jellyfin  | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
-|     | 169 | media     | upstream | Shared group every media-touching service joins for library directory access.                                                     |
-| 262 | 250 | seerr     | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
-| 269 |     | recyclarr | upstream | LinuxServer.io PUID convention via nixflix. Recyclarr has no listening port (nixflix runs it as a scheduled sync, not a service). |
-| 271 |     | rpc       | upstream | NixOS's rpcbind user, which comes with the NFS server                                                                             |
-| 274 |     | sonarr    | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
-| 275 |     | radarr    | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
-| 293 | 287 | prowlarr  | upstream | LinuxServer.io PUID convention via nixflix                                                                                        |
+| UID | GID | Identity    | Origin   | Notes                                                                                                                                              |
+|-----+-----+-------------+----------+----------------------------------------------------------------------------------------------------------------------------------------------------|
+| 38  |     | sabnzbd     | upstream | LinuxServer.io PUID convention via nixflix                                                                                                         |
+| 70  |     | qbittorrent | upstream | nixflix's number; heartbeat ran it as a dynamic uid (990) until the bump that stopped nixflix dropping the pin, so its files needed a chown to 70  |
+| 146 |     | jellyfin    | upstream | LinuxServer.io PUID convention via nixflix                                                                                                         |
+|     | 169 | media       | upstream | Shared group every media-touching service joins for library directory access.                                                                      |
+| 253 |     | slskd       | upstream | nixflix's number; heartbeat ran it as a dynamic uid (991) until the bump that stopped nixflix dropping the pin, so its files needed a chown to 253 |
+| 262 | 250 | seerr       | upstream | LinuxServer.io PUID convention via nixflix                                                                                                         |
+| 269 |     | recyclarr   | upstream | LinuxServer.io PUID convention via nixflix. Recyclarr has no listening port (nixflix runs it as a scheduled sync, not a service).                  |
+| 271 |     | rpc         | upstream | NixOS's rpcbind user, which comes with the NFS server                                                                                              |
+| 274 |     | sonarr      | upstream | LinuxServer.io PUID convention via nixflix                                                                                                         |
+| 275 |     | radarr      | upstream | LinuxServer.io PUID convention via nixflix                                                                                                         |
+| 293 | 287 | prowlarr    | upstream | LinuxServer.io PUID convention via nixflix                                                                                                         |
 
 * Ports
 
@@ -155,7 +157,7 @@ Next free: *8933*
 | 8096        | jellyfin          | http                 | tcp      | upstream |                                                                                                                                                                                                                                              |
 | 8191        | flaresolverr      | api                  | tcp      | upstream | Localhost only; Prowlarr indexer proxy                                                                                                                                                                                                       |
 | 8222        | vaultwarden       | http                 | tcp      | upstream |                                                                                                                                                                                                                                              |
-| 8282        | qbittorrent       | http                 | tcp      | upstream | nixflix default; WebUI in the WireGuard netns, host DNATs to it; Authentik outpost in front. UID is dynamic (990 on heartbeat): nixflix means to pin 70 but its `mkForce {...} // {uid}` drops it                                            |
+| 8282        | qbittorrent       | http                 | tcp      | upstream | nixflix default; WebUI in the WireGuard netns, host DNATs to it; Authentik outpost in front.                                                                                                                                                 |
 | 8888        | simhub            | dashboard            | tcp      | upstream | ixian; SimHub's web dashboards (Wine), open on the LAN interface only; it listens only while sim mode runs. SimHub's own SimHubWebPort setting must stay at this number                                                                      |
 | 9000        | authentik         | health               | tcp      | upstream | 127.0.0.1 only; server listener                                                                                                                                                                                                              |
 | 9001        | authentik         | workerHttp           | tcp      | upstream | 127.0.0.1 only; worker listener                                                                                                                                                                                                              |
@@ -207,18 +209,16 @@ Next free: *8933*
 - Reason: Both are on 8080, on different hosts. Headscale's move to its reserved 8917 is separate work.
 - Tracking: https://github.com/masood09/nix/issues/208
 
-** Dropped pin: qbittorrent UID
+** Reserved id: qbittorrent 70
 
 - Name: =qbittorrent-uid=
-- Intended: 70 (counted as taken)
-- Observed: heartbeat 990
-- Reason: nixflix's mkForce drops the pin, so heartbeat took 990 from the Dynamic range. Restic does not back up the uid-map: after a rebuild from backup, pin the user to 990 or chown its files to the UID it gets.
+- NixOS reserves it for: transmission
+- Reason: nixflix pins qbittorrent to 70, which NixOS reserves for transmission. No host enables transmission, so nothing else can take the uid; if one ever does, give qbittorrent a number from the service Block.
 - Tracking: https://github.com/masood09/nix/issues/161
 
-** Dropped pin: slskd UID
+** Reserved id: slskd 253
 
 - Name: =slskd-uid=
-- Intended: 253 (counted as taken)
-- Observed: heartbeat 991
-- Reason: nixflix's mkForce drops the pin, so heartbeat took 991 from the Dynamic range. Restic does not back up the uid-map: after a rebuild from backup, pin the user to 991 or chown its files to the UID it gets.
+- NixOS reserves it for: terraria
+- Reason: nixflix pins slskd to 253, which NixOS reserves for terraria. No host enables terraria, so nothing else can take the uid; if one ever does, give slskd a number from the service Block.
 - Tracking: https://github.com/masood09/nix/issues/161

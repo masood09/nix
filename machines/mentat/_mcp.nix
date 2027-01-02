@@ -83,7 +83,14 @@
   grafana = outputs.nixosConfigurations.heartbeat.config.homelab.services.grafana;
   mcpGrafana = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.mcp-grafana;
   mcpNixos = inputs.mcp-nixos.packages.${pkgs.stdenv.hostPlatform.system}.mcp-nixos;
-  haMcp = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ha-mcp;
+  # nixpkgs-unstable's ha-mcp 9.1.0 fails its own tests in the build sandbox, in
+  # different files on each run (`_CommandSurface` has no attribute
+  # `_resolve_registr...`, `vol` or `SERVER_ENTRY_UPDATE_FLUSH_DELAY_S`): tests
+  # for its Home Assistant component share a stub that earlier tests leave
+  # incomplete. Ignoring the failing files only moved the failures, so the suite
+  # is skipped. Mentat runs only its web endpoint. Drop the override when
+  # nixpkgs builds it again.
+  haMcp = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ha-mcp.overridePythonAttrs {doCheck = false;};
   mcpSearxng = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.mcp-searxng;
   heartbeat = outputs.nixosConfigurations.heartbeat.config;
   searxng = heartbeat.homelab.services.searxng;
