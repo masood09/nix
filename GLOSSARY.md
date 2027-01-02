@@ -36,7 +36,7 @@ Whether the repo drew an Allocation's number from a Block (assigned, so it must 
 _Avoid_: source, provenance
 
 **Named exception**:
-A recorded, reasoned departure from the uniqueness rule, of exactly two kinds: a collision (two identities knowingly sharing a number) or a dropped pin (a number an upstream module means to fix but discards, so the system picks one at runtime). Never a way to leave a number without an owner.
+A recorded, reasoned departure from the uniqueness rule, of exactly three kinds: a collision (two identities knowingly sharing a number), a dropped pin (a number an upstream module means to fix but discards, so the system picks one at runtime) or a reserved id (an identity holding a number NixOS reserves for an unused name). Never a way to leave a number without an owner.
 _Avoid_: waiver, allowlist entry
 
 **Coverage**:

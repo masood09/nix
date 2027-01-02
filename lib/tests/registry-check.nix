@@ -64,6 +64,13 @@
     tracking = "fixture";
   };
 
+  reservedId = identity: number: reservedFor: {
+    kind = "reservedId";
+    inherit identity number reservedFor;
+    reason = "fixture";
+    tracking = "fixture";
+  };
+
   collision = space: number: identities: {
     kind = "collision";
     inherit space number identities;
@@ -437,6 +444,56 @@ in
       expected = [];
     };
 
+    # An exception excuses one identity's claim on a reserved number, for exactly
+    # the names NixOS reserves it for.
+    testReservedIdExcepted = {
+      expr = failuresOf {
+        identities = {alpha = {uid = id 70 "upstream";};};
+        exceptions = {alpha-uid = reservedId "alpha" 70 ["transmission"];};
+      };
+      expected = [];
+    };
+
+    # A new reservation, or a different identity, is not excused.
+    testReservedIdExceptionOnOtherNamesDoesNotExcuse = {
+      expr = kindsAndClaimants {
+        identities = {alpha = {uid = id 70 "upstream";};};
+        exceptions = {alpha-uid = reservedId "alpha" 70 ["terraria"];};
+      };
+      expected = [
+        {
+          kind = "reservedId";
+          claimants = ["alpha.uid" "ids.gids.transmission" "ids.uids.transmission"];
+        }
+        {
+          kind = "staleReservedId";
+          claimants = ["alpha.uid"];
+        }
+      ];
+    };
+
+    testReservedIdExceptionForAnotherIdentityDoesNotExcuse = {
+      expr = map (f: f.kind) (failuresOf {
+        identities = {bravo = {uid = id 70 "upstream";};};
+        exceptions = {alpha-uid = reservedId "alpha" 70 ["transmission"];};
+      });
+      expected = ["reservedId" "staleReservedId"];
+    };
+
+    # Once the identity stops claiming the number, the exception is stale.
+    testReservedIdExceptionGoesStale = {
+      expr = kindsAndClaimants {
+        identities = {alpha = {uid = id 3000 "assigned";};};
+        exceptions = {alpha-uid = reservedId "alpha" 70 ["transmission"];};
+      };
+      expected = [
+        {
+          kind = "staleReservedId";
+          claimants = ["alpha.uid"];
+        }
+      ];
+    };
+
     # nixflix intends numbers NixOS reserves for others (70, 253). The pin never
     # lands, so it takes the number without being a row.
     testDroppedPinOnReservedIdAllowed = {
@@ -591,7 +648,7 @@ in
       expr = problems {
         exceptions = {oops = {kind = "colision";};};
       };
-      expected = ["exceptions.oops: kind must be \"collision\" or \"droppedPin\""];
+      expected = ["exceptions.oops: kind must be \"collision\", \"droppedPin\" or \"reservedId\""];
     };
 
     testAllFailuresReportedTogether = {
