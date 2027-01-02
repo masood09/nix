@@ -952,6 +952,16 @@
         note = "LinuxServer.io PUID convention via nixflix";
       };
     };
+    simhub = {
+      ports = {
+        dashboard = {
+          number = 8888;
+          protocols = ["tcp"];
+          origin = "upstream";
+          note = "ixian; SimHub's web dashboards (Wine), open on the LAN interface only; it listens only while sim mode runs. SimHub's own SimHubWebPort setting must stay at this number";
+        };
+      };
+    };
     slskd = {
       ports = {
         http = {

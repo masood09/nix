@@ -20,7 +20,7 @@ RAM that isn't there), and sets the RTC alarm a few minutes before the next
 run of each scheduled unit, so those run while awake.
 
 After any resume (its own suspend or someone else's) it works out the cause:
-  * a controller connected within CONTROLLER_SETTLE s: wait CONTROLLER_GRACE s
+  * a controller or the wheelbase connected within CONTROLLER_SETTLE s: wait CONTROLLER_GRACE s
     for game mode; if it doesn't come, start Strata and use after-wake;
   * the RTC alarm it set: don't start Strata, use after-wake;
   * anything else (Wake-on-LAN, the power button): start Strata, use default.
@@ -38,7 +38,12 @@ import sys
 import time
 import urllib.request
 
-GAMEPADS = "/dev/input/by-id/*8BitDo*event-joystick"
+# The controllers and the Moza wheelbase: any of them switching on is a wake
+# that may lead to a game mode (console or sim), so Strata waits for it.
+GAMEPADS = [
+    "/dev/input/by-id/*8BitDo*event-joystick",
+    "/dev/input/by-id/*MOZA*event-joystick",
+]
 RTC_ALARM = "/sys/class/rtc/rtc0/wakealarm"
 
 
@@ -53,7 +58,7 @@ def run(*argv):
 def gamepad_nodes():
     """Identities of the connected gamepads' device nodes; a reconnect makes a new one."""
     nodes = set()
-    for path in glob.glob(GAMEPADS):
+    for path in [p for pattern in GAMEPADS for p in glob.glob(pattern)]:
         try:
             st = os.stat(path)
             nodes.add((st.st_dev, st.st_ino))

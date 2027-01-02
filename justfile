@@ -46,10 +46,18 @@ hooks:
 registry:
     @tmp=$(mktemp) && {{ nix }} eval --raw '.#lib.registryListing' > "$tmp" && cat "$tmp" > docs/service-registry.org; status=$?; rm -f "$tmp"; exit $status
 
-# Full validation — every NixOS host to its toplevel, Registry coverage, sops,
-# Renovate's reading of its config (needs the network), lock drift (minutes)
-test:
+# Full validation — the sim mode tests first, then every NixOS host to its
+# toplevel, Registry coverage, sops, Renovate's reading of its config (needs the
+# network), lock drift (minutes)
+test: test-sim
     ./test-flake.sh
+
+# ixian's sim mode without hardware: the wheel and controller listeners with
+# fake input events, and the console-mode controller script under a simulated
+# clock (builds that one unit; skips itself where user namespaces are off)
+test-sim:
+    ./scripts/tests/ixian-sim/run.sh
+    ./scripts/tests/console-mode/run.sh
 
 # Start services in VMs and use them. x86_64 Linux with KVM only, and too slow for
 # preflight.

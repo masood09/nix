@@ -35,6 +35,9 @@ in {
           wantedBy = ["multi-user.target"];
           after = ["network-online.target"];
           wants = ["network-online.target"];
+          # systemctl, to start the HDMI output before the webhook
+          # (_display-output.nix lets this user start exactly that unit).
+          path = [config.systemd.package];
 
           serviceConfig = {
             ExecStart = controllerWake;

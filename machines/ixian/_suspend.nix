@@ -21,6 +21,10 @@
 #     that port change wakes ixian if wakeup is enabled on the receiver's hub
 #     and on the root hub above it. The idle receiver itself can't send a
 #     remote wakeup. The xHCI controller's own wakeup flag is on by default.
+#   * Switching the Moza wheelbase on: it is plugged into a rear port on the
+#     CPU's xHCI (0000:0a:00.3), so the same applies to that controller's USB 2
+#     root hub. (It sat behind the chipset hub until 2026-12-30; moving it to
+#     the rear port left it without wakeup, so switching it on did nothing.)
 #
 # When ixian suspends: idle-suspend.service (_idle-suspend.py, whose header
 # has the rules) after 20 min without an LLM request, 1 min after game mode
@@ -127,12 +131,14 @@ in {
           # address doesn't belong in this public repo.
           ACTION=="add", SUBSYSTEM=="net", DRIVERS=="r8169", RUN+="${lib.getExe pkgs.ethtool} -s $name wol g"
 
-          # Controller wake: wakeup on the ASMedia USB 2 hubs the receivers sit
-          # on, and on the USB 2 root hub of the chipset xHCI (0000:02:00.0)
-          # above them. A receiver reconnecting when its controller switches
-          # on is a port change on these hubs.
+          # Controller and wheelbase wake: wakeup on the ASMedia USB 2 hubs the
+          # receivers sit on, and on the USB 2 root hubs of the chipset xHCI
+          # (0000:02:00.0) above them and of the CPU's xHCI (0000:0a:00.3), where
+          # the wheelbase is plugged in. A receiver reconnecting when its
+          # controller switches on, or the base powering up, is a port change on
+          # these hubs.
           ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="174c", ATTR{idProduct}=="2074", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
-          ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1d6b", ATTR{idProduct}=="0002", KERNELS=="0000:02:00.0", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
+          ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1d6b", ATTR{idProduct}=="0002", KERNELS=="0000:02:00.0|0000:0a:00.3", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
         '';
       };
     };

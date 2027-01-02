@@ -88,6 +88,81 @@ in {
             '';
           };
 
+          sim = {
+            requestFile = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              example = "/run/console-mode/sim";
+              description = ''
+                A file whose existence means "sim mode": the Steam session runs
+                whatever Home Assistant says, and Home Assistant's "off" never
+                stops it. Whoever creates the file owns removing it. While
+                console mode is running the file is ignored and logged, so a
+                running game is never killed by the other trigger; when it is
+                removed the mode follows Home Assistant again at once, without
+                the usual delays. The module reads it; it never writes it.
+                null disables sim mode.
+              '';
+            };
+          };
+
+          outputs = {
+            unitPrefix = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              example = "display-output@";
+              description = ''
+                Prefix of a template unit that switches the display outputs:
+                `<prefix>idle.service`, `<prefix>console.service`,
+                `<prefix>sim.service` and `<prefix>rescue.service`. They run
+                before the session starts (after it has stopped) and block until
+                the output reports connected; one that fails leaves the session
+                down and the mode is retried. null leaves the outputs alone.
+              '';
+            };
+
+            stateFile = lib.mkOption {
+              type = lib.types.str;
+              default = "/run/display-output/state";
+              description = ''
+                File the output unit writes as `<mode> <epoch seconds>`. An
+                output left on for graceSeconds in inference mode (a gesture
+                whose Home Assistant call never produced game mode) is
+                switched back to idle.
+              '';
+            };
+
+            graceSeconds = lib.mkOption {
+              type = lib.types.ints.positive;
+              default = 240;
+              description = ''
+                Seconds an output may stay on without gaming mode. It has to
+                cover Home Assistant waking the TV and switching its input, which
+                can take over two minutes.
+              '';
+            };
+          };
+
+          crashLoop = {
+            count = lib.mkOption {
+              type = lib.types.ints.unsigned;
+              default = 0;
+              description = ''
+                A session that starts this many times within `seconds` (the
+                display manager relogs a crashed Steam session in place) is
+                treated as a crash loop: the session is stopped, the outputs go
+                to rescue and the mode is held until its trigger ends. 0
+                disables the check.
+              '';
+            };
+
+            seconds = lib.mkOption {
+              type = lib.types.ints.positive;
+              default = 300;
+              description = "Window for the crash loop count.";
+            };
+          };
+
           userId = registry.option lib.types.ints.u16;
 
           groupId = registry.option lib.types.ints.u16;
