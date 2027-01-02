@@ -846,8 +846,13 @@
           number = 8282;
           protocols = ["tcp"];
           origin = "upstream";
-          note = "nixflix default; WebUI in the WireGuard netns, host DNATs to it; Authentik outpost in front. UID is dynamic (990 on heartbeat): nixflix means to pin 70 but its `mkForce {...} // {uid}` drops it";
+          note = "nixflix default; WebUI in the WireGuard netns, host DNATs to it; Authentik outpost in front.";
         };
+      };
+      uid = {
+        number = 70;
+        origin = "upstream";
+        note = "nixflix's number; heartbeat ran it as a dynamic uid (990) until the bump that stopped nixflix dropping the pin, so its files needed a chown to 70";
       };
     };
     questarr = {
@@ -976,6 +981,11 @@
           origin = "upstream";
           note = "Soulseek peer listener on heartbeat; opened in the firewall and DNAT'd into the WireGuard netns";
         };
+      };
+      uid = {
+        number = 253;
+        origin = "upstream";
+        note = "nixflix's number; heartbeat ran it as a dynamic uid (991) until the bump that stopped nixflix dropping the pin, so its files needed a chown to 253";
       };
     };
     smartctl-exporter = {
@@ -1152,6 +1162,22 @@
   };
 
   exceptions = {
+    qbittorrent-uid = {
+      kind = "reservedId";
+      identity = "qbittorrent";
+      number = 70;
+      reservedFor = ["transmission"];
+      reason = "nixflix pins qbittorrent to 70, which NixOS reserves for transmission. No host enables transmission, so nothing else can take the uid; if one ever does, give qbittorrent a number from the service Block.";
+      tracking = "https://github.com/masood09/nix/issues/161";
+    };
+    slskd-uid = {
+      kind = "reservedId";
+      identity = "slskd";
+      number = 253;
+      reservedFor = ["terraria"];
+      reason = "nixflix pins slskd to 253, which NixOS reserves for terraria. No host enables terraria, so nothing else can take the uid; if one ever does, give slskd a number from the service Block.";
+      tracking = "https://github.com/masood09/nix/issues/161";
+    };
     port-8080 = {
       kind = "collision";
       space = "ports";
@@ -1167,26 +1193,6 @@
       identities = ["avahi" "home-assistant"];
       reason = "mDNS has one well-known port. Avahi (usul) and Home Assistant (heartbeat) each use it, on different hosts.";
       tracking = "https://github.com/masood09/nix/issues/151";
-    };
-    qbittorrent-uid = {
-      kind = "droppedPin";
-      identity = "qbittorrent";
-      intended = 70;
-      observed = {
-        heartbeat = 990;
-      };
-      reason = "nixflix's mkForce drops the pin, so heartbeat took 990 from the Dynamic range. Restic does not back up the uid-map: after a rebuild from backup, pin the user to 990 or chown its files to the UID it gets.";
-      tracking = "https://github.com/masood09/nix/issues/161";
-    };
-    slskd-uid = {
-      kind = "droppedPin";
-      identity = "slskd";
-      intended = 253;
-      observed = {
-        heartbeat = 991;
-      };
-      reason = "nixflix's mkForce drops the pin, so heartbeat took 991 from the Dynamic range. Restic does not back up the uid-map: after a rebuild from backup, pin the user to 991 or chown its files to the UID it gets.";
-      tracking = "https://github.com/masood09/nix/issues/161";
     };
   };
 }
