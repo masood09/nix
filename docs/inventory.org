@@ -784,6 +784,22 @@ Defined in =nix/pkgs/= and auto-discovered.
   =sudo display-output rescue --force= (DisplayPort) or
   =sudo display-output console --force= (HDMI); =display-output status= shows
   both connectors.
+- *Home Assistant side* (lives in HA, not in this repo; checked 2027-01-02):
+  =binary_sensor.ixian_gaming= is a template helper built from the TV alone:
+  the TV is on, it is on its HDMI input app, and the FancyLED sync box is on
+  HDMI 3. It reads nothing from ixian, so no HA step waits for ixian's HDMI
+  signal before console mode starts: the 8BitDo webhook wakes the TV through the
+  Shield, holds the box on HDMI 3, and the sensor follows. The sync box also
+  jumps to HDMI 3 by itself when ixian wakes, as its HDMI output settles, and
+  an automation puts it back on HDMI 1 unless the controller gesture is
+  running or a user chose HDMI 3 in HA's UI; a sim-mode wake is handled the
+  same way. One automation uses =sensor.ixian_game= (the TV-room pot lights);
+  its playing and paused rules act only while =binary_sensor.ixian_gaming= is
+  on, so sim mode never dims the lights, and only the game-ended rule restores
+  them regardless. =_game-state.py= stops reporting while sim mode runs, and
+  over the 48 hours to 2027-01-02, sim sessions with ACC running left both
+  sensors unchanged (=off= and =none=). A new automation on =sensor.ixian_game=
+  should be gated on =binary_sensor.ixian_gaming= the same way.
 - *Console User:* voyageonwheels (uid 1002) — gaming account, no sudo, no SSH
 - *Admin User:* masoodahmed — wheel (sudo needs the ixian-specific password), SSH-only admin
 - *Tailnet:* Headscale node =100.64.0.2=; LiteLLM on mentat reaches model-router over it
