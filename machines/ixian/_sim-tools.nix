@@ -114,9 +114,9 @@
       exe = ''C:\CrewChiefV4\CrewChiefV4.exe'';
       download = {
         file = "CrewChiefV4.msi";
-        cacheFile = "CrewChiefV4-4.19.6.2.msi";
-        version = "4.19.6.2";
-        sha256 = "ea21fb13b2c97459f0cc32a65c4be6fc3c5d49493f1533ce4c81ed4801e36420";
+        cacheFile = "CrewChiefV4-4.19.6.4.msi";
+        version = "4.19.6.4";
+        sha256 = "c0c1f71a790a5c75537d930b313f1d69c287ef5e264a9e2c198417e57f36a642";
         url = "https://thecrewchief.org/downloads/CrewChiefV4.msi";
         referer = "https://thecrewchief.org";
       };
