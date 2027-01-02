@@ -51,10 +51,20 @@ DISPLAY = ":0"
 LAUNCH = re.compile(rb"SteamLaunch\0AppId=(\d+)\0")
 STEAM_ROOT = os.path.expanduser("~/.local/share/Steam")
 XPROP = sys.argv[1] if len(sys.argv) > 1 else "xprop"
+MODE_FILE = os.environ.get("MODE_FILE", "/run/console-mode/mode")
 
 
 def log(message):
     print(message, flush=True)
+
+
+def sim_mode():
+    """True while sim mode runs on the monitor: its games are not Home Assistant's business."""
+    try:
+        with open(MODE_FILE) as f:
+            return f.read().strip() == "sim"
+    except OSError:
+        return False
 
 
 def running_game():
@@ -143,6 +153,13 @@ def main():
                     names[app_id] = game_name(app_id)
                 state = "playing" if focus == app_id else "paused"
                 report = {"state": state, "app_id": app_id, "name": names[app_id]}
+
+        # Sim mode (the wheel, on the monitor) reports nothing: the TV room's
+        # lights must not dim for a race in the office. Reporting resumes with
+        # the next mode, from whatever was last sent.
+        if sim_mode():
+            time.sleep(POLL)
+            continue
 
         if report != sent and send(url, report):
             label = f" {report['name'] or report['app_id']}" if report["app_id"] else ""

@@ -28,11 +28,12 @@ import glob
 import os
 import select
 import struct
+import subprocess
 import sys
 import time
 import urllib.request
 
-PATTERN = "/dev/input/by-id/*8BitDo*event-joystick"
+PATTERN = os.environ.get("CONTROLLER_WAKE_PATTERN", "/dev/input/by-id/*8BitDo*event-joystick")
 WINDOW = 30.0  # seconds after connecting in which the gesture counts
 STEP = 5.0  # seconds allowed between Start and Home
 EV_KEY = 1
@@ -52,6 +53,34 @@ def node_id(path):
     """Identity of the device node behind a by-id link; a reconnect makes a new node."""
     st = os.stat(path)
     return (st.st_dev, st.st_ino, st.st_rdev)
+
+
+def sim_running():
+    """True while sim mode runs: the gesture must not change the TV then."""
+    if os.path.exists(os.environ.get("SIM_ACTIVE", "/run/console-mode/sim")):
+        return True
+    try:
+        with open("/run/console-mode/mode") as f:
+            return f.read().strip() == "sim"
+    except OSError:
+        return False
+
+
+def tv_output_on():
+    """Ask the kernel to look at the HDMI output before Home Assistant is asked.
+
+    The sync box only passes a live input 3 through once ixian's HDMI is
+    probing; the unit does not wait for the TV, which is not on yet.
+    console-mode's own switch, once the sensor is on, waits and times out.
+    A failure is logged and the webhook goes ahead: the TV path may work
+    without it, and a gesture that did nothing at all is worse.
+    """
+    unit = os.environ.get("OUTPUT_UNIT", "display-output@console-early.service")
+    result = subprocess.run(["systemctl", "start", unit], capture_output=True, text=True, check=False)
+    if result.returncode == 0:
+        log("asked the kernel to detect the HDMI output")
+    else:
+        log(f"could not switch the outputs ({result.stderr.strip() or result.returncode}); asking Home Assistant anyway")
 
 
 def send_webhook():
@@ -163,7 +192,11 @@ def main():
             for offset in range(0, len(data) - EVENT.size + 1, EVENT.size):
                 _, _, kind, code, value = EVENT.unpack_from(data, offset)
                 if kind == EV_KEY and value == 1 and controller.press(code):
+                    if sim_running():
+                        log(f"{controller.name}: gesture ignored: sim mode is running")
+                        continue
                     log(f"{controller.name}: gesture matched; asking Home Assistant for Gaming Mode")
+                    tv_output_on()
                     send_webhook()
 
 

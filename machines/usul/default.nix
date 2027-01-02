@@ -10,6 +10,7 @@
     ./_networking.nix
     ./_printer.nix
     ./_secrets.nix
+    ./_sim-tools.nix
     ./_zen.nix
 
     ./../../modules/nixos

@@ -216,6 +216,23 @@ in {
           homeAssistant = {
             headerFile = config.sops.templates."console-mode-ha.header".path;
           };
+
+          # Sim mode (the Moza wheel, _sim-wake.nix) runs the same session on
+          # the monitor, and the outputs follow the mode (_display-output.nix).
+          # A Steam session that starts three times in five minutes is a crash
+          # loop: stop it and leave DisplayPort on for a look at the logs.
+          sim = {
+            requestFile = "/run/console-mode/sim";
+          };
+
+          outputs = {
+            unitPrefix = "display-output@";
+          };
+
+          crashLoop = {
+            count = 3;
+            seconds = 300;
+          };
         };
 
         # ixian sits inside 10.0.30.0/24, which jumpbox-home advertises as a

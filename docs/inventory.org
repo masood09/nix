@@ -740,6 +740,66 @@ Defined in =nix/pkgs/= and auto-discovered.
   (session down, Strata up), following =binary_sensor.ixian_gaming= in Home
   Assistant on heartbeat. Gaming applies at once, inference after 2 min off;
   if Home Assistant cannot be read, the mode stays. Boot starts in inference.
+- *Modes:* three, and Gamescope drives one display at a time. Inference
+  (session down, Strata up) is the default after boot, wake and any mode
+  ending. *Console mode* is the TV flow: the 8BitDo gesture (connect,
+  Start, Home) turns the HDMI output on, calls the Home Assistant webhook,
+  HA wakes the TV and puts the sync box on HDMI 3, and
+  =binary_sensor.ixian_gaming= starts the session on the TV; audio goes to
+  HDMI. *Sim mode* is local to ixian (no Home Assistant, no TV): tapping the Moza R5 buttons 301,
+  300, 643 in order (each within 2 s of the last) starts the session on the monitor, with audio
+  on the monitor, and the base staying off the bus for 30 s ends it. The
+  running mode wins: the other trigger is ignored and logged, and a game is
+  never killed for it. The ignored trigger is dropped, not queued: a sim
+  request that arrives while console mode runs is deleted, so it cannot start
+  sim mode when console mode ends. Console mode does not start while sim mode
+  runs, whatever Home Assistant says. When sim mode ends and the sensor is
+  still on, the sim session is stopped, the output switched and console mode
+  started on the TV; the outputs never change under a running session. A
+  session that starts three times in five minutes (a crash loop) is stopped.
+- *Display rule:* nothing is ever disabled: no connector is forced off, in the
+  kernel or on its command line (it was tried, and DisplayPort lost its monitor
+  after suspends; whether forcing caused it is not established). Both displays
+  stay available to the kernel. Which one Gamescope uses follows the mode: the
+  pre-start hook puts a =gamescope= wrapper first in PATH that rewrites
+  Jovian's =-O '*',eDP-1= to =-O DP-2,*= in sim mode and =-O HDMI-A-1,*= in
+  console mode (any other gamescope command line is untouched).
+  =display-output <mode>= (as root) only asks the kernel to detect the wanted
+  connector and waits for its EDID.
+
+  | Mode    | Gamescope drives                 | Audio       |
+  |---------+----------------------------------+-------------|
+  | Console | HDMI-A-1, 3840x2160 60 Hz        | the TV      |
+  | Sim     | DP-2, 2560x1440 144 Hz           | the monitor |
+  | Idle    | nothing                          |             |
+
+  The monitor runs 2560x1440 at 144 Hz because the Gamescope pre-start hook
+  writes =Lenovo Group Limited 27Q-11:2560x1440@144= into the console
+  account's =~/.config/gamescope/modes.cfg= (Steam has no refresh setting here,
+  and Gamescope otherwise starts on the monitor's preferred 60 Hz mode); the TV
+  keeps its preferred 3840x2160 at 60 Hz. There is no =video= kernel parameter
+  (=@144= made the kernel build a timing amdgpu rejects; the =d= flag disabled
+  HDMI). VRR is off until the monitor has been tried at 144 Hz. To ask the
+  kernel to look at a display again over SSH:
+  =sudo display-output rescue --force= (DisplayPort) or
+  =sudo display-output console --force= (HDMI); =display-output status= shows
+  both connectors.
+- *Home Assistant side* (lives in HA, not in this repo; checked 2027-01-02):
+  =binary_sensor.ixian_gaming= is a template helper built from the TV alone:
+  the TV is on, it is on its HDMI input app, and the FancyLED sync box is on
+  HDMI 3. It reads nothing from ixian, so no HA step waits for ixian's HDMI
+  signal before console mode starts: the 8BitDo webhook wakes the TV through the
+  Shield, holds the box on HDMI 3, and the sensor follows. The sync box also
+  jumps to HDMI 3 by itself when ixian wakes, as its HDMI output settles, and
+  an automation puts it back on HDMI 1 unless the controller gesture is
+  running or a user chose HDMI 3 in HA's UI; a sim-mode wake is handled the
+  same way. One automation uses =sensor.ixian_game= (the TV-room pot lights);
+  its playing and paused rules act only while =binary_sensor.ixian_gaming= is
+  on, so sim mode never dims the lights, and only the game-ended rule restores
+  them regardless. =_game-state.py= stops reporting while sim mode runs, and
+  over the 48 hours to 2027-01-02, sim sessions with ACC running left both
+  sensors unchanged (=off= and =none=). A new automation on =sensor.ixian_game=
+  should be gated on =binary_sensor.ixian_gaming= the same way.
 - *Console User:* voyageonwheels (uid 1002) — gaming account, no sudo, no SSH
 - *Admin User:* masoodahmed — wheel (sudo needs the ixian-specific password), SSH-only admin
 - *Tailnet:* Headscale node =100.64.0.2=; LiteLLM on mentat reaches model-router over it
@@ -748,7 +808,12 @@ Defined in =nix/pkgs/= and auto-discovered.
 
 | Service    | Notes                                                    |
 |------------+----------------------------------------------------------|
-| console-mode | Gaming/inference controller; polls Home Assistant, holds Strata via =/run/console-mode/gaming= |
+| console-mode | Mode controller (inference, console, sim): polls Home Assistant for console mode, watches =/run/console-mode/sim= for sim mode, switches the outputs, holds Strata via =/run/console-mode/gaming= (mode in =/run/console-mode/mode=) |
+| display-output | Root helper and =display-output@<mode>= units: ask the kernel to detect the mode's connector and wait for its EDID; nothing is forced off. The =gamescope= wrapper in the session's pre-start hook picks the output per mode |
+| sim-wake   | Listens to the Moza R5: taps of buttons 301, 300, 643 in order start sim mode, the base gone for 30 s ends it; ignores the gesture while console mode runs |
+| sim-tools  | Windows sim programs in Wine on a hidden 1920x1080 screen, only while sim mode runs: Crew Chief, SimHub, Pit House (settings only, on demand from a taskbar button) and ACC Results Companion, with a taskbar. A user unit each; the screen is VNC on localhost, opened from usul with =sim-tools=; =sudo simtoolsctl status=. See Sim tools (ixian) below |
+| controller-wake | 8BitDo gesture: turns HDMI on, calls the Home Assistant webhook; ignored while sim mode runs |
+| wheel-nav  | Moza D-pad, A and B type arrows, Enter and Escape on a virtual keyboard, only while Steam's own UI is in front (never inside a game); Home types Shift+Tab (Steam's menu) and Menu types F9 (options); X and Y are unmapped |
 | model-router | Proxy in front of Strata (IQ3_XXS), turning the speed projection on for =-uncensored= names; :8922 on tailscale0 with the backend key (LiteLLM); 503 =backend_held= while gaming |
 | Strata     | Local LLM inference on localhost:8916, behind model-router; inference mode only |
 | Tailscale  | Headscale node =100.64.0.2=                              |
@@ -760,6 +825,208 @@ Defined in =nix/pkgs/= and auto-discovered.
 | steam        | Gamescope session (-e), Steam -tenfoot       |
 | amdgpu_top   | AMD GPU/VRAM telemetry                       |
 | nvtop        | AMD variant (GPU/process monitor)            |
+
+**** Sim tools (ixian)
+
+Windows programs that go with a sim session, run in Wine on a screen of their
+own that nothing draws on: Crew Chief (spotter and race engineer), SimHub
+(telemetry, dashboards), Pit House (Moza settings) and ACC Results Companion
+(session history). Code: =machines/ixian/_sim-tools.nix= (the header there is the
+technical description) and, for the laptop, =machines/usul/_sim-tools.nix=. They are
+set up with the linux-simracing-utils installer and Winecarte, which bridges ACC's
+shared memory out of Steam's Proton prefix into the tools' Wine.
+
+- *Lifecycle:* sim mode starts, the screen, the window manager, a taskbar, Wine,
+  winehub (the bridge to ACC) and every program start; sim mode ends, all of it
+  stops. Each is a user unit of the gaming user's Steam session
+  (=sim-tools-<name>=) that only runs while the mode is sim, so console and
+  inference mode never see any of it. A program that exits (a crash, or Crew
+  Chief's "save and restart") is started again after 5 s.
+- *The screen:* Xvnc at 1920x1080, VNC on localhost only, never on Gamescope's
+  display. It is larger than the programs' windows on purpose: a window as big as
+  the screen makes Wine grab the pointer as if it were a game, and hover and
+  clicks then land away from the cursor (seen on SimHub and Pit House at
+  1280x800). Openbox manages it, with a tint2 taskbar along the top.
+- *From usul:* the =sim-tools= launcher (a desktop entry too) checks that ixian
+  answers and is in sim mode, opens an SSH tunnel and Remmina, and closes the
+  tunnel when the viewer quits. Remmina scales the whole screen to fit its
+  window, so the laptop never scrolls whatever the window's size (TigerVNC's
+  viewer cannot scale, and the remote screen cannot shrink). It says plainly when ixian is asleep or off, when
+  sim mode is off, or when the screen did not come up. While it is open the SSH
+  connection keeps ixian from suspending. =simtoolsctl vnc= prints the two
+  commands by hand.
+- *Dashboards on a phone or tablet:* SimHub's web dashboards are at
+  =http://<ixian's LAN address>:8888/= (the Registry's =simhub= entry; SimHub's
+  own =SimHubWebPort= setting must stay at that number). The firewall opens the
+  port on the LAN interface only, and SimHub listens only while sim mode runs,
+  so it is reachable only then. Tailscale's interface accepts everything, as for
+  every port on ixian, so the port is reachable from the tailnet too while it
+  listens.
+- *On the screen:* a taskbar along the top. Click a program's button to bring
+  it forward, and again to minimize it; right- and middle-click do nothing on
+  those. Pit House is on demand: it does not start with sim mode, and closing
+  it ends it. The "Pit House" button at the left starts it (right-click stops
+  it); =sudo simtoolsctl start pithouse= does the same. While it ran, the
+  wheelbase dropped off USB and came back within seconds, six times in one
+  morning and never in the hours it was stopped (the cause is not known), and
+  drawn on screen it took 276 to 357 % of a core. Start it to change a
+  setting, and close it before you drive.
+- *Install and update:* =sudo simtoolsctl install=, by hand (a deploy and a boot
+  never run it). It needs ACC closed, stops the tools, runs the installer, and
+  starts them again. The installer commit, the Wine and Winecarte tags and
+  Crew Chief's download are pinned; SimHub and Pit House fetch their latest
+  release at install time and Pit House then updates itself (tech-debt.md). ACC
+  Results Companion is an MSI from a site that needs a login: download it, put it
+  in the gaming user's =~/.cache/sim-tools/= under the name in the module, and
+  the install checks its checksum before running it silently. A missing or wrong
+  file is reported and skipped.
+- *ACC's side:* one file, =broadcasting.json= in ACC's own prefix, which ships with
+  the port at 0. =sudo simtoolsctl acc-setup= (ACC closed; =--check= only looks)
+  sets port 9000 and the default password by editing just those two values.
+  Crew Chief looks for that file under its own Wine's Documents, so the install
+  links that Documents folder to ACC's; without the link it refuses to start
+  with "needs to be updated and the game restarted". ACC binds UDP 9000 on every
+  interface, so the firewall is what keeps it local (a build assertion fails if it
+  is opened; =simtoolsctl acc-ports= shows the listener).
+- *Settings that live in the prefix, not in Nix* (set once over VNC; they
+  survive rebuilds and a reinstall keeps them):
+  - Crew Chief: game Assetto Corsa Competizione, your name, the mute button on
+    the wheel (a button number that the UI shows one higher), =run_immediately=
+    on (this is what starts it with the session; auto-detect is on but has
+    never fired here), and =use_naudio= *off*. With it on, every sound clip opens
+    an audio stream that Wine never closes; at about 64 no sound plays ("Gave up
+    waiting for nAudio playbackStopped callback", 3.5 minutes into a race).
+    WASAPI crashes Crew Chief under this Wine, and Wine's ALSA driver leaks the
+    same way, so the switch is the fix. Voice recognition is off: there is no
+    microphone path yet (the monitor's jack is output only; the only input is
+    the motherboard's).
+  - SimHub: the free edition; its first-run choices.
+  - Pit House: the base, wheel and pedals show as connected; presets are the
+    ones copied from the removed VM. It can show a tip that Horizon
+    compatibility mode "may cause force feedback anomalies" in ACC; that is
+    the wheel's setting to decide.
+  - ACC Results Companion: finds ACC's Results and Config through the same
+    Documents link and keeps its own database beside them.
+- *Commands:* =sudo simtoolsctl status|start|stop|restart [tool]|logs [n]|vnc|install|acc-setup|acc-ports=.
+  Stopping the display stops every dependent; restarting one program leaves the
+  rest alone.
+- *If something breaks:*
+  - The viewer says "Too many security failures": Xvnc counts a connection that
+    drops before the handshake as a failed login, and the tunnel makes every
+    client localhost. The blacklist is off now; an older Xvnc keeps it until it
+    restarts.
+  - Pit House says "Device detection failed" with everything disconnected: the
+    gaming user cannot open the Moza serial port. =70-moza-serial.rules= tags it
+    for the user at the seat; a port created before the rule existed needs
+    =udevadm trigger --action=change --sysname-match=ttyACM0=.
+  - Crew Chief goes silent after some minutes: count its streams
+    (=pactl list sink-inputs=); about 64 means =use_naudio= is on. Restarting the
+    Crew Chief unit releases them.
+  - The wheel is found in ACC (force feedback works) but nothing responds:
+    the base's USB id changed and ACC made an empty entry for it. See the
+    Moza section below.
+  - A program will not start: =sudo simtoolsctl logs 50=. Every tool unit needs
+    the install's marker and its own program file, and waits for both.
+  - Everything restarting in a loop (seen once, before a reboot, with Crew
+    Chief and SimHub ending each other about every 17 s and an 8-hour-old Crew
+    Chief from an earlier Wine server still alive): the cause was not found;
+    a reboot cleared it and it has not returned.
+- *Costs measured (2027-01-01):* the taskbar 18 to 24 MB and no CPU; ACC Results
+  Companion 0.4 % idle; Pit House 55 % of a core minimized and 276 to 357 % drawn
+  (hence on demand); Crew Chief and SimHub a few percent.
+
+**** Moza wheelbase and firmware (ixian)
+
+There is no Windows on ixian: the Pit House VM that did firmware updates was
+removed on 2027-01-01 (it is in the git history). Pit House under Wine is a
+sim tool for settings only; update the base, wheel and pedals from Windows on
+another machine, with the base plugged straight into a USB port, not a hub.
+The settings live in the base itself.
+
+- *The base's USB product id changed* from 0004 to 0014 with firmware
+  1.2.11.8 (the vendor id, 346e, did not). Linux copes: the force-feedback
+  driver binds and the by-id names are the same. ACC does not: it builds a
+  device's identity from the vendor and product ids, so after the update it
+  treated the base as a new device with no bindings (its log showed the Product
+  ID change). The bindings were copied onto the new identity in
+  =Config/controls.json= and the =Moza R5 Guide Bindings= preset, with the old
+  identity left in place; do the same after any update that changes the id.
+- *It changed back* on 2027-01-01: the base started to enumerate as 0004 again
+  (from 06:51; the cause is not known, Pit House's compatibility mode is the
+  suspect). ACC found the wheel and initialised its force feedback, but the
+  entry it had made for that identity was empty, so nothing was bound: the
+  wheel looked lost in the game. Its log names the identity it sees ("DIRECT
+  INPUT DEVICE ... Product ID"): 1324142 is 0014 and 275566 is 0004.
+  =controls.json= has one entry per identity; the working entry was copied onto
+  the other, keeping the target's own id and instance guid and the name ACC
+  detects ("Gudsen MOZA R5 Base"), in that file and in the preset. Both
+  identities now hold the same setup, so either id works. Do it with ACC
+  closed, and keep a copy of both files first.
+- A failed update can leave the base in "upgrade mode": on USB it shows only its
+  two serial interfaces and no joystick. Pit House's Firmware Manager
+  recognised it ("R5 Base: device is in upgrade mode") and its retry restored
+  it (to 1.2.11.8 on 2026-12-30). After a failed update, wait two minutes
+  before anything else.
+
+**** Sim mode test checklist (ixian)
+
+Written 2026-12-29 with the code; items are ticked as they are run on the
+host. The controller's mode rules are also covered without hardware by
+=just test-sim= (fake wheel input, and the real controller script under a
+simulated clock).
+
+- [ ] Boot: monitor shows the console; both connectors show connected with their
+  EDID after startup (=display-output status=), nothing forced.
+- [X] Wheelbase off then on while ixian is suspended: it wakes (2026-12-31, after
+  3.5 h asleep: the base connected, the gesture followed and sim mode started).
+  It first did not: the base had been moved to a rear port on the CPU's xHCI,
+  whose USB 2 root hub had wakeup off, since the rules covered only the
+  ASMedia hubs and the chipset's root hub. =_suspend.nix= now enables the CPU
+  xHCI's root hub as well; checked by clearing the flag and replaying the hub's
+  =add= event, which turned it back on. If the base moves to another port or
+  controller, check =/sys/bus/usb/devices/usb*/power/wakeup= for its root hub.
+- [ ] Tap buttons 301, 300, 643 in order, each within 2 s of the last: monitor shows Gaming Mode at 1440p 144 Hz, TV and
+  sync box unchanged, audio on the monitor (=wpctl status= default sink).
+- [ ] Switch the base off: session ends after about 30 s, ixian suspends as after
+  console mode. A USB dropout under 30 s does not end a race.
+- [ ] Controller gesture while sim runs: ignored (=journalctl -u controller-wake=),
+  the TV does not turn on.
+- [ ] Controller gesture while idle: TV wakes, HDMI output comes on, console mode
+  starts on the TV at 3840x2160 60 Hz, audio on HDMI, the pot lights follow the
+  game. Monitor stays dark.
+- [ ] Wheel gesture while console mode runs: ignored (=journalctl -u sim-wake=).
+- [ ] =binary_sensor.ixian_gaming= still on when sim mode ends: the sim session stops
+  and console mode takes over on the TV. (The controller's logic for this is
+  tested with stubs in =scripts/tests/console-mode/run.sh=; the live run is
+  still open.)
+- [ ] Suspend and wake (several minutes asleep): the monitor still answers at the
+  resume (a forced-off DisplayPort did not on 2026-12-29: no EDID, no sim mode)
+  and sim mode starts. Nothing is forced now, so this tests the change.
+- [ ] Monitor off or unplugged when sim is requested: the unit gives up after 30 s
+  with no EDID, and the mode retries.
+- [ ] Wheel nav: in Gaming Mode's menus the D-pad moves, A selects, B goes back; inside a game the same buttons do nothing extra. Home (Shift+Tab) opens Steam's menu and Menu (F9) the options. X and Y (290, 291) can be mapped through =WHEEL_NAV_MAP=.
+- [X] Sim tools (2027-01-01): they start with sim mode and stop with it (checked by
+  ending and starting sim mode), survive a deploy, and the taskbar lists their
+  windows. Crew Chief connected to ACC (shared memory at about 400 packets a
+  second, UDP 9000, 206 real-time and 206 car updates in its first session),
+  called flags, laps and fuel, and its radio check was heard.
+- [X] Crew Chief audio over a 10-minute race with =use_naudio= off: no stream left
+  behind, no stall.
+- [ ] Frame rate and force feedback unchanged with the tools running (Pit House
+  is on demand: close it first, drawn on screen it costs a quarter of the CPU).
+- [ ] ACC Results Companion records a live session and leaves =broadcasting.json=
+  as it was (its checksum before and after).
+- [ ] Crew Chief logged "Fuel was not initialised correctly" at the start of every
+  lap of the race; find out why.
+- [ ] Pit House's Horizon compatibility mode tip: decide whether to turn it off
+  (it may affect force feedback in ACC).
+- [ ] The taskbar shows an "Unnamed Window" next to the four programs; hide it or
+  leave it.
+- [ ] Force feedback in ACC.
+- [ ] VRR on the monitor at 144 Hz (Steam's switch): decide and, if it holds,
+  turn it on.
+- Roll back: =sudo display-output rescue --force= to look at DisplayPort again, then
+  =git revert= the branch and deploy; the old controller needs no new units.
 
 ** macOS Machines
 *** work-okta
